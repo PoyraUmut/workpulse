@@ -10,13 +10,22 @@ import com.workpulse.organization.service.OrganizationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository organizationRepository;
 
+    @Override
+    public List<OrganizationResponse> findAll() {
 
+        return organizationRepository.findAll()
+                .stream()
+                .map(OrganizationMapper::toResponse)
+                .toList();
+    }
 
     @Override
     public OrganizationResponse create(CreateOrganizationRequest request) {

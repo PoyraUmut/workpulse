@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/organizations")
 @RequiredArgsConstructor
@@ -23,4 +25,8 @@ public class OrganizationController {
         return organizationService.create(request);
     }
 
+    @GetMapping
+    public List<OrganizationResponse> findAll() {
+        return organizationService.findAll();
+    }
 }
