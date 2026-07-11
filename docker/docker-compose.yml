@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17
+
+    container_name: workpulse-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: workpulse
+      POSTGRES_USER: workpulse
+      POSTGRES_PASSWORD: workpulse
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
