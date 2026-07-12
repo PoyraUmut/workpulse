@@ -10,6 +10,7 @@ import com.workpulse.organization.mapper.OrganizationMapper;
 import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.organization.service.OrganizationService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository organizationRepository;
@@ -24,7 +26,12 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     public OrganizationResponse create(CreateOrganizationRequest request) {
 
+        log.info("Creating organization with email: {}", request.email());
+
         if (organizationRepository.existsByEmail(request.email())) {
+
+            log.warn("Organization creation failed. Email already exists: {}", request.email());
+
             throw new BusinessException("Organization email already exists.");
         }
 
@@ -32,11 +39,15 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         Organization savedOrganization = organizationRepository.save(organization);
 
+        log.info("Organization created successfully. Id: {}", savedOrganization.getId());
+
         return OrganizationMapper.toResponse(savedOrganization);
     }
 
     @Override
     public List<OrganizationResponse> findAll() {
+
+        log.info("Fetching all organizations.");
 
         return organizationRepository.findAll()
                 .stream()
@@ -47,9 +58,15 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     public OrganizationResponse findById(UUID id) {
 
+        log.info("Fetching organization. Id: {}", id);
+
         Organization organization = organizationRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Organization not found."));
+                .orElseThrow(() -> {
+
+                    log.warn("Organization not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Organization not found.");
+                });
 
         return OrganizationMapper.toResponse(organization);
     }
@@ -57,11 +74,20 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Override
     public OrganizationResponse update(UUID id, UpdateOrganizationRequest request) {
 
+        log.info("Updating organization. Id: {}", id);
+
         Organization organization = organizationRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Organization not found."));
+                .orElseThrow(() -> {
+
+                    log.warn("Organization not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Organization not found.");
+                });
 
         if (organizationRepository.existsByEmailAndIdNot(request.email(), id)) {
+
+            log.warn("Organization update failed. Email already exists: {}", request.email());
+
             throw new BusinessException("Organization email already exists.");
         }
 
@@ -73,16 +99,27 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         Organization updatedOrganization = organizationRepository.save(organization);
 
+        log.info("Organization updated successfully. Id: {}", id);
+
         return OrganizationMapper.toResponse(updatedOrganization);
     }
 
     @Override
     public void delete(UUID id) {
 
+        log.info("Deleting organization. Id: {}", id);
+
         Organization organization = organizationRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Organization not found."));
+                .orElseThrow(() -> {
+
+                    log.warn("Organization not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Organization not found.");
+                });
 
         organizationRepository.delete(organization);
+
+        log.info("Organization deleted successfully. Id: {}", id);
     }
+
 }
