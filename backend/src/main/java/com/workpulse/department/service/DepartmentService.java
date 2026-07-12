@@ -18,4 +18,6 @@ public interface DepartmentService {
 
     DepartmentResponse update(UUID id, UpdateDepartmentRequest request);
 
+    void delete(UUID id);
+
 }

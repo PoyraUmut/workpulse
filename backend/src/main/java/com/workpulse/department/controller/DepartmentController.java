@@ -56,4 +56,11 @@ public class DepartmentController {
         return departmentService.update(id, request);
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete department")
+    public void delete(@PathVariable UUID id) {
+        departmentService.delete(id);
+    }
+
 }

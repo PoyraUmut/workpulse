@@ -122,4 +122,22 @@ public class DepartmentServiceImpl implements DepartmentService {
         return DepartmentMapper.toResponse(updatedDepartment);
     }
 
+    @Override
+    public void delete(UUID id) {
+
+        log.info("Deleting department. Id: {}", id);
+
+        Department department = departmentRepository.findById(id)
+                .orElseThrow(() -> {
+
+                    log.warn("Department not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Department not found.");
+                });
+
+        departmentRepository.delete(department);
+
+        log.info("Department deleted successfully. Id: {}", id);
+    }
+
 }
