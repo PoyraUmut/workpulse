@@ -61,6 +61,10 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Organization not found."));
 
+        if (organizationRepository.existsByEmailAndIdNot(request.email(), id)) {
+            throw new BusinessException("Organization email already exists.");
+        }
+
         organization.setName(request.name());
         organization.setEmail(request.email());
         organization.setPhone(request.phone());

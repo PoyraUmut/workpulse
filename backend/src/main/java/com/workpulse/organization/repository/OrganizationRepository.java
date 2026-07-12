@@ -12,4 +12,6 @@ public interface OrganizationRepository extends JpaRepository<Organization, UUID
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailAndIdNot(String email, UUID id);
+
 }
