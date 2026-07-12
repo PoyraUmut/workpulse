@@ -1,4 +1,71 @@
 package com.workpulse.department.service.impl;
 
-public class DepartmentServiceImpl {
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.department.dto.request.CreateDepartmentRequest;
+import com.workpulse.department.dto.response.DepartmentResponse;
+import com.workpulse.department.entity.Department;
+import com.workpulse.department.mapper.DepartmentMapper;
+import com.workpulse.department.repository.DepartmentRepository;
+import com.workpulse.department.service.DepartmentService;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.organization.repository.OrganizationRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class DepartmentServiceImpl implements DepartmentService {
+
+    private final DepartmentRepository departmentRepository;
+    private final OrganizationRepository organizationRepository;
+
+    @Override
+    public DepartmentResponse create(CreateDepartmentRequest request) {
+
+        log.info("Creating department: {}", request.name());
+
+        Organization organization = organizationRepository.findById(request.organizationId())
+                .orElseThrow(() -> {
+
+                    log.warn(
+                            "Organization not found. Id: {}",
+                            request.organizationId()
+                    );
+
+                    return new ResourceNotFoundException("Organization not found.");
+                });
+
+        if (departmentRepository.existsByNameAndOrganizationId(
+                request.name(),
+                request.organizationId()
+        )) {
+
+            log.warn(
+                    "Department already exists. Name: {}",
+                    request.name()
+            );
+
+            throw new BusinessException(
+                    "Department already exists in this organization."
+            );
+        }
+
+        Department department = DepartmentMapper.toEntity(
+                request,
+                organization
+        );
+
+        Department savedDepartment = departmentRepository.save(department);
+
+        log.info(
+                "Department created successfully. Id: {}",
+                savedDepartment.getId()
+        );
+
+        return DepartmentMapper.toResponse(savedDepartment);
+    }
+
 }

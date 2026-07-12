@@ -1,4 +1,33 @@
 package com.workpulse.department.controller;
 
+import com.workpulse.department.dto.request.CreateDepartmentRequest;
+import com.workpulse.department.dto.response.DepartmentResponse;
+import com.workpulse.department.service.DepartmentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/departments")
+@RequiredArgsConstructor
+@Tag(
+        name = "Department",
+        description = "Department management endpoints"
+)
 public class DepartmentController {
+
+    private final DepartmentService departmentService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a new department")
+    public DepartmentResponse create(
+            @Valid @RequestBody CreateDepartmentRequest request
+    ) {
+        return departmentService.create(request);
+    }
+
 }
