@@ -15,7 +15,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -64,13 +63,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         log.info("Fetching organization. Id: {}", id);
 
-        Organization organization = organizationRepository.findById(id)
-                .orElseThrow(() -> {
-
-                    log.warn("Organization not found. Id: {}", id);
-
-                    return new ResourceNotFoundException("Organization not found.");
-                });
+        Organization organization = getOrganizationById(id);
 
         return OrganizationMapper.toResponse(organization);
     }
@@ -80,13 +73,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         log.info("Updating organization. Id: {}", id);
 
-        Organization organization = organizationRepository.findById(id)
-                .orElseThrow(() -> {
-
-                    log.warn("Organization not found. Id: {}", id);
-
-                    return new ResourceNotFoundException("Organization not found.");
-                });
+        Organization organization = getOrganizationById(id);
 
         if (organizationRepository.existsByEmailAndIdNot(request.email(), id)) {
 
@@ -113,17 +100,22 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         log.info("Deleting organization. Id: {}", id);
 
-        Organization organization = organizationRepository.findById(id)
+        Organization organization = getOrganizationById(id);
+
+        organizationRepository.delete(organization);
+
+        log.info("Organization deleted successfully. Id: {}", id);
+    }
+
+    private Organization getOrganizationById(UUID id) {
+
+        return organizationRepository.findById(id)
                 .orElseThrow(() -> {
 
                     log.warn("Organization not found. Id: {}", id);
 
                     return new ResourceNotFoundException("Organization not found.");
                 });
-
-        organizationRepository.delete(organization);
-
-        log.info("Organization deleted successfully. Id: {}", id);
     }
 
 }
