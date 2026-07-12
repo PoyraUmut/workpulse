@@ -77,13 +77,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         log.info("Fetching department. Id: {}", id);
 
-        Department department = departmentRepository.findById(id)
-                .orElseThrow(() -> {
-
-                    log.warn("Department not found. Id: {}", id);
-
-                    return new ResourceNotFoundException("Department not found.");
-                });
+        Department department = getDepartmentById(id);
 
         return DepartmentMapper.toResponse(department);
     }
@@ -93,13 +87,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         log.info("Updating department. Id: {}", id);
 
-        Department department = departmentRepository.findById(id)
-                .orElseThrow(() -> {
-
-                    log.warn("Department not found. Id: {}", id);
-
-                    return new ResourceNotFoundException("Department not found.");
-                });
+        Department department = getDepartmentById(id);
 
         if (departmentRepository.existsByNameAndOrganizationIdAndIdNot(
                 request.name(),
@@ -127,17 +115,22 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         log.info("Deleting department. Id: {}", id);
 
-        Department department = departmentRepository.findById(id)
+        Department department = getDepartmentById(id);
+
+        departmentRepository.delete(department);
+
+        log.info("Department deleted successfully. Id: {}", id);
+    }
+
+    private Department getDepartmentById(UUID id) {
+
+        return departmentRepository.findById(id)
                 .orElseThrow(() -> {
 
                     log.warn("Department not found. Id: {}", id);
 
                     return new ResourceNotFoundException("Department not found.");
                 });
-
-        departmentRepository.delete(department);
-
-        log.info("Department deleted successfully. Id: {}", id);
     }
 
 }
