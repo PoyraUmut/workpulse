@@ -1,4 +1,19 @@
 package com.workpulse.department.dto.response;
 
-public class DepartmentResponse {
+import com.workpulse.department.enums.DepartmentStatus;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+public record DepartmentResponse(
+
+        UUID id,
+        String name,
+        String description,
+        DepartmentStatus status,
+        UUID organizationId,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt
+
+) {
 }
