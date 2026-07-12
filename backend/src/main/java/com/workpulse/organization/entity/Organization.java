@@ -13,6 +13,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.workpulse.department.entity.Department;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.OneToMany;
+
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "organizations")
 @Getter
@@ -44,5 +52,13 @@ public class Organization extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrganizationStatus status;
+
+    @OneToMany(
+            mappedBy = "organization",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true,
+            fetch = FetchType.LAZY
+    )
+    private List<Department> departments = new ArrayList<>();
 
 }
