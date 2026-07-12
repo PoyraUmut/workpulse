@@ -8,10 +8,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -26,7 +26,7 @@ public class OrganizationController {
     private final OrganizationService organizationService;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @Operation(summary = "Create a new organization")
     public OrganizationResponse create(
             @Valid @RequestBody CreateOrganizationRequest request
@@ -35,9 +35,9 @@ public class OrganizationController {
     }
 
     @GetMapping
-    @Operation(summary = "Get all organizations")
-    public List<OrganizationResponse> findAll() {
-        return organizationService.findAll();
+    @Operation(summary = "Get organizations with pagination")
+    public Page<OrganizationResponse> findAll(Pageable pageable) {
+        return organizationService.findAll(pageable);
     }
 
     @GetMapping("/{id}")
@@ -56,9 +56,10 @@ public class OrganizationController {
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete organization")
     public void delete(@PathVariable UUID id) {
         organizationService.delete(id);
     }
+
 }

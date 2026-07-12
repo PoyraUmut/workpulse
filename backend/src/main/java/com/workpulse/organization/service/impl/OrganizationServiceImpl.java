@@ -11,6 +11,8 @@ import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.organization.service.OrganizationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -45,14 +47,16 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
-    public List<OrganizationResponse> findAll() {
+    public Page<OrganizationResponse> findAll(Pageable pageable) {
 
-        log.info("Fetching all organizations.");
+        log.info(
+                "Fetching organizations. Page: {}, Size: {}",
+                pageable.getPageNumber(),
+                pageable.getPageSize()
+        );
 
-        return organizationRepository.findAll()
-                .stream()
-                .map(OrganizationMapper::toResponse)
-                .toList();
+        return organizationRepository.findAll(pageable)
+                .map(OrganizationMapper::toResponse);
     }
 
     @Override
