@@ -3,6 +3,7 @@ package com.workpulse.department.service.impl;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.department.dto.request.CreateDepartmentRequest;
+import com.workpulse.department.dto.request.UpdateDepartmentRequest;
 import com.workpulse.department.dto.response.DepartmentResponse;
 import com.workpulse.department.entity.Department;
 import com.workpulse.department.mapper.DepartmentMapper;
@@ -34,10 +35,7 @@ public class DepartmentServiceImpl implements DepartmentService {
         Organization organization = organizationRepository.findById(request.organizationId())
                 .orElseThrow(() -> {
 
-                    log.warn(
-                            "Organization not found. Id: {}",
-                            request.organizationId()
-                    );
+                    log.warn("Organization not found. Id: {}", request.organizationId());
 
                     return new ResourceNotFoundException("Organization not found.");
                 });
@@ -47,27 +45,16 @@ public class DepartmentServiceImpl implements DepartmentService {
                 request.organizationId()
         )) {
 
-            log.warn(
-                    "Department already exists. Name: {}",
-                    request.name()
-            );
+            log.warn("Department already exists. Name: {}", request.name());
 
-            throw new BusinessException(
-                    "Department already exists in this organization."
-            );
+            throw new BusinessException("Department already exists in this organization.");
         }
 
-        Department department = DepartmentMapper.toEntity(
-                request,
-                organization
-        );
+        Department department = DepartmentMapper.toEntity(request, organization);
 
         Department savedDepartment = departmentRepository.save(department);
 
-        log.info(
-                "Department created successfully. Id: {}",
-                savedDepartment.getId()
-        );
+        log.info("Department created successfully. Id: {}", savedDepartment.getId());
 
         return DepartmentMapper.toResponse(savedDepartment);
     }
@@ -99,6 +86,40 @@ public class DepartmentServiceImpl implements DepartmentService {
                 });
 
         return DepartmentMapper.toResponse(department);
+    }
+
+    @Override
+    public DepartmentResponse update(UUID id, UpdateDepartmentRequest request) {
+
+        log.info("Updating department. Id: {}", id);
+
+        Department department = departmentRepository.findById(id)
+                .orElseThrow(() -> {
+
+                    log.warn("Department not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Department not found.");
+                });
+
+        if (departmentRepository.existsByNameAndOrganizationIdAndIdNot(
+                request.name(),
+                department.getOrganization().getId(),
+                id
+        )) {
+
+            log.warn("Department update failed. Name already exists: {}", request.name());
+
+            throw new BusinessException("Department already exists in this organization.");
+        }
+
+        department.setName(request.name());
+        department.setDescription(request.description());
+
+        Department updatedDepartment = departmentRepository.save(department);
+
+        log.info("Department updated successfully. Id: {}", id);
+
+        return DepartmentMapper.toResponse(updatedDepartment);
     }
 
 }

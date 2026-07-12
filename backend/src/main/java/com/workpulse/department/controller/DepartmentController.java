@@ -1,6 +1,7 @@
 package com.workpulse.department.controller;
 
 import com.workpulse.department.dto.request.CreateDepartmentRequest;
+import com.workpulse.department.dto.request.UpdateDepartmentRequest;
 import com.workpulse.department.dto.response.DepartmentResponse;
 import com.workpulse.department.service.DepartmentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +45,15 @@ public class DepartmentController {
     @Operation(summary = "Get department by id")
     public DepartmentResponse findById(@PathVariable UUID id) {
         return departmentService.findById(id);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update department")
+    public DepartmentResponse update(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateDepartmentRequest request
+    ) {
+        return departmentService.update(id, request);
     }
 
 }
