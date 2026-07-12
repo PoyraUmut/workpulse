@@ -12,9 +12,12 @@ import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -68,6 +71,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         return DepartmentMapper.toResponse(savedDepartment);
     }
+
     @Override
     public Page<DepartmentResponse> findAll(Pageable pageable) {
 
@@ -79,6 +83,22 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         return departmentRepository.findAll(pageable)
                 .map(DepartmentMapper::toResponse);
+    }
+
+    @Override
+    public DepartmentResponse findById(UUID id) {
+
+        log.info("Fetching department. Id: {}", id);
+
+        Department department = departmentRepository.findById(id)
+                .orElseThrow(() -> {
+
+                    log.warn("Department not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Department not found.");
+                });
+
+        return DepartmentMapper.toResponse(department);
     }
 
 }

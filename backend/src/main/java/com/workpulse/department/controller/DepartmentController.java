@@ -12,6 +12,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/v1/departments")
 @RequiredArgsConstructor
@@ -36,6 +38,12 @@ public class DepartmentController {
     @Operation(summary = "Get departments with pagination")
     public Page<DepartmentResponse> findAll(Pageable pageable) {
         return departmentService.findAll(pageable);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get department by id")
+    public DepartmentResponse findById(@PathVariable UUID id) {
+        return departmentService.findById(id);
     }
 
 }
