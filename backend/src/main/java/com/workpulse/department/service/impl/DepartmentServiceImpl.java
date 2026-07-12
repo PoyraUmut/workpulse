@@ -13,7 +13,8 @@ import com.workpulse.organization.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -66,6 +67,18 @@ public class DepartmentServiceImpl implements DepartmentService {
         );
 
         return DepartmentMapper.toResponse(savedDepartment);
+    }
+    @Override
+    public Page<DepartmentResponse> findAll(Pageable pageable) {
+
+        log.info(
+                "Fetching departments. Page: {}, Size: {}",
+                pageable.getPageNumber(),
+                pageable.getPageSize()
+        );
+
+        return departmentRepository.findAll(pageable)
+                .map(DepartmentMapper::toResponse);
     }
 
 }
