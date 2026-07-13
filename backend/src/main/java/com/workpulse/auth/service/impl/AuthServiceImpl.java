@@ -12,13 +12,18 @@ import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuthServiceImpl implements AuthService {
+
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
+    private final PasswordEncoder passwordEncoder;
+
     @Override
     public RegisterResponse register(RegisterRequest request) {
 
@@ -48,6 +53,10 @@ public class AuthServiceImpl implements AuthService {
         User user = UserMapper.toEntity(
                 request,
                 organization
+        );
+
+        user.setPassword(
+                passwordEncoder.encode(request.password())
         );
 
         User savedUser = userRepository.save(user);

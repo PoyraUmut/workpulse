@@ -19,7 +19,6 @@ public class UserMapper {
         User user = new User();
 
         user.setEmail(request.email());
-        user.setPassword(request.password());
         user.setRole(UserRole.ADMIN);
         user.setEnabled(true);
         user.setOrganization(organization);
