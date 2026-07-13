@@ -1,6 +1,8 @@
 package com.workpulse.auth.controller;
 
+import com.workpulse.auth.dto.request.LoginRequest;
 import com.workpulse.auth.dto.request.RegisterRequest;
+import com.workpulse.auth.dto.response.LoginResponse;
 import com.workpulse.auth.dto.response.RegisterResponse;
 import com.workpulse.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,6 +30,14 @@ public class AuthController {
             @Valid @RequestBody RegisterRequest request
     ) {
         return authService.register(request);
+    }
+
+    @PostMapping("/login")
+    @Operation(summary = "Login")
+    public LoginResponse login(
+            @Valid @RequestBody LoginRequest request
+    ) {
+        return authService.login(request);
     }
 
 }

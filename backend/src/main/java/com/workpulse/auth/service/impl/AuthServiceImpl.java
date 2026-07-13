@@ -1,6 +1,8 @@
 package com.workpulse.auth.service.impl;
 
+import com.workpulse.auth.dto.request.LoginRequest;
 import com.workpulse.auth.dto.request.RegisterRequest;
+import com.workpulse.auth.dto.response.LoginResponse;
 import com.workpulse.auth.dto.response.RegisterResponse;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.mapper.UserMapper;
@@ -67,6 +69,48 @@ public class AuthServiceImpl implements AuthService {
         );
 
         return UserMapper.toResponse(savedUser);
+    }
+
+    @Override
+    public LoginResponse login(LoginRequest request) {
+
+        log.info("Login attempt for email: {}", request.email());
+
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> {
+
+                    log.warn(
+                            "Login failed. User not found: {}",
+                            request.email()
+                    );
+
+                    return new BusinessException("Invalid email or password.");
+                });
+
+        if (!passwordEncoder.matches(
+                request.password(),
+                user.getPassword()
+        )) {
+
+            log.warn(
+                    "Login failed. Invalid password for: {}",
+                    request.email()
+            );
+
+            throw new BusinessException("Invalid email or password.");
+        }
+
+        log.info(
+                "User logged in successfully. Id: {}",
+                user.getId()
+        );
+
+        return new LoginResponse(
+                user.getId(),
+                user.getEmail(),
+                user.getRole(),
+                user.getOrganization().getId()
+        );
     }
 
 }
