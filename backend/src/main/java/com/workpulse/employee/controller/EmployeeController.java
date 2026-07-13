@@ -1,6 +1,7 @@
 package com.workpulse.employee.controller;
 
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,6 +45,15 @@ public class EmployeeController {
     @Operation(summary = "Get employee by id")
     public EmployeeResponse findById(@PathVariable UUID id) {
         return employeeService.findById(id);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update employee")
+    public EmployeeResponse update(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateEmployeeRequest request
+    ) {
+        return employeeService.update(id, request);
     }
 
 }

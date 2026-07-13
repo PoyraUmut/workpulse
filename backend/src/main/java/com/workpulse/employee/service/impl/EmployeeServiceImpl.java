@@ -1,5 +1,5 @@
 package com.workpulse.employee.service.impl;
-
+import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.department.entity.Department;
@@ -97,6 +97,44 @@ public class EmployeeServiceImpl implements EmployeeService {
                 });
 
         return EmployeeMapper.toResponse(employee);
+    }
+
+    @Override
+    public EmployeeResponse update(UUID id, UpdateEmployeeRequest request) {
+
+        log.info("Updating employee. Id: {}", id);
+
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> {
+
+                    log.warn("Employee not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Employee not found.");
+                });
+
+        if (employeeRepository.existsByEmailAndIdNot(request.email(), id)) {
+
+            log.warn(
+                    "Employee update failed. Email already exists: {}",
+                    request.email()
+            );
+
+            throw new BusinessException("Employee email already exists.");
+        }
+
+        employee.setFirstName(request.firstName());
+        employee.setLastName(request.lastName());
+        employee.setEmail(request.email());
+        employee.setPhone(request.phone());
+        employee.setJobTitle(request.jobTitle());
+        employee.setHireDate(request.hireDate());
+        employee.setSalary(request.salary());
+
+        Employee updatedEmployee = employeeRepository.save(employee);
+
+        log.info("Employee updated successfully. Id: {}", id);
+
+        return EmployeeMapper.toResponse(updatedEmployee);
     }
 
 }
