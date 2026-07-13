@@ -16,12 +16,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
+import com.workpulse.security.jwt.JwtService;
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuthServiceImpl implements AuthService {
-
+    private final JwtService jwtService;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
@@ -105,11 +105,13 @@ public class AuthServiceImpl implements AuthService {
                 user.getId()
         );
 
+        String token = jwtService.generateToken(
+                user.getEmail()
+        );
+
         return new LoginResponse(
-                user.getId(),
-                user.getEmail(),
-                user.getRole(),
-                user.getOrganization().getId()
+                token,
+                "Bearer"
         );
     }
 
