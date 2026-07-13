@@ -1,4 +1,9 @@
 package com.workpulse.employee.enums;
 
-public class EmployeeStatus {
+public enum EmployeeStatus {
+
+    ACTIVE,
+    ON_LEAVE,
+    INACTIVE
+
 }

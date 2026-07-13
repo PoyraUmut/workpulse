@@ -1,4 +1,55 @@
 package com.workpulse.employee.entity;
 
-public class Employee {
+import com.workpulse.common.entity.AuditableEntity;
+import com.workpulse.department.entity.Department;
+import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.organization.entity.Organization;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "employees")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Employee extends AuditableEntity {
+
+    @Column(nullable = false, length = 50)
+    private String firstName;
+
+    @Column(nullable = false, length = 50)
+    private String lastName;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false, length = 20)
+    private String phone;
+
+    @Column(nullable = false, length = 100)
+    private String jobTitle;
+
+    @Column(nullable = false)
+    private LocalDate hireDate;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal salary;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EmployeeStatus status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id", nullable = false)
+    private Organization organization;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id", nullable = false)
+    private Department department;
+
 }
