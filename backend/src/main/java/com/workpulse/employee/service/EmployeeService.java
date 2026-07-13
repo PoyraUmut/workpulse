@@ -5,10 +5,14 @@ import com.workpulse.employee.dto.response.EmployeeResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.UUID;
+
 public interface EmployeeService {
 
     EmployeeResponse create(CreateEmployeeRequest request);
 
     Page<EmployeeResponse> findAll(Pageable pageable);
+
+    EmployeeResponse findById(UUID id);
 
 }

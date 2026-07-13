@@ -18,6 +18,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -79,6 +81,22 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         return employeeRepository.findAll(pageable)
                 .map(EmployeeMapper::toResponse);
+    }
+
+    @Override
+    public EmployeeResponse findById(UUID id) {
+
+        log.info("Fetching employee. Id: {}", id);
+
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> {
+
+                    log.warn("Employee not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Employee not found.");
+                });
+
+        return EmployeeMapper.toResponse(employee);
     }
 
 }

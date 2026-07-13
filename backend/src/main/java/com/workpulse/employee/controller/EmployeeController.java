@@ -12,6 +12,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/v1/employees")
 @RequiredArgsConstructor
@@ -36,6 +38,12 @@ public class EmployeeController {
     @Operation(summary = "Get employees with pagination")
     public Page<EmployeeResponse> findAll(Pageable pageable) {
         return employeeService.findAll(pageable);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get employee by id")
+    public EmployeeResponse findById(@PathVariable UUID id) {
+        return employeeService.findById(id);
     }
 
 }
