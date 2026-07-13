@@ -1,10 +1,11 @@
 package com.workpulse.employee.service.impl;
-import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
+
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.department.entity.Department;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.mapper.EmployeeMapper;
@@ -88,13 +89,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         log.info("Fetching employee. Id: {}", id);
 
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> {
-
-                    log.warn("Employee not found. Id: {}", id);
-
-                    return new ResourceNotFoundException("Employee not found.");
-                });
+        Employee employee = getEmployeeById(id);
 
         return EmployeeMapper.toResponse(employee);
     }
@@ -104,13 +99,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         log.info("Updating employee. Id: {}", id);
 
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> {
-
-                    log.warn("Employee not found. Id: {}", id);
-
-                    return new ResourceNotFoundException("Employee not found.");
-                });
+        Employee employee = getEmployeeById(id);
 
         if (employeeRepository.existsByEmailAndIdNot(request.email(), id)) {
 
@@ -136,23 +125,28 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         return EmployeeMapper.toResponse(updatedEmployee);
     }
+
     @Override
     public void delete(UUID id) {
 
         log.info("Deleting employee. Id: {}", id);
 
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> {
-
-                    log.warn("Employee not found. Id: {}", id);
-
-                    return new ResourceNotFoundException("Employee not found.");
-                });
+        Employee employee = getEmployeeById(id);
 
         employeeRepository.delete(employee);
 
         log.info("Employee deleted successfully. Id: {}", id);
     }
 
+    private Employee getEmployeeById(UUID id) {
+
+        return employeeRepository.findById(id)
+                .orElseThrow(() -> {
+
+                    log.warn("Employee not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Employee not found.");
+                });
+    }
 
 }
