@@ -136,5 +136,23 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         return EmployeeMapper.toResponse(updatedEmployee);
     }
+    @Override
+    public void delete(UUID id) {
+
+        log.info("Deleting employee. Id: {}", id);
+
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> {
+
+                    log.warn("Employee not found. Id: {}", id);
+
+                    return new ResourceNotFoundException("Employee not found.");
+                });
+
+        employeeRepository.delete(employee);
+
+        log.info("Employee deleted successfully. Id: {}", id);
+    }
+
 
 }

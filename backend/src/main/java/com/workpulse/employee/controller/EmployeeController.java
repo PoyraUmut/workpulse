@@ -56,4 +56,11 @@ public class EmployeeController {
         return employeeService.update(id, request);
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete employee")
+    public void delete(@PathVariable UUID id) {
+        employeeService.delete(id);
+    }
+
 }
