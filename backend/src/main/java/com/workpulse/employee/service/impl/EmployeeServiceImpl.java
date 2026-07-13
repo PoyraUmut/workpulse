@@ -14,6 +14,8 @@ import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -64,6 +66,19 @@ public class EmployeeServiceImpl implements EmployeeService {
         log.info("Employee created successfully. Id: {}", savedEmployee.getId());
 
         return EmployeeMapper.toResponse(savedEmployee);
+    }
+
+    @Override
+    public Page<EmployeeResponse> findAll(Pageable pageable) {
+
+        log.info(
+                "Fetching employees. Page: {}, Size: {}",
+                pageable.getPageNumber(),
+                pageable.getPageSize()
+        );
+
+        return employeeRepository.findAll(pageable)
+                .map(EmployeeMapper::toResponse);
     }
 
 }
