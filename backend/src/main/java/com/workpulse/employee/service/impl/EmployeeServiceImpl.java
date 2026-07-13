@@ -1,0 +1,69 @@
+package com.workpulse.employee.service.impl;
+
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.department.entity.Department;
+import com.workpulse.department.repository.DepartmentRepository;
+import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.mapper.EmployeeMapper;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.employee.service.EmployeeService;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.organization.repository.OrganizationRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class EmployeeServiceImpl implements EmployeeService {
+
+    private final EmployeeRepository employeeRepository;
+    private final OrganizationRepository organizationRepository;
+    private final DepartmentRepository departmentRepository;
+
+    @Override
+    public EmployeeResponse create(CreateEmployeeRequest request) {
+
+        log.info("Creating employee with email: {}", request.email());
+
+        if (employeeRepository.existsByEmail(request.email())) {
+
+            log.warn("Employee creation failed. Email already exists: {}", request.email());
+
+            throw new BusinessException("Employee email already exists.");
+        }
+
+        Organization organization = organizationRepository.findById(request.organizationId())
+                .orElseThrow(() -> {
+
+                    log.warn("Organization not found. Id: {}", request.organizationId());
+
+                    return new ResourceNotFoundException("Organization not found.");
+                });
+
+        Department department = departmentRepository.findById(request.departmentId())
+                .orElseThrow(() -> {
+
+                    log.warn("Department not found. Id: {}", request.departmentId());
+
+                    return new ResourceNotFoundException("Department not found.");
+                });
+
+        Employee employee = EmployeeMapper.toEntity(
+                request,
+                organization,
+                department
+        );
+
+        Employee savedEmployee = employeeRepository.save(employee);
+
+        log.info("Employee created successfully. Id: {}", savedEmployee.getId());
+
+        return EmployeeMapper.toResponse(savedEmployee);
+    }
+
+}
