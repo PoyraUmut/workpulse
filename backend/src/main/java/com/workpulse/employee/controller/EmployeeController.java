@@ -1,0 +1,33 @@
+package com.workpulse.employee.controller;
+
+import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.service.EmployeeService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/v1/employees")
+@RequiredArgsConstructor
+@Tag(
+        name = "Employee",
+        description = "Employee management endpoints"
+)
+public class EmployeeController {
+
+    private final EmployeeService employeeService;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Create a new employee")
+    public EmployeeResponse create(
+            @Valid @RequestBody CreateEmployeeRequest request
+    ) {
+        return employeeService.create(request);
+    }
+
+}
