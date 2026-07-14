@@ -12,19 +12,25 @@ import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
+import com.workpulse.security.jwt.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.workpulse.security.jwt.JwtService;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class AuthServiceImpl implements AuthService {
+
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
 
     @Override
     public RegisterResponse register(RegisterRequest request) {
@@ -76,29 +82,27 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("Login attempt for email: {}", request.email());
 
-        User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> {
+        try {
 
-                    log.warn(
-                            "Login failed. User not found: {}",
-                            request.email()
-                    );
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            request.email(),
+                            request.password()
+                    )
+            );
 
-                    return new BusinessException("Invalid email or password.");
-                });
-
-        if (!passwordEncoder.matches(
-                request.password(),
-                user.getPassword()
-        )) {
+        } catch (BadCredentialsException ex) {
 
             log.warn(
-                    "Login failed. Invalid password for: {}",
+                    "Login failed. Invalid credentials for: {}",
                     request.email()
             );
 
             throw new BusinessException("Invalid email or password.");
         }
+
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
         log.info(
                 "User logged in successfully. Id: {}",
@@ -114,5 +118,4 @@ public class AuthServiceImpl implements AuthService {
                 "Bearer"
         );
     }
-
 }
