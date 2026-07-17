@@ -20,7 +20,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -31,6 +31,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final DepartmentRepository departmentRepository;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public EmployeeResponse create(CreateEmployeeRequest request) {
 
         log.info("Creating employee with email: {}", request.email());
@@ -72,6 +73,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public Page<EmployeeResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -85,6 +87,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public EmployeeResponse findById(UUID id) {
 
         log.info("Fetching employee. Id: {}", id);
@@ -95,6 +98,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public EmployeeResponse update(UUID id, UpdateEmployeeRequest request) {
 
         log.info("Updating employee. Id: {}", id);
@@ -127,6 +131,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public void delete(UUID id) {
 
         log.info("Deleting employee. Id: {}", id);

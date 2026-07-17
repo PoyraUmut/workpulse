@@ -1,0 +1,16 @@
+package com.workpulse.attendance.service;
+
+import com.workpulse.attendance.dto.request.CheckInRequest;
+import com.workpulse.attendance.dto.request.CheckOutRequest;
+import com.workpulse.attendance.dto.response.AttendanceResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+public interface AttendanceService {
+
+    AttendanceResponse checkIn(CheckInRequest request);
+
+    AttendanceResponse checkOut(CheckOutRequest request);
+
+    Page<AttendanceResponse> findAll(Pageable pageable);
+}

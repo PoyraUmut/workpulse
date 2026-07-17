@@ -99,16 +99,7 @@ Overall Progress:
 
 # Current Sprint
 
-Authentication Refactor
-
-Status:
-🟡 In Progress
-
-Remaining
-
-- [ ] Move JWT configuration to properties
-- [ ] AuthenticationManager login flow
-- [ ] Clean security configuration
+✅ Authentication Completed
 
 ---
 

@@ -6,7 +6,6 @@
 
 ✅ Authentication
 
-🔄 Authentication Refactor
 
 ---
 
