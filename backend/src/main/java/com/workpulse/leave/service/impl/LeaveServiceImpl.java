@@ -1,5 +1,6 @@
 package com.workpulse.leave.service.impl;
 
+import com.workpulse.common.exception.BusinessException;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
@@ -32,6 +33,25 @@ public class LeaveServiceImpl implements LeaveService {
     public LeaveResponse create(CreateLeaveRequest request) {
 
         log.info("Creating leave request for employee: {}", request.employeeId());
+
+        if (request.endDate().isBefore(request.startDate())) {
+            throw new IllegalArgumentException(
+                    "End date cannot be before start date."
+            );
+        }
+
+        boolean hasOverlappingLeave =
+                leaveRepository.existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                        request.employeeId(),
+                        request.endDate(),
+                        request.startDate()
+                );
+
+        if (hasOverlappingLeave) {
+            throw new BusinessException(
+                    "Employee already has a leave request for the selected dates."
+            );
+        }
 
         Employee employee = getEmployeeById(request.employeeId());
 
@@ -67,6 +87,12 @@ public class LeaveServiceImpl implements LeaveService {
 
         LeaveRequest leave = getLeaveById(id);
 
+        if (leave.getStatus() != LeaveStatus.PENDING) {
+            throw new BusinessException(
+                    "Only pending leave requests can be approved."
+            );
+        }
+
         leave.setStatus(LeaveStatus.APPROVED);
 
         LeaveRequest updatedLeave = leaveRepository.save(leave);
@@ -81,6 +107,12 @@ public class LeaveServiceImpl implements LeaveService {
     public LeaveResponse reject(UUID id) {
 
         LeaveRequest leave = getLeaveById(id);
+
+        if (leave.getStatus() != LeaveStatus.PENDING) {
+            throw new BusinessException(
+                    "Only pending leave requests can be rejected."
+            );
+        }
 
         leave.setStatus(LeaveStatus.REJECTED);
 
