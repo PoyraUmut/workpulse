@@ -24,6 +24,9 @@ public class JwtService {
     public String generateToken(User user) {
 
         return Jwts.builder()
+                .claim("userId", user.getId().toString())
+                .claim("organizationId", user.getOrganization().getId().toString())
+                .claim("role", user.getRole().name())
                 .subject(user.getEmail())
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
