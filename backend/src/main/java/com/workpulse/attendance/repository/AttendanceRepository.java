@@ -16,6 +16,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
 
     Optional<Attendance> findByEmployeeAndWorkDate(Employee employee, LocalDate workDate);
 
+    long countByWorkDate(LocalDate workDate);
 
     @EntityGraph(attributePaths = "employee")
     @Override
