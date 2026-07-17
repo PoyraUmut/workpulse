@@ -109,9 +109,8 @@ public class AuthServiceImpl implements AuthService {
                 user.getId()
         );
 
-        String token = jwtService.generateToken(
-                user.getEmail()
-        );
+        String token = jwtService.generateToken(user);
+
 
         return new LoginResponse(
                 token,
