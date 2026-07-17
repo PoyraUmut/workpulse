@@ -1,6 +1,9 @@
 package com.workpulse.security.filter;
 
+import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.security.CustomUserDetailsService;
+import com.workpulse.common.security.TenantContext;
+import com.workpulse.common.security.TenantInfo;
 import com.workpulse.security.jwt.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -17,6 +20,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -52,10 +56,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails =
                         userDetailsService.loadUserByUsername(email);
 
-                if (jwtService.isTokenValid(
-                        token,
-                        userDetails.getUsername()
-                )) {
+                if (jwtService.isTokenValid(token, userDetails.getUsername())) {
+
+                    UUID userId = jwtService.extractUserId(token);
+
+                    UUID organizationId =
+                            jwtService.extractOrganizationId(token);
+
+                    UserRole role =
+                            jwtService.extractRole(token);
+
+                    TenantInfo tenantInfo = new TenantInfo(
+                            userId,
+                            organizationId,
+                            role,
+                            email
+                    );
+
+                    TenantContext.setCurrentUser(tenantInfo);
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
@@ -75,12 +93,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
 
+            filterChain.doFilter(request, response);
+
         } catch (JwtException | IllegalArgumentException ex) {
 
             log.warn("Invalid JWT token: {}", ex.getMessage());
 
-        }
+            filterChain.doFilter(request, response);
 
-        filterChain.doFilter(request, response);
+        } finally {
+
+            TenantContext.clear();
+        }
     }
 }

@@ -12,6 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.function.Function;
 
+import com.workpulse.auth.enums.UserRole;
+
+import java.util.UUID;
+
 @Service
 public class JwtService {
 
@@ -39,6 +43,27 @@ public class JwtService {
         return extractClaim(
                 token,
                 Claims::getSubject
+        );
+    }
+
+    public UUID extractUserId(String token) {
+
+        return UUID.fromString(
+                extractClaim(token, claims -> claims.get("userId", String.class))
+        );
+    }
+
+    public UUID extractOrganizationId(String token) {
+
+        return UUID.fromString(
+                extractClaim(token, claims -> claims.get("organizationId", String.class))
+        );
+    }
+
+    public UserRole extractRole(String token) {
+
+        return UserRole.valueOf(
+                extractClaim(token, claims -> claims.get("role", String.class))
         );
     }
 
