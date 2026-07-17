@@ -1,0 +1,14 @@
+package com.workpulse.leave.repository;
+
+import com.workpulse.leave.entity.LeaveRequest;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import java.util.UUID;
+
+public interface LeaveRepository extends JpaRepository<LeaveRequest, UUID> {
+    @EntityGraph(attributePaths = "employee")
+    @Override
+    Page<LeaveRequest> findAll(Pageable pageable);
+}
