@@ -46,10 +46,10 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 # Phase 2 - SaaS Foundation 🚧
 
 ## Sprint 9
-- [ ] Multi-Tenant Architecture
+- [x] Multi-Tenant Architecture
 
 ## Sprint 10
-- [ ] Role Based Access Control (RBAC)
+- [x] Role Based Access Control (RBAC)
 
 ## Sprint 11
 - [ ] Company Settings

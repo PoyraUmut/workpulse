@@ -2,6 +2,7 @@ package com.workpulse.employee.service.impl;
 
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
 import com.workpulse.department.entity.Department;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
@@ -12,22 +13,22 @@ import com.workpulse.employee.mapper.EmployeeMapper;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.employee.service.EmployeeService;
 import com.workpulse.organization.entity.Organization;
-import com.workpulse.organization.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
-import org.springframework.security.access.prepost.PreAuthorize;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class EmployeeServiceImpl implements EmployeeService {
 
+    private final TenantService tenantService;
     private final EmployeeRepository employeeRepository;
-    private final OrganizationRepository organizationRepository;
     private final DepartmentRepository departmentRepository;
 
     @Override
@@ -43,15 +44,15 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new BusinessException("Employee email already exists.");
         }
 
-        Organization organization = organizationRepository.findById(request.organizationId())
-                .orElseThrow(() -> {
+        Organization organization = tenantService.getCurrentOrganization();
 
-                    log.warn("Organization not found. Id: {}", request.organizationId());
+        UUID organizationId = organization.getId();
 
-                    return new ResourceNotFoundException("Organization not found.");
-                });
-
-        Department department = departmentRepository.findById(request.departmentId())
+        Department department = departmentRepository
+                .findByIdAndOrganizationId(
+                        request.departmentId(),
+                        organizationId
+                )
                 .orElseThrow(() -> {
 
                     log.warn("Department not found. Id: {}", request.departmentId());
@@ -82,7 +83,11 @@ public class EmployeeServiceImpl implements EmployeeService {
                 pageable.getPageSize()
         );
 
-        return employeeRepository.findAll(pageable)
+        return employeeRepository
+                .findAllByOrganizationId(
+                        tenantService.getOrganizationId(),
+                        pageable
+                )
                 .map(EmployeeMapper::toResponse);
     }
 
@@ -145,10 +150,17 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     private Employee getEmployeeById(UUID id) {
 
-        return employeeRepository.findById(id)
+        UUID organizationId = tenantService.getOrganizationId();
+
+        return employeeRepository
+                .findByIdAndOrganizationId(id, organizationId)
                 .orElseThrow(() -> {
 
-                    log.warn("Employee not found. Id: {}", id);
+                    log.warn(
+                            "Employee not found. Id: {}, Organization: {}",
+                            id,
+                            organizationId
+                    );
 
                     return new ResourceNotFoundException("Employee not found.");
                 });

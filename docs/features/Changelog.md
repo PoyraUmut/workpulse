@@ -30,3 +30,42 @@ All notable changes to this project will be documented in this file.
 
 - Leave management business rules
 - Attendance statistics calculation
+
+## Sprint 9 - Multi-Tenant Architecture
+
+### Added
+- Implemented shared database multi-tenant architecture.
+- Added TenantContext to store authenticated user information.
+- JWT now includes:
+    - userId
+    - organizationId
+    - role
+    - email
+- JwtAuthenticationFilter now populates TenantContext.
+- TenantContext is cleared after every request.
+
+### Changed
+- Department module is tenant isolated.
+- Employee module is tenant isolated.
+- Organization is resolved from authenticated tenant instead of request payload.
+- Removed organizationId from CreateDepartmentRequest.
+- Removed organizationId from CreateEmployeeRequest.
+
+### Security
+- Prevented cross-tenant access.
+- Prevented cross-tenant department assignment.
+- Tenant information is no longer accepted from client requests.
+
+## Sprint 10 - Tenant Service Refactoring
+
+### Added
+- Introduced TenantService to centralize tenant-related operations.
+
+### Changed
+- Refactored DepartmentService to use TenantService.
+- Refactored EmployeeService to use TenantService.
+- Removed direct TenantContext usage from business layer.
+- Removed OrganizationRepository dependency from EmployeeService.
+
+### Security
+- Business layer is now isolated from ThreadLocal implementation.

@@ -2,6 +2,8 @@ package com.workpulse.department.service.impl;
 
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantContext;
+import com.workpulse.common.security.TenantService;
 import com.workpulse.department.dto.request.CreateDepartmentRequest;
 import com.workpulse.department.dto.request.UpdateDepartmentRequest;
 import com.workpulse.department.dto.response.DepartmentResponse;
@@ -24,6 +26,7 @@ import java.util.UUID;
 @Slf4j
 public class DepartmentServiceImpl implements DepartmentService {
 
+    private final TenantService tenantService;
     private final DepartmentRepository departmentRepository;
     private final OrganizationRepository organizationRepository;
 
@@ -32,17 +35,15 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         log.info("Creating department: {}", request.name());
 
-        Organization organization = organizationRepository.findById(request.organizationId())
-                .orElseThrow(() -> {
+        UUID organizationId =
+                tenantService.getOrganizationId();
 
-                    log.warn("Organization not found. Id: {}", request.organizationId());
-
-                    return new ResourceNotFoundException("Organization not found.");
-                });
+        Organization organization =
+                tenantService.getCurrentOrganization();
 
         if (departmentRepository.existsByNameAndOrganizationId(
                 request.name(),
-                request.organizationId()
+                organizationId
         )) {
 
             log.warn("Department already exists. Name: {}", request.name());
@@ -68,7 +69,11 @@ public class DepartmentServiceImpl implements DepartmentService {
                 pageable.getPageSize()
         );
 
-        return departmentRepository.findAll(pageable)
+        UUID organizationId =
+                TenantContext.getCurrentUser().organizationId();
+
+        return departmentRepository
+                .findAllByOrganizationId(organizationId, pageable)
                 .map(DepartmentMapper::toResponse);
     }
 
@@ -124,10 +129,18 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     private Department getDepartmentById(UUID id) {
 
-        return departmentRepository.findById(id)
+        UUID organizationId =
+                TenantContext.getCurrentUser().organizationId();
+
+        return departmentRepository
+                .findByIdAndOrganizationId(id, organizationId)
                 .orElseThrow(() -> {
 
-                    log.warn("Department not found. Id: {}", id);
+                    log.warn(
+                            "Department not found. Id: {}, Organization: {}",
+                            id,
+                            organizationId
+                    );
 
                     return new ResourceNotFoundException("Department not found.");
                 });
