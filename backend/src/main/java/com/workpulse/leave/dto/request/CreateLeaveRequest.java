@@ -10,21 +10,24 @@ import java.util.UUID;
 
 public record CreateLeaveRequest(
 
-        @NotNull
+        @NotNull(message = "Employee id is required.")
         UUID employeeId,
 
-        @NotNull
+        @NotNull(message = "Leave type is required.")
         LeaveType leaveType,
 
-        @NotNull
-        @FutureOrPresent
+        @NotNull(message = "Start date is required.")
+        @FutureOrPresent(message = "Start date cannot be in the past.")
         LocalDate startDate,
 
-        @NotNull
-        @FutureOrPresent
+        @NotNull(message = "End date is required.")
+        @FutureOrPresent(message = "End date cannot be in the past.")
         LocalDate endDate,
 
-        @Size(max = 500)
+        @Size(
+                max = 500,
+                message = "Reason cannot exceed 500 characters."
+        )
         String reason
 
 ) {

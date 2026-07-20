@@ -1,6 +1,8 @@
 package com.workpulse.leave.service.impl;
 
 import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
@@ -10,7 +12,6 @@ import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.leave.mapper.LeaveMapper;
 import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.leave.service.LeaveService;
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,7 @@ import java.util.UUID;
 @Slf4j
 public class LeaveServiceImpl implements LeaveService {
 
+    private final TenantService tenantService;
     private final LeaveRepository leaveRepository;
     private final EmployeeRepository employeeRepository;
 
@@ -35,14 +37,14 @@ public class LeaveServiceImpl implements LeaveService {
         log.info("Creating leave request for employee: {}", request.employeeId());
 
         if (request.endDate().isBefore(request.startDate())) {
-            throw new IllegalArgumentException(
-                    "End date cannot be before start date."
-            );
+            throw new BusinessException("End date cannot be before start date.");
         }
+
+        Employee employee = getEmployeeById(request.employeeId());
 
         boolean hasOverlappingLeave =
                 leaveRepository.existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
-                        request.employeeId(),
+                        employee.getId(),
                         request.endDate(),
                         request.startDate()
                 );
@@ -52,8 +54,6 @@ public class LeaveServiceImpl implements LeaveService {
                     "Employee already has a leave request for the selected dates."
             );
         }
-
-        Employee employee = getEmployeeById(request.employeeId());
 
         LeaveRequest leave = LeaveMapper.toEntity(request, employee);
 
@@ -68,7 +68,11 @@ public class LeaveServiceImpl implements LeaveService {
     @Transactional
     public Page<LeaveResponse> findAll(Pageable pageable) {
 
-        return leaveRepository.findAll(pageable)
+        return leaveRepository
+                .findAllByEmployeeOrganizationId(
+                        tenantService.getOrganizationId(),
+                        pageable
+                )
                 .map(LeaveMapper::toResponse);
     }
 
@@ -125,16 +129,40 @@ public class LeaveServiceImpl implements LeaveService {
 
     private Employee getEmployeeById(UUID employeeId) {
 
-        return employeeRepository.findById(employeeId)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Employee not found."));
+        return employeeRepository
+                .findByIdAndOrganizationId(
+                        employeeId,
+                        tenantService.getOrganizationId()
+                )
+                .orElseThrow(() -> {
+
+                    log.warn(
+                            "Employee not found. Id: {}, Organization: {}",
+                            employeeId,
+                            tenantService.getOrganizationId()
+                    );
+
+                    return new ResourceNotFoundException("Employee not found.");
+                });
     }
 
     private LeaveRequest getLeaveById(UUID id) {
 
-        return leaveRepository.findById(id)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Leave request not found."));
+        return leaveRepository
+                .findByIdAndEmployeeOrganizationId(
+                        id,
+                        tenantService.getOrganizationId()
+                )
+                .orElseThrow(() -> {
+
+                    log.warn(
+                            "Leave request not found. Id: {}, Organization: {}",
+                            id,
+                            tenantService.getOrganizationId()
+                    );
+
+                    return new ResourceNotFoundException("Leave request not found.");
+                });
     }
 
 }

@@ -8,7 +8,7 @@ import com.workpulse.leave.enums.LeaveStatus;
 
 import java.time.temporal.ChronoUnit;
 
-public class LeaveMapper {
+public final class LeaveMapper {
 
     private LeaveMapper() {
     }
@@ -26,14 +26,15 @@ public class LeaveMapper {
         leave.setEndDate(request.endDate());
 
         leave.setTotalDays(
-                (int) ChronoUnit.DAYS.between(
-                        request.startDate(),
-                        request.endDate()
-                ) + 1
+                Math.toIntExact(
+                        ChronoUnit.DAYS.between(
+                                request.startDate(),
+                                request.endDate()
+                        ) + 1
+                )
         );
 
         leave.setReason(request.reason());
-
         leave.setStatus(LeaveStatus.PENDING);
 
         return leave;
@@ -43,15 +44,15 @@ public class LeaveMapper {
             LeaveRequest leave
     ) {
 
+        Employee employee = leave.getEmployee();
+
         return new LeaveResponse(
 
                 leave.getId(),
 
-                leave.getEmployee().getId(),
+                employee.getId(),
 
-                leave.getEmployee().getFirstName()
-                        + " "
-                        + leave.getEmployee().getLastName(),
+                employee.getFirstName() + " " + employee.getLastName(),
 
                 leave.getLeaveType(),
 
@@ -63,7 +64,17 @@ public class LeaveMapper {
 
                 leave.getReason(),
 
-                leave.getStatus()
+                leave.getStatus(),
+
+                leave.getApprovedBy() != null
+                        ? leave.getApprovedBy().getId()
+                        : null,
+
+                leave.getApprovedBy() != null
+                        ? leave.getApprovedBy().getFirstName() + " " + leave.getApprovedBy().getLastName()
+                        : null,
+
+                leave.getApprovedAt()
 
         );
     }

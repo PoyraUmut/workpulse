@@ -10,20 +10,28 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "leave_requests")
+@Table(
+        name = "leave_requests",
+        indexes = {
+                @Index(name = "idx_leave_employee", columnList = "employee_id"),
+                @Index(name = "idx_leave_status", columnList = "status"),
+                @Index(name = "idx_leave_start_date", columnList = "startDate")
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 public class LeaveRequest extends AuditableEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private LeaveType leaveType;
 
     @Column(nullable = false)
@@ -39,7 +47,13 @@ public class LeaveRequest extends AuditableEntity {
     private String reason;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private LeaveStatus status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "approved_by")
+    private Employee approvedBy;
+
+    private LocalDateTime approvedAt;
 
 }

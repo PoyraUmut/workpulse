@@ -52,10 +52,10 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 - [x] Role Based Access Control (RBAC)
 
 ## Sprint 11
-- [ ] Company Settings
+- [x] Company Settings
 
 ## Sprint 12
-- [ ] Employee Profile 2.0
+- [ ] Attendance Management
 
 ---
 

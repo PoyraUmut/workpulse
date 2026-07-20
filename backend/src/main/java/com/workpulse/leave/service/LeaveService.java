@@ -10,6 +10,7 @@ import java.util.UUID;
 public interface LeaveService {
 
     LeaveResponse create(CreateLeaveRequest request);
+
     Page<LeaveResponse> findAll(Pageable pageable);
 
     LeaveResponse findById(UUID id);
@@ -17,4 +18,5 @@ public interface LeaveService {
     LeaveResponse approve(UUID id);
 
     LeaveResponse reject(UUID id);
+
 }

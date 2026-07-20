@@ -4,6 +4,7 @@ import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.leave.enums.LeaveType;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record LeaveResponse(
@@ -24,7 +25,13 @@ public record LeaveResponse(
 
         String reason,
 
-        LeaveStatus status
+        LeaveStatus status,
+
+        UUID approvedBy,
+
+        String approvedByName,
+
+        LocalDateTime approvedAt
 
 ) {
 }

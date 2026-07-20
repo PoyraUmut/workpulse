@@ -69,3 +69,25 @@ All notable changes to this project will be documented in this file.
 
 ### Security
 - Business layer is now isolated from ThreadLocal implementation.
+
+## Sprint 11 - Leave Management
+
+### Added
+- Leave Management module
+- Leave entity
+- Leave CRUD endpoints
+- Leave approval workflow
+- Leave DTOs and Mapper
+- Leave validation
+- Tenant-aware leave queries
+- Pagination support
+- Swagger documentation
+
+### Security
+- Tenant isolation for leave requests
+- Role-based authorization
+
+### Business Rules
+- Prevent overlapping leave requests
+- Only pending requests can be approved
+- Only pending requests can be rejected

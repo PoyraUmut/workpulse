@@ -153,10 +153,23 @@ Status: COMPLETED
 
 Status: COMPLETED
 
-## Sprint 11
+## Sprint 11 ✅
 
-- [ ] Company Settings
+### Completed
 
+Implemented Leave Management module.
+
+Features:
+- Leave Requests
+- Approval / Rejection
+- Business Rule Validation
+- Tenant Isolation
+- Pagination
+- Swagger
+- Authorization
+
+Status:
+Completed
 ---
 
 ## Sprint 12

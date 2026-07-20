@@ -3,11 +3,15 @@ package com.workpulse.leave.controller;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
 import com.workpulse.leave.service.LeaveService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -15,12 +19,15 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/leaves")
 @RequiredArgsConstructor
+@Tag(name = "Leave Management", description = "Leave request management APIs")
 public class LeaveController {
 
     private final LeaveService leaveService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @Operation(summary = "Create leave request")
     public LeaveResponse create(
             @Valid @RequestBody CreateLeaveRequest request
     ) {
@@ -28,22 +35,38 @@ public class LeaveController {
     }
 
     @GetMapping
-    public Page<LeaveResponse> findAll(Pageable pageable) {
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @Operation(summary = "Get all leave requests")
+    public Page<LeaveResponse> findAll(
+            @ParameterObject Pageable pageable
+    ) {
         return leaveService.findAll(pageable);
     }
 
     @GetMapping("/{id}")
-    public LeaveResponse findById(@PathVariable UUID id) {
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @Operation(summary = "Get leave request by id")
+    public LeaveResponse findById(
+            @PathVariable UUID id
+    ) {
         return leaveService.findById(id);
     }
 
     @PutMapping("/{id}/approve")
-    public LeaveResponse approve(@PathVariable UUID id) {
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Approve leave request")
+    public LeaveResponse approve(
+            @PathVariable UUID id
+    ) {
         return leaveService.approve(id);
     }
 
     @PutMapping("/{id}/reject")
-    public LeaveResponse reject(@PathVariable UUID id) {
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Reject leave request")
+    public LeaveResponse reject(
+            @PathVariable UUID id
+    ) {
         return leaveService.reject(id);
     }
 

@@ -1,19 +1,29 @@
 package com.workpulse.leave.repository;
 
 import com.workpulse.leave.entity.LeaveRequest;
-import org.springframework.data.jpa.repository.JpaRepository;
+import com.workpulse.leave.enums.LeaveStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
-import com.workpulse.leave.enums.LeaveStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface LeaveRepository extends JpaRepository<LeaveRequest, UUID> {
 
     @EntityGraph(attributePaths = "employee")
-    @Override
-    Page<LeaveRequest> findAll(Pageable pageable);
+    Page<LeaveRequest> findAllByEmployeeOrganizationId(
+            UUID organizationId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "employee")
+    Optional<LeaveRequest> findByIdAndEmployeeOrganizationId(
+            UUID id,
+            UUID organizationId
+    );
 
     boolean existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
@@ -22,4 +32,5 @@ public interface LeaveRepository extends JpaRepository<LeaveRequest, UUID> {
     );
 
     long countByStatus(LeaveStatus status);
+
 }

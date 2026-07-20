@@ -4,9 +4,10 @@ public enum LeaveType {
 
     ANNUAL,
     SICK,
-    UNPAID,
     MATERNITY,
     PATERNITY,
+    UNPAID,
+    BEREAVEMENT,
     OTHER
 
 }
