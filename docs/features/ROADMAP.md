@@ -25,17 +25,20 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 ### Employee
 - [x] CRUD
 
+### Leave Management
+- [x] Leave Requests
+- [x] Leave Approval / Rejection
+- [x] Business Rules
+- [x] Tenant Isolation
+
 ### Attendance
 - [x] Check In
 - [x] Check Out
 - [x] Working Minutes
 - [x] Overtime
 - [x] Attendance Status
-
-### Leave Management
-- [x] Leave Requests
-- [x] Leave Approval
 - [x] Business Rules
+- [x] Tenant Isolation
 
 ### Dashboard
 - [x] Statistics
@@ -43,29 +46,36 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 
 ---
 
-# Phase 2 - SaaS Foundation 🚧
+# Phase 2 - SaaS Foundation ✅ (Completed)
 
 ## Sprint 9
 - [x] Multi-Tenant Architecture
 
 ## Sprint 10
-- [x] Role Based Access Control (RBAC)
+- [x] Tenant Service Refactoring
 
 ## Sprint 11
-- [x] Company Settings
+- [x] Leave Management
 
 ## Sprint 12
-- [ ] Attendance Management
+- [x] Attendance Management
 
 ---
 
 # Phase 3 - Business Modules
 
 ## Sprint 13
-- [ ] Performance Review
+- [ ] Payroll Management
+
+### Planned
+- Payroll Entity
+- Payroll Calculation
+- Salary Components
+- Overtime Integration
+- Payslip API
 
 ## Sprint 14
-- [ ] Payroll
+- [ ] Performance Review
 
 ## Sprint 15
 - [ ] Shift Management
@@ -74,7 +84,7 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 - [ ] Notifications
 
 ## Sprint 17
-- [ ] Reports
+- [ ] Reports & Analytics
 
 ## Sprint 18
 - [ ] Document Management
@@ -130,10 +140,10 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 - [ ] Leave Management
 
 ## Sprint 33
-- [ ] Performance Review
+- [ ] Payroll
 
 ## Sprint 34
-- [ ] Payroll
+- [ ] Performance Review
 
 ## Sprint 35
 - [ ] Reports
@@ -146,7 +156,7 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 # Phase 6 - Production
 
 - [ ] Docker Deployment
-- [ ] CI/CD
+- [ ] CI/CD Pipeline
 - [ ] Production Environment
 - [ ] Domain & SSL
 - [ ] Monitoring

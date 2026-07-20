@@ -4,34 +4,52 @@ import com.workpulse.attendance.dto.request.CheckInRequest;
 import com.workpulse.attendance.dto.request.CheckOutRequest;
 import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.service.AttendanceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
 @RestController
 @RequestMapping("/api/v1/attendance")
 @RequiredArgsConstructor
+@Tag(name = "Attendance", description = "Attendance Management APIs")
 public class AttendanceController {
 
     private final AttendanceService attendanceService;
 
     @PostMapping("/check-in")
     @ResponseStatus(HttpStatus.CREATED)
-    public AttendanceResponse checkIn(@Valid @RequestBody CheckInRequest request) {
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @Operation(summary = "Employee check-in")
+    public AttendanceResponse checkIn(
+            @Valid @RequestBody CheckInRequest request
+    ) {
 
         return attendanceService.checkIn(request);
     }
 
     @PostMapping("/check-out")
-    public AttendanceResponse checkOut(@Valid @RequestBody CheckOutRequest request) {
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @Operation(summary = "Employee check-out")
+    public AttendanceResponse checkOut(
+            @Valid @RequestBody CheckOutRequest request
+    ) {
 
         return attendanceService.checkOut(request);
     }
 
     @GetMapping
-    public Page<AttendanceResponse> findAll(Pageable pageable) {
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @Operation(summary = "Get attendance records")
+    public Page<AttendanceResponse> findAll(
+            @ParameterObject Pageable pageable
+    ) {
 
         return attendanceService.findAll(pageable);
     }

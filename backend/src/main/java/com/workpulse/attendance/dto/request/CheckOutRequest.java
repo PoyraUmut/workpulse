@@ -6,7 +6,7 @@ import java.util.UUID;
 
 public record CheckOutRequest(
 
-        @NotNull
+        @NotNull(message = "Employee id is required.")
         UUID employeeId
 
 ) {

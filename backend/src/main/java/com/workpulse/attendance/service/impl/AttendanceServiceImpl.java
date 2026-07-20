@@ -9,6 +9,7 @@ import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.attendance.service.AttendanceService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,7 @@ import org.springframework.data.domain.Pageable;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-
+import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -28,7 +29,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
-
+    private final TenantService tenantService;
     @Override
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public AttendanceResponse checkIn(CheckInRequest request) {
@@ -81,7 +82,7 @@ public class AttendanceServiceImpl implements AttendanceService {
                     );
                 });
 
-        if (attendance.getCheckOut() != null) {
+        if (attendance.isCheckedOut()) {
 
             log.warn(
                     "Check-out failed. Employee already checked out. Employee Id: {}",
@@ -93,7 +94,7 @@ public class AttendanceServiceImpl implements AttendanceService {
             );
         }
 
-        attendance.setCheckOut(LocalDateTime.now());
+        attendance.checkOut(LocalDateTime.now());
 
         long workingMinutes = Duration.between(
                 attendance.getCheckIn(),
@@ -126,15 +127,21 @@ public class AttendanceServiceImpl implements AttendanceService {
                 pageable.getPageSize()
         );
 
-        return attendanceRepository.findAll(pageable)
+        UUID organizationId = tenantService.getOrganizationId();
+
+        return attendanceRepository
+                .findAllByEmployeeOrganizationId(organizationId, pageable)
                 .map(AttendanceMapper::toResponse);
     }
 
 
 
-    private Employee getEmployeeById(java.util.UUID id) {
+    private Employee getEmployeeById(UUID id) {
 
-        return employeeRepository.findById(id)
+        UUID organizationId = tenantService.getOrganizationId();
+
+        return employeeRepository
+                .findByIdAndOrganizationId(id, organizationId)
                 .orElseThrow(() -> {
 
                     log.warn("Employee not found. Id: {}", id);

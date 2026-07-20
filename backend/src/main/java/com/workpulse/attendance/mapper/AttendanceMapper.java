@@ -2,12 +2,13 @@ package com.workpulse.attendance.mapper;
 
 import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.entity.Attendance;
+import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.employee.entity.Employee;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-public class AttendanceMapper {
+public final class AttendanceMapper {
 
     private AttendanceMapper() {
     }
@@ -19,17 +20,19 @@ public class AttendanceMapper {
         attendance.setEmployee(employee);
         attendance.setWorkDate(LocalDate.now());
         attendance.setCheckIn(LocalDateTime.now());
-        attendance.setStatus(com.workpulse.attendance.enums.AttendanceStatus.PRESENT);
+        attendance.setStatus(AttendanceStatus.PRESENT);
 
         return attendance;
     }
 
     public static AttendanceResponse toResponse(Attendance attendance) {
 
+        Employee employee = attendance.getEmployee();
+
         return new AttendanceResponse(
                 attendance.getId(),
-                attendance.getEmployee().getId(),
-                attendance.getEmployee().getFirstName() + " " + attendance.getEmployee().getLastName(),
+                employee.getId(),
+                employee.getFirstName() + " " + employee.getLastName(),
                 attendance.getWorkDate(),
                 attendance.getCheckIn(),
                 attendance.getCheckOut(),
@@ -39,5 +42,4 @@ public class AttendanceMapper {
                 attendance.getNotes()
         );
     }
-
 }

@@ -2,23 +2,37 @@ package com.workpulse.attendance.repository;
 
 import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.employee.entity.Employee;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+
 public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
 
     boolean existsByEmployeeAndWorkDate(Employee employee, LocalDate workDate);
 
     Optional<Attendance> findByEmployeeAndWorkDate(Employee employee, LocalDate workDate);
 
-    long countByWorkDate(LocalDate workDate);
+    @EntityGraph(attributePaths = "employee")
+    Page<Attendance> findAllByEmployeeOrganizationId(
+            UUID organizationId,
+            Pageable pageable
+    );
 
     @EntityGraph(attributePaths = "employee")
-    @Override
-    Page<Attendance> findAll(Pageable pageable);
+    Optional<Attendance> findByIdAndEmployeeOrganizationId(
+            UUID attendanceId,
+            UUID organizationId
+    );
+
+    long countByWorkDate(LocalDate workDate);
+
+    long countByEmployeeOrganizationIdAndWorkDate(
+            UUID organizationId,
+            LocalDate workDate
+    );
 }

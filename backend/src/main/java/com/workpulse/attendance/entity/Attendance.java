@@ -12,13 +12,27 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "attendances")
+@Table(
+        name = "attendances",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_employee_work_date",
+                        columnNames = {"employee_id", "workDate"}
+                )
+        },
+        indexes = {
+                @Index(name = "idx_attendance_employee", columnList = "employee_id"),
+                @Index(name = "idx_attendance_work_date", columnList = "workDate"),
+                @Index(name = "idx_attendance_status", columnList = "status"),
+                @Index(name = "idx_attendance_employee_date", columnList = "employee_id, workDate")
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
 public class Attendance extends AuditableEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employee_id", nullable = false)
     private Employee employee;
 
@@ -37,10 +51,17 @@ public class Attendance extends AuditableEntity {
     private Integer overtimeMinutes = 0;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private AttendanceStatus status;
 
     @Column(length = 500)
     private String notes;
 
+    public boolean isCheckedOut() {
+        return checkOut != null;
+    }
+
+    public void checkOut(LocalDateTime checkOut) {
+        this.checkOut = checkOut;
+    }
 }
