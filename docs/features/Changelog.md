@@ -8,11 +8,45 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 13 - Payroll Management
+- Sprint 14 - Performance Review
 
 ---
 
+## [Sprint 13] - 2026-07-20
+
+### Added
+
+- Payroll Management module
+- Payroll entity
+- Payroll DTOs and Mapper
+- Payroll workflow
+- Payroll approval API
+- Payroll payment API
+- Payroll status management
+- Automatic gross salary calculation
+- Automatic net salary calculation
+- Automatic payment date
+- Tenant-aware payroll queries
+- Pagination support
+- Swagger documentation
+
+### Security
+
+- Tenant isolation for payroll records
+- Role-based authorization
+
+### Business Rules
+
+- Prevent duplicate payroll for the same employee and period
+- Allow approval only for pending payrolls
+- Allow payment only for approved payrolls
+- Automatically calculate gross salary
+- Automatically calculate net salary
+- Automatically assign payment date
+
 ## [Sprint 12] - 2026-07-20
+
+---
 
 ### Added
 

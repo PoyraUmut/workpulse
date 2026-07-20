@@ -1,0 +1,39 @@
+package com.workpulse.payroll.dto.response;
+
+import com.workpulse.payroll.enums.PayrollStatus;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+
+@Getter
+@Setter
+public class PayrollResponse {
+
+    private UUID id;
+
+    private UUID employeeId;
+
+    private String employeeName;
+
+    private LocalDate payrollPeriod;
+
+    private BigDecimal baseSalary;
+
+    private BigDecimal overtimePayment;
+
+    private BigDecimal bonus;
+
+    private BigDecimal deduction;
+
+    private BigDecimal grossSalary;
+
+    private BigDecimal netSalary;
+
+    private PayrollStatus status;
+
+    private LocalDate paymentDate;
+
+}

@@ -65,14 +65,7 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 # Phase 3 - Business Modules
 
 ## Sprint 13
-- [ ] Payroll Management
-
-### Planned
-- Payroll Entity
-- Payroll Calculation
-- Salary Components
-- Overtime Integration
-- Payslip API
+- [x] Payroll Management
 
 ## Sprint 14
 - [ ] Performance Review

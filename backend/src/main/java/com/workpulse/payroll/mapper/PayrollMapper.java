@@ -1,0 +1,53 @@
+package com.workpulse.payroll.mapper;
+
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.payroll.dto.request.CreatePayrollRequest;
+import com.workpulse.payroll.dto.response.PayrollResponse;
+import com.workpulse.payroll.entity.Payroll;
+import com.workpulse.payroll.enums.PayrollStatus;
+
+public final class PayrollMapper {
+
+    private PayrollMapper() {
+    }
+
+    public static Payroll toEntity(CreatePayrollRequest request, Employee employee) {
+        Payroll payroll = new Payroll();
+
+        payroll.setEmployee(employee);
+        payroll.setPayrollPeriod(request.getPayrollPeriod());
+        payroll.setBaseSalary(request.getBaseSalary());
+        payroll.setOvertimePayment(request.getOvertimePayment());
+        payroll.setBonus(request.getBonus());
+        payroll.setDeduction(request.getDeduction());
+
+        payroll.setStatus(PayrollStatus.PENDING);
+
+        return payroll;
+    }
+
+    public static PayrollResponse toResponse(Payroll payroll) {
+        PayrollResponse response = new PayrollResponse();
+
+        Employee employee = payroll.getEmployee();
+
+        response.setId(payroll.getId());
+        response.setEmployeeId(employee.getId());
+        response.setEmployeeName(
+                employee.getFirstName() + " " + employee.getLastName()
+        );
+
+        response.setPayrollPeriod(payroll.getPayrollPeriod());
+        response.setBaseSalary(payroll.getBaseSalary());
+        response.setOvertimePayment(payroll.getOvertimePayment());
+        response.setBonus(payroll.getBonus());
+        response.setDeduction(payroll.getDeduction());
+        response.setGrossSalary(payroll.getGrossSalary());
+        response.setNetSalary(payroll.getNetSalary());
+        response.setStatus(payroll.getStatus());
+        response.setPaymentDate(payroll.getPaymentDate());
+
+        return response;
+    }
+
+}

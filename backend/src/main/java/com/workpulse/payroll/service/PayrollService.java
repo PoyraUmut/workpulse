@@ -1,0 +1,22 @@
+package com.workpulse.payroll.service;
+
+import com.workpulse.payroll.dto.request.CreatePayrollRequest;
+import com.workpulse.payroll.dto.response.PayrollResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.util.UUID;
+
+public interface PayrollService {
+
+    PayrollResponse create(CreatePayrollRequest request);
+
+    PayrollResponse getById(UUID payrollId);
+
+    Page<PayrollResponse> getAll(Pageable pageable);
+
+    PayrollResponse approve(UUID payrollId);
+
+    PayrollResponse pay(UUID payrollId);
+
+}
