@@ -12,15 +12,15 @@
 
 ## Current Sprint
 
-✅ Sprint 14 Completed – Performance Review
+✅ Sprint 15 - Shift Management ✅ Completed
 
 ## Next Sprint
 
-🚀 Sprint 15 – Shift Management
+🚀 Sprint 16 - Notification System
 
 ## Overall Progress
 
-████████████████░░░░ 78%
+████████████████░░░░ 82%
 
 ---
 

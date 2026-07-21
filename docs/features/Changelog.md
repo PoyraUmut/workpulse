@@ -8,13 +8,54 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 15 - Shift Management
+- Sprint 16 - Notification System
+- Sprint 17 - Reports & Analytics
 
 ---
 
-## [Sprint 14] - Performance Review Management
+## [Sprint 15] - 2026-07-22
 
 ### Added
+
+- Shift Management module
+- Shift entity
+- CreateShiftRequest DTO
+- UpdateShiftRequest DTO
+- ShiftResponse DTO
+- ShiftMapper
+- ShiftRepository
+- ShiftService
+- ShiftController
+- Soft delete support for shifts
+- Tenant-aware shift queries
+- Pagination support
+- Swagger documentation
+
+### Features
+
+- Create shifts
+- Retrieve all shifts
+- Retrieve shift by id
+- Update shifts
+- Deactivate shifts
+- Duplicate shift name validation
+- Multi-tenant data isolation
+- Bean Validation
+
+### Business Rules
+
+- Prevent duplicate shift names within the same organization
+- Support overnight shifts
+- Prevent duplicate shift names during update
+- Soft delete instead of physical deletion
+- Prevent deactivating an already inactive shift
+
+---
+
+## [Sprint 14] - 2026-07-21
+
+### Added
+
 - Performance Review Management module
 - PerformanceReview entity
 - PerformanceReviewStatus enum
@@ -27,6 +68,7 @@ All notable changes to this project will be documented in this file.
 - Performance review workflow (Draft → Submitted → Completed)
 
 ### Features
+
 - Create performance reviews
 - Retrieve performance reviews
 - Submit performance reviews
@@ -38,6 +80,7 @@ All notable changes to this project will be documented in this file.
 - Swagger documentation
 
 ### Fixed
+
 - Resolved LazyInitializationException after submit/complete operations by reloading the entity before mapping.
 
 ---
@@ -74,9 +117,9 @@ All notable changes to this project will be documented in this file.
 - Automatically calculate net salary
 - Automatically assign payment date
 
-## [Sprint 12] - 2026-07-20
-
 ---
+
+## [Sprint 12] - 2026-07-20
 
 ### Added
 
