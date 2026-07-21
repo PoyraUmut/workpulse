@@ -25,6 +25,10 @@ public class Employee extends AuditableEntity {
     @Column(nullable = false, length = 50)
     private String lastName;
 
+    public String getFullName() {
+        return firstName + " " + lastName;
+    }
+
     @Column(nullable = false, unique = true)
     private String email;
 

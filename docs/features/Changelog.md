@@ -8,7 +8,37 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 14 - Performance Review
+- Sprint 15 - Shift Management
+
+---
+
+## [Sprint 14] - Performance Review Management
+
+### Added
+- Performance Review Management module
+- PerformanceReview entity
+- PerformanceReviewStatus enum
+- CreatePerformanceReviewRequest DTO
+- PerformanceReviewResponse DTO
+- PerformanceReviewMapper
+- PerformanceReviewRepository
+- PerformanceReviewService
+- PerformanceReviewController
+- Performance review workflow (Draft → Submitted → Completed)
+
+### Features
+- Create performance reviews
+- Retrieve performance reviews
+- Submit performance reviews
+- Complete performance reviews
+- Employee & reviewer validation
+- Duplicate review prevention
+- Multi-tenant data isolation
+- Bean Validation
+- Swagger documentation
+
+### Fixed
+- Resolved LazyInitializationException after submit/complete operations by reloading the entity before mapping.
 
 ---
 

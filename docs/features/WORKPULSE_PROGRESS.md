@@ -1,6 +1,6 @@
 # WorkPulse Progress
 
-> Last Updated: 2026-07-20
+> Last Updated: 2026-07-21
 
 ---
 
@@ -8,25 +8,25 @@
 
 ## Project Stage
 
-🟢 SaaS Foundation Completed
+🟢 Core HR Platform Completed
 
 ## Current Sprint
 
-✅ Sprint 12 Completed – Attendance Management
+✅ Sprint 14 Completed – Performance Review
 
 ## Next Sprint
 
-🚀 Sprint 13 – Payroll Management
+🚀 Sprint 15 – Shift Management
 
 ## Overall Progress
 
-██████████████░░░░░░ 70%
+████████████████░░░░ 78%
 
 ---
 
 # Completed Phases
 
-## Phase 1 – Core HR ✅
+## Phase 1 – Foundation ✅
 
 ### Infrastructure
 
@@ -68,16 +68,15 @@
 
 ---
 
-### Organization Module
+### Organization
 
 - [x] CRUD
 - [x] Validation
 - [x] Pagination
-- [x] Logging
 
 ---
 
-### Department Module
+### Department
 
 - [x] CRUD
 - [x] Validation
@@ -86,7 +85,7 @@
 
 ---
 
-### Employee Module
+### Employee
 
 - [x] CRUD
 - [x] Organization Relationship
@@ -96,29 +95,16 @@
 
 ---
 
-### Leave Management
+### Multi-Tenant
 
-- [x] Leave Request
-- [x] Leave Approval
-- [x] Leave Rejection
-- [x] Leave Validation
-- [x] Overlap Validation
-- [x] Business Rules
-- [x] Tenant Isolation
+- [x] Tenant Context
+- [x] JWT Tenant Claims
+- [x] Tenant-aware Repositories
+- [x] Cross-Tenant Validation
 
 ---
 
-### Attendance Module
-
-- [x] Check In
-- [x] Check Out
-- [x] Working Minutes
-- [x] Overtime
-- [x] Attendance Status
-- [x] Business Rules
-- [x] Tenant Isolation
-
----
+## Phase 2 – Core HR ✅
 
 ### Dashboard
 
@@ -129,79 +115,57 @@
 
 ---
 
-# SaaS Foundation
+### Leave Management
 
-## Sprint 9 ✅
+- [x] Leave Requests
+- [x] Leave Approval / Rejection
+- [x] Overlap Validation
+- [x] Business Rules
+- [x] Tenant Isolation
+- [x] Swagger Documentation
+- [x] Role-based Authorization
 
-### Completed
+---
 
-- Multi-Tenant Architecture
-- TenantContext
-- JWT Tenant Claims
-- JwtAuthenticationFilter Enhancement
-- Department Tenant Isolation
-- Employee Tenant Isolation
-- Removed organizationId from client DTOs
-- Tenant-aware repositories
-- Cross-tenant security validation
+### Attendance Management
+
+- [x] Check-In
+- [x] Check-Out
+- [x] Working Minutes
+- [x] Overtime Calculation
+- [x] Attendance Status
+- [x] Business Rules
+- [x] Tenant Isolation
+- [x] Swagger Documentation
+- [x] Role-based Authorization
+
+---
+
+## Phase 3 – Business Modules
+
+### Sprint 13 ✅
+
+Implemented Payroll Management.
 
 Status: **COMPLETED**
 
 ---
 
-## Sprint 10 ✅
+### Sprint 14 ✅
 
-### Completed
+Implemented Performance Review Management.
 
-- TenantService
-- Department Refactoring
-- Employee Refactoring
-- Cleaner Service Layer
-- Reduced code duplication
+Features:
 
-Status: **COMPLETED**
-
----
-
-## Sprint 11 ✅
-
-### Completed
-
-Implemented Leave Management module.
-
-Features
-
-- Leave Requests
-- Leave Approval / Rejection
-- Business Rule Validation
-- Overlapping Leave Validation
+- Performance Review CRUD
+- Review Workflow
+- Draft / Submitted / Completed
+- Reviewer Validation
+- Duplicate Prevention
+- Self Review Prevention
 - Tenant Isolation
-- Pagination
 - Swagger Documentation
-- Role-based Authorization
-
-Status: **COMPLETED**
-
----
-
-## Sprint 12 ✅
-
-### Completed
-
-Implemented Attendance Management module.
-
-Features
-
-- Employee Check-In
-- Employee Check-Out
-- Working Minutes Calculation
-- Overtime Calculation
-- Attendance Status
-- Business Rule Validation
-- Tenant Isolation
-- Pagination
-- Swagger Documentation
-- Role-based Authorization
+- LazyInitialization Fix
 
 Status: **COMPLETED**
 
@@ -209,21 +173,13 @@ Status: **COMPLETED**
 
 # Upcoming Business Modules
 
-## Sprint 13
-
-- [ ] Payroll Management
-
-## Sprint 14
-
-- [ ] Performance Review
-
 ## Sprint 15
 
 - [ ] Shift Management
 
 ## Sprint 16
 
-- [ ] Notifications
+- [ ] Notification System
 
 ## Sprint 17
 
@@ -235,12 +191,12 @@ Status: **COMPLETED**
 
 ---
 
-# Enterprise Features
+# Platform Features
 
+- [ ] Role & Permission Management
+- [ ] Organization Settings
+- [ ] Audit Log
 - [ ] Email Service
-- [ ] Audit Logs
-- [ ] Activity Timeline
-- [ ] Global Search
 - [ ] Flyway Migration
 - [ ] Docker Production
 - [ ] Unit Tests
@@ -257,7 +213,9 @@ Status: **COMPLETED**
 - [ ] Attendance
 - [ ] Leave Management
 - [ ] Payroll
+- [ ] Performance Review
 - [ ] Reports
+- [ ] Responsive Design
 
 ---
 
@@ -267,6 +225,7 @@ Status: **COMPLETED**
 - [ ] CI/CD Pipeline
 - [ ] Monitoring
 - [ ] Domain & SSL
+- [ ] Release Candidate
 - [ ] Release v1.0
 
 ---
@@ -287,8 +246,10 @@ Status: **COMPLETED**
 
 ---
 
-# Notes
+# Product Direction
 
-Current priority is completing the core business modules before expanding enterprise features.
+WorkPulse is being developed as a modern HR Management Platform focused on companies with **10–200 employees**.
 
-The next milestone is implementing **Payroll Management**, which will build on the completed Employee, Leave, and Attendance modules.
+Current priority is completing the commercial v1.0 backend before moving to frontend development.
+
+The remaining work focuses on the business modules and platform capabilities required for a production-ready SaaS product.

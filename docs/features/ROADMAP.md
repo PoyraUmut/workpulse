@@ -2,15 +2,15 @@
 
 ## Vision
 
-WorkPulse is a SaaS-based Human Resource Management System (HRMS) designed for companies of all sizes.
+WorkPulse is a modern SaaS-based Human Resource Management Platform designed for small and medium-sized businesses (10–200 employees).
 
-The goal is to build a production-ready, multi-tenant platform that can be used by real businesses and continuously expanded with new modules.
+The platform focuses on simplicity, scalability, and real business needs while providing a production-ready, multi-tenant architecture that can grow with its customers.
 
 ---
 
-# Phase 1 - Core HR ✅ (Completed)
+# Phase 1 – Foundation ✅ (Completed)
 
-### Authentication
+### Authentication & Security
 - [x] JWT Authentication
 - [x] Login
 - [x] Authorization
@@ -25,13 +25,27 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 ### Employee
 - [x] CRUD
 
+### Multi-Tenant Architecture
+- [x] Tenant Isolation
+- [x] JWT Tenant Claims
+- [x] Tenant Context
+- [x] Tenant-aware Repositories
+
+---
+
+# Phase 2 – Core HR ✅ (Completed)
+
+### Dashboard
+- [x] Statistics
+- [x] Summary Cards
+
 ### Leave Management
 - [x] Leave Requests
 - [x] Leave Approval / Rejection
 - [x] Business Rules
 - [x] Tenant Isolation
 
-### Attendance
+### Attendance Management
 - [x] Check In
 - [x] Check Out
 - [x] Working Minutes
@@ -40,66 +54,86 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 - [x] Business Rules
 - [x] Tenant Isolation
 
-### Dashboard
-- [x] Statistics
-- [x] Summary Cards
-
 ---
 
-# Phase 2 - SaaS Foundation ✅ (Completed)
+# Phase 3 – Business Modules
 
-## Sprint 9
-- [x] Multi-Tenant Architecture
+## Sprint 13 ✅
+### Payroll Management
 
-## Sprint 10
-- [x] Tenant Service Refactoring
-
-## Sprint 11
-- [x] Leave Management
-
-## Sprint 12
-- [x] Attendance Management
-
----
-
-# Phase 3 - Business Modules
-
-## Sprint 13
-- [x] Payroll Management
-
-## Sprint 14
-- [ ] Performance Review
+## Sprint 14 ✅
+### Performance Review
 
 ## Sprint 15
 - [ ] Shift Management
 
 ## Sprint 16
-- [ ] Notifications
+- [ ] Notification System
+
+Features:
+- In-App Notifications
+- Email Notifications
 
 ## Sprint 17
 - [ ] Reports & Analytics
 
+Features:
+- Dashboard Reports
+- Employee Reports
+- Leave Reports
+- Attendance Reports
+- Payroll Reports
+- PDF Export
+- Excel Export
+
 ## Sprint 18
 - [ ] Document Management
 
+Features:
+- Employee Documents
+- Contracts
+- Certificates
+- Upload / Download
+- File Categories
+
 ---
 
-# Phase 4 - Enterprise Features
+# Phase 4 – Platform Features
 
 ## Sprint 19
-- [ ] Email Service
+- [ ] Role & Permission Management
+
+Features:
+- RBAC
+- Custom Permissions
+- HR Permissions
+- Manager Permissions
 
 ## Sprint 20
-- [ ] Audit Logs
+- [ ] Organization Settings
+
+Features:
+- Working Hours
+- Leave Policies
+- Holiday Calendar
+- Payroll Settings
+- Company Preferences
 
 ## Sprint 21
-- [ ] Activity Timeline
+- [ ] Audit Log
+
+Features:
+- Login History
+- Payroll Changes
+- Employee Activity
+- Leave Actions
+- Activity History
 
 ## Sprint 22
-- [ ] Global Search
+- [ ] Email Service
 
 ## Sprint 23
-- [ ] Swagger Improvements
+- [ ] Testing (Unit & Integration)
 
 ## Sprint 24
 - [ ] Flyway Migration
@@ -108,11 +142,11 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 - [ ] Docker Production
 
 ## Sprint 26
-- [ ] Testing (Unit & Integration)
+- [ ] Swagger Improvements
 
 ---
 
-# Phase 5 - Frontend
+# Phase 5 – Frontend
 
 ## Sprint 27
 - [ ] React Project Setup
@@ -146,28 +180,31 @@ The goal is to build a production-ready, multi-tenant platform that can be used 
 
 ---
 
-# Phase 6 - Production
+# Phase 6 – Production
 
 - [ ] Docker Deployment
 - [ ] CI/CD Pipeline
 - [ ] Production Environment
 - [ ] Domain & SSL
 - [ ] Monitoring
-- [ ] Logging Improvements
+- [ ] Production Logging
+- [ ] Release Candidate
 - [ ] Release v1.0
 
 ---
 
-# Long-Term Vision
+# Long-Term Vision (v2+)
 
 Future versions may include:
 
-- Mobile Application
-- AI-powered HR Assistant
-- Recruitment Module
-- Recruitment Pipeline
-- Interview Management
+- Recruitment Management
+- Candidate Tracking
+- Onboarding
 - Asset Management
+- Training Management
+- Expense Management
 - Employee Self-Service Portal
+- Mobile Application
 - Public API
 - Third-party Integrations
+- AI HR Assistant
