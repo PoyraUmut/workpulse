@@ -8,8 +8,58 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 16 - Notification System
 - Sprint 17 - Reports & Analytics
+
+---
+
+## [Sprint 16] - 2026-07-22
+
+### Added
+
+- Notification Management module
+- Notification entity
+- NotificationType enum
+- NotificationRepository
+- NotificationService
+- NotificationController
+- EmailService
+- EmailServiceImpl
+- EmailRequest DTO
+- EmailTemplateRequest DTO
+- HTML email templates (Thymeleaf)
+- Spring Mail integration
+- Mailtrap SMTP configuration
+- Asynchronous email processing
+- EmailException
+- Swagger documentation
+
+### Features
+
+- Create in-app notifications
+- Retrieve user notifications
+- Mark notification as read
+- Retrieve unread notifications
+- Unread notification count
+- Plain text email sending
+- HTML email sending
+- Template-based email generation
+- Asynchronous email delivery
+- Global exception handling for email operations
+- Development-only email testing endpoints
+
+### Security
+
+- Tenant-aware notification queries
+- User-based notification isolation
+- JWT secured notification endpoints
+
+### Business Rules
+
+- Users can access only their own notifications
+- Notifications are isolated per organization
+- Read status is tracked for each notification
+- Email validation using Bean Validation
+- HTML email templates support dynamic variables
 
 ---
 

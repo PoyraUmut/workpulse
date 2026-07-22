@@ -68,7 +68,7 @@ The platform focuses on simplicity, scalability, and real business needs while p
 - [x] Shift Management
 
 ## Sprint 16
-- [ ] Notification System
+- [x] Notification System
 
 Features:
 - In-App Notifications

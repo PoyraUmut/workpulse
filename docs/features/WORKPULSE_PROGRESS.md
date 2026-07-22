@@ -1,6 +1,6 @@
 # WorkPulse Progress
 
-> Last Updated: 2026-07-21
+> Last Updated: 2026-07-22
 
 ---
 
@@ -12,15 +12,15 @@
 
 ## Current Sprint
 
-✅ Sprint 15 - Shift Management ✅ Completed
+✅ Sprint 16 - Notification System ✅ Completed
 
 ## Next Sprint
 
-🚀 Sprint 16 - Notification System
+🚀 Sprint 17 - Reports & Analytics
 
 ## Overall Progress
 
-████████████████░░░░ 82%
+█████████████████░░░ 86%
 
 ---
 
@@ -171,15 +171,48 @@ Status: **COMPLETED**
 
 ---
 
+### Sprint 15 ✅
+
+Implemented Shift Management.
+
+Features:
+
+- Shift CRUD
+- Soft Delete
+- Overnight Shift Support
+- Duplicate Validation
+- Tenant Isolation
+- Swagger Documentation
+
+Status: **COMPLETED**
+
+---
+
+### Sprint 16 ✅
+
+Implemented Notification System.
+
+Features:
+
+- In-App Notifications
+- Notification CRUD
+- Read / Unread Notifications
+- Unread Notification Count
+- User-based Notification Isolation
+- Email Notification Service
+- HTML Email Templates (Thymeleaf)
+- Spring Mail Integration
+- Mailtrap SMTP
+- Asynchronous Email Delivery
+- Bean Validation
+- Global Exception Handling
+- Swagger Documentation
+
+Status: **COMPLETED**
+
+---
+
 # Upcoming Business Modules
-
-## Sprint 15
-
-- [ ] Shift Management
-
-## Sprint 16
-
-- [ ] Notification System
 
 ## Sprint 17
 
@@ -250,6 +283,6 @@ Status: **COMPLETED**
 
 WorkPulse is being developed as a modern HR Management Platform focused on companies with **10–200 employees**.
 
-Current priority is completing the commercial v1.0 backend before moving to frontend development.
+Current priority is completing the commercial **v1.0 backend** before moving to frontend development.
 
 The remaining work focuses on the business modules and platform capabilities required for a production-ready SaaS product.
