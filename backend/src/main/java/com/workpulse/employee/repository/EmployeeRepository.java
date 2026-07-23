@@ -1,10 +1,12 @@
 package com.workpulse.employee.repository;
 
 import com.workpulse.employee.entity.Employee;
-import org.springframework.data.jpa.repository.JpaRepository;
+import com.workpulse.employee.enums.EmployeeStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,7 +15,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     boolean existsByEmail(String email);
 
     boolean existsByEmailAndIdNot(String email, UUID id);
-
 
     Optional<Employee> findByIdAndOrganizationId(
             UUID id,
@@ -24,4 +25,18 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             UUID organizationId,
             Pageable pageable
     );
+
+    long countByOrganizationId(UUID organizationId);
+
+    long countByOrganizationIdAndStatus(
+            UUID organizationId,
+            EmployeeStatus status
+    );
+
+    long countByOrganizationIdAndHireDateBetween(
+            UUID organizationId,
+            LocalDate startDate,
+            LocalDate endDate
+    );
+
 }

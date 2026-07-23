@@ -33,4 +33,10 @@ public interface LeaveRepository extends JpaRepository<LeaveRequest, UUID> {
 
     long countByStatus(LeaveStatus status);
 
+    long countByEmployeeOrganizationIdAndStatus(
+            UUID organizationId,
+            LeaveStatus status
+    );
+
+    long countByEmployeeOrganizationId(UUID organizationId);
 }

@@ -75,14 +75,19 @@ Features:
 - Email Notifications
 
 ## Sprint 17
-- [ ] Reports & Analytics
+- [x] Reports & Analytics
 
 Features:
 - Dashboard Reports
 - Employee Reports
+- Department Reports
 - Leave Reports
 - Attendance Reports
 - Payroll Reports
+- Tenant-aware Reporting
+- Real-time Statistics
+
+### Planned Enhancements
 - PDF Export
 - Excel Export
 

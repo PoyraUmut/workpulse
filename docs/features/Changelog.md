@@ -8,9 +8,45 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 17 - Reports & Analytics
+- Sprint 18 - Document Management
 
 ---
+
+## [Sprint 17] - 2026-07-23
+
+### Added
+
+- Reports & Analytics module
+- Dashboard Report API
+- Employee Summary Report
+- Attendance Summary Report
+- Leave Summary Report
+- Department Summary Report
+- Payroll Summary Report
+- Report DTOs
+- Report Services
+- Report Controllers
+- Swagger documentation
+
+### Features
+
+- Organization-wide dashboard statistics
+- Employee analytics
+- Attendance analytics
+- Leave analytics
+- Department analytics
+- Payroll analytics
+- Tenant-aware report generation
+
+### Security
+
+- Tenant isolation for all report endpoints
+- JWT secured report APIs
+
+### Business Rules
+
+- Reports return only organization-specific data
+- Real-time aggregated statistics per tenant
 
 ## [Sprint 16] - 2026-07-22
 

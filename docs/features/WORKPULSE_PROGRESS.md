@@ -1,6 +1,6 @@
 # WorkPulse Progress
 
-> Last Updated: 2026-07-22
+> Last Updated: 2026-07-23
 
 ---
 
@@ -12,15 +12,15 @@
 
 ## Current Sprint
 
-✅ Sprint 16 - Notification System ✅ Completed
+✅ Sprint 17 - Reports & Analytics ✅ Completed
 
 ## Next Sprint
 
-🚀 Sprint 17 - Reports & Analytics
+🚀 Sprint 18 - Document Management
 
 ## Overall Progress
 
-█████████████████░░░ 86%
+██████████████████░░ 89%
 
 ---
 
@@ -212,11 +212,27 @@ Status: **COMPLETED**
 
 ---
 
+### Sprint 17 ✅
+
+Implemented Reports & Analytics.
+
+Features:
+
+- Dashboard Report
+- Employee Summary Report
+- Department Summary Report
+- Attendance Summary Report
+- Leave Summary Report
+- Payroll Summary Report
+- Tenant-aware Reporting
+- Real-time Statistics
+- Swagger Documentation
+
+Status: **COMPLETED**
+
+---
+
 # Upcoming Business Modules
-
-## Sprint 17
-
-- [ ] Reports & Analytics
 
 ## Sprint 18
 

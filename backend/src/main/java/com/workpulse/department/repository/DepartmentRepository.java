@@ -1,9 +1,10 @@
 package com.workpulse.department.repository;
 
 import com.workpulse.department.entity.Department;
-import org.springframework.data.jpa.repository.JpaRepository;
+import com.workpulse.department.enums.DepartmentStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -28,4 +29,10 @@ public interface DepartmentRepository extends JpaRepository<Department, UUID> {
             Pageable pageable
     );
 
+    long countByOrganizationId(UUID organizationId);
+
+    long countByOrganizationIdAndStatus(
+            UUID organizationId,
+            DepartmentStatus status
+    );
 }
