@@ -8,7 +8,50 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 18 - Document Management
+- Sprint 19 - Role & Permission Management
+
+---
+
+## [Sprint 18] - 2026-07-25
+
+### Added
+
+- Document Management module
+- Employee Document API
+- File Upload API
+- File Download API
+- File Delete API
+- Document DTOs
+- Document Mapper
+- File Storage Service
+- Local File Storage implementation
+- Document Repository
+- Document Controller
+- Swagger documentation
+
+### Features
+
+- Upload employee documents
+- Download stored documents
+- Delete uploaded documents
+- List organization documents
+- Employee document categorization
+- Local filesystem storage
+- File metadata management
+
+### Security
+
+- JWT secured document APIs
+- Tenant isolation for all document operations
+- Organization-scoped document access
+
+### Business Rules
+
+- Documents belong to a single organization
+- Documents are linked to employees
+- Uploaded files are stored with unique filenames
+- Original filename is preserved
+- Physical file is removed when document is deleted
 
 ---
 

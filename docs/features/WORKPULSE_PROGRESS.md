@@ -1,6 +1,6 @@
 # WorkPulse Progress
 
-> Last Updated: 2026-07-23
+> Last Updated: 2026-07-25
 
 ---
 
@@ -12,15 +12,15 @@
 
 ## Current Sprint
 
-✅ Sprint 17 - Reports & Analytics ✅ Completed
+✅ Sprint 18 - Document Management ✅ Completed
 
 ## Next Sprint
 
-🚀 Sprint 18 - Document Management
+🚀 Sprint 19 - Role & Permission Management
 
 ## Overall Progress
 
-██████████████████░░ 89%
+███████████████████░ 92%
 
 ---
 
@@ -232,11 +232,34 @@ Status: **COMPLETED**
 
 ---
 
+### Sprint 18 ✅
+
+Implemented Document Management.
+
+Features:
+
+- Employee Documents
+- Contracts
+- Certificates
+- File Upload
+- File Download
+- File Delete
+- File Categories
+- Local File Storage
+- File Metadata Management
+- Tenant Isolation
+- JWT Authorization
+- Swagger Documentation
+
+Status: **COMPLETED**
+
+---
+
 # Upcoming Business Modules
 
-## Sprint 18
+## Sprint 19
 
-- [ ] Document Management
+- [ ] Role & Permission Management
 
 ---
 
@@ -245,7 +268,7 @@ Status: **COMPLETED**
 - [ ] Role & Permission Management
 - [ ] Organization Settings
 - [ ] Audit Log
-- [ ] Email Service
+- [x] Email Service
 - [ ] Flyway Migration
 - [ ] Docker Production
 - [ ] Unit Tests
@@ -263,6 +286,7 @@ Status: **COMPLETED**
 - [ ] Leave Management
 - [ ] Payroll
 - [ ] Performance Review
+- [ ] Document Management
 - [ ] Reports
 - [ ] Responsive Design
 
@@ -301,4 +325,4 @@ WorkPulse is being developed as a modern HR Management Platform focused on compa
 
 Current priority is completing the commercial **v1.0 backend** before moving to frontend development.
 
-The remaining work focuses on the business modules and platform capabilities required for a production-ready SaaS product.
+The remaining work focuses on the remaining platform features, production readiness, testing, and frontend development.

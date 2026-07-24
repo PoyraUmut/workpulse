@@ -1,0 +1,33 @@
+package com.workpulse.document.repository;
+
+import com.workpulse.document.entity.Document;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public interface DocumentRepository extends JpaRepository<Document, UUID> {
+
+    @EntityGraph(attributePaths = "employee")
+    Optional<Document> findByIdAndOrganizationId(
+            UUID id,
+            UUID organizationId
+    );
+
+    @EntityGraph(attributePaths = "employee")
+    Page<Document> findAllByOrganizationId(
+            UUID organizationId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "employee")
+    Page<Document> findAllByEmployeeIdAndOrganizationId(
+            UUID employeeId,
+            UUID organizationId,
+            Pageable pageable
+    );
+
+}

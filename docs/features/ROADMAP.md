@@ -92,7 +92,7 @@ Features:
 - Excel Export
 
 ## Sprint 18
-- [ ] Document Management
+- [x] Document Management
 
 Features:
 - Employee Documents
