@@ -106,7 +106,7 @@ Features:
 # Phase 4 – Platform Features
 
 ## Sprint 19
-- [ ] Role & Permission Management
+- [x] Role & Permission Management
 
 Features:
 - RBAC

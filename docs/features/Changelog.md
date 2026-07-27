@@ -8,7 +8,66 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 19 - Role & Permission Management
+- Sprint 20 - Organization Settings
+
+---
+
+## [Sprint 19] - 2026-07-27
+
+### Added
+
+- Role Management module
+- Permission Management module
+- Role entity
+- Permission entity
+- Role CRUD API
+- Permission CRUD API
+- Role DTOs
+- Permission DTOs
+- Role Mapper
+- Permission Mapper
+- Role Repository
+- Permission Repository
+- Role Service
+- Permission Service
+- Role Controller
+- Permission Controller
+- Default system roles
+- Default permission assignment
+- Role initialization service
+- Swagger documentation
+
+### Features
+
+- Create custom roles
+- Update roles
+- Delete custom roles
+- Retrieve organization roles
+- Assign permissions to roles
+- Organization-specific role management
+- Automatic default role creation
+- Automatic permission assignment for default roles
+- Permission-based authority generation
+- Multi-tenant RBAC architecture
+
+### Security
+
+- JWT authority integration
+- Permission-based authorization support
+- Organization-scoped role management
+- Organization-scoped permission management
+- System role protection
+- Tenant isolation for all role and permission operations
+
+### Business Rules
+
+- Prevent duplicate role names within the same organization
+- Prevent deleting system roles
+- Prevent updating system roles
+- Validate assigned permissions during role creation
+- Validate assigned permissions during role update
+- Automatically create Admin, Manager and Employee roles for new organizations
+- Automatically assign default permissions to system roles
 
 ---
 
@@ -180,196 +239,3 @@ All notable changes to this project will be documented in this file.
 - Prevent deactivating an already inactive shift
 
 ---
-
-## [Sprint 14] - 2026-07-21
-
-### Added
-
-- Performance Review Management module
-- PerformanceReview entity
-- PerformanceReviewStatus enum
-- CreatePerformanceReviewRequest DTO
-- PerformanceReviewResponse DTO
-- PerformanceReviewMapper
-- PerformanceReviewRepository
-- PerformanceReviewService
-- PerformanceReviewController
-- Performance review workflow (Draft → Submitted → Completed)
-
-### Features
-
-- Create performance reviews
-- Retrieve performance reviews
-- Submit performance reviews
-- Complete performance reviews
-- Employee & reviewer validation
-- Duplicate review prevention
-- Multi-tenant data isolation
-- Bean Validation
-- Swagger documentation
-
-### Fixed
-
-- Resolved LazyInitializationException after submit/complete operations by reloading the entity before mapping.
-
----
-
-## [Sprint 13] - 2026-07-20
-
-### Added
-
-- Payroll Management module
-- Payroll entity
-- Payroll DTOs and Mapper
-- Payroll workflow
-- Payroll approval API
-- Payroll payment API
-- Payroll status management
-- Automatic gross salary calculation
-- Automatic net salary calculation
-- Automatic payment date
-- Tenant-aware payroll queries
-- Pagination support
-- Swagger documentation
-
-### Security
-
-- Tenant isolation for payroll records
-- Role-based authorization
-
-### Business Rules
-
-- Prevent duplicate payroll for the same employee and period
-- Allow approval only for pending payrolls
-- Allow payment only for approved payrolls
-- Automatically calculate gross salary
-- Automatically calculate net salary
-- Automatically assign payment date
-
----
-
-## [Sprint 12] - 2026-07-20
-
-### Added
-
-- Attendance Management module
-- Employee Check-In API
-- Employee Check-Out API
-- Attendance entity
-- Attendance DTOs and Mapper
-- Attendance validation
-- Attendance status management
-- Working minutes calculation
-- Overtime calculation
-- Tenant-aware attendance queries
-- Pagination support
-- Swagger documentation
-
-### Security
-
-- Tenant isolation for attendance records
-- Role-based authorization
-
-### Business Rules
-
-- Prevent duplicate check-in on the same day
-- Prevent duplicate check-out
-- Calculate working minutes automatically
-- Calculate overtime automatically
-
----
-
-## [Sprint 11] - 2026-07-20
-
-### Added
-
-- Leave Management module
-- Leave entity
-- Leave CRUD endpoints
-- Leave approval workflow
-- Leave DTOs and Mapper
-- Leave validation
-- Tenant-aware leave queries
-- Pagination support
-- Swagger documentation
-
-### Security
-
-- Tenant isolation for leave requests
-- Role-based authorization
-
-### Business Rules
-
-- Prevent overlapping leave requests
-- Only pending requests can be approved
-- Only pending requests can be rejected
-
----
-
-## [Sprint 10] - 2026-07-19
-
-### Added
-
-- Introduced TenantService to centralize tenant-related operations
-
-### Changed
-
-- Refactored DepartmentService to use TenantService
-- Refactored EmployeeService to use TenantService
-- Removed direct TenantContext usage from business layer
-- Removed OrganizationRepository dependency from EmployeeService
-
-### Security
-
-- Business layer is now isolated from ThreadLocal implementation
-
----
-
-## [Sprint 9] - 2026-07-18
-
-### Added
-
-- Implemented shared database multi-tenant architecture
-- Added TenantContext to store authenticated user information
-- JWT now includes:
-  - userId
-  - organizationId
-  - role
-  - email
-- JwtAuthenticationFilter now populates TenantContext
-- TenantContext is cleared after every request
-
-### Changed
-
-- Department module is tenant isolated
-- Employee module is tenant isolated
-- Organization is resolved from authenticated tenant instead of request payload
-- Removed organizationId from CreateDepartmentRequest
-- Removed organizationId from CreateEmployeeRequest
-
-### Security
-
-- Prevented cross-tenant access
-- Prevented cross-tenant department assignment
-- Tenant information is no longer accepted from client requests
-
----
-
-## [Sprint 8] - 2026-07-17
-
-### Added
-
-- Dashboard API
-- Dashboard Service
-- Dashboard statistics
-
-### Improved
-
-- Project documentation
-- Architecture documentation
-- Product roadmap
-
-### Fixed
-
-- Leave management business rules
-- Attendance statistics calculation

@@ -1,6 +1,7 @@
 package com.workpulse.auth.entity;
 
 import com.workpulse.auth.enums.UserRole;
+import com.workpulse.role.entity.Role;
 import com.workpulse.common.entity.AuditableEntity;
 import com.workpulse.organization.entity.Organization;
 import jakarta.persistence.*;
@@ -24,6 +25,10 @@ public class User extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserRole role;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id")
+    private Role assignedRole;
 
     @Column(nullable = false)
     private Boolean enabled;

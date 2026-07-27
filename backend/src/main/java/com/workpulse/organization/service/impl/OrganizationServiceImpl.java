@@ -9,6 +9,7 @@ import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.mapper.OrganizationMapper;
 import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.organization.service.OrganizationService;
+import com.workpulse.role.service.RoleInitializationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -23,6 +24,7 @@ import java.util.UUID;
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository organizationRepository;
+    private final RoleInitializationService roleInitializationService;
 
     @Override
     public OrganizationResponse create(CreateOrganizationRequest request) {
@@ -39,6 +41,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = OrganizationMapper.toEntity(request);
 
         Organization savedOrganization = organizationRepository.save(organization);
+
+        roleInitializationService.initializeDefaultRoles(savedOrganization);
 
         log.info("Organization created successfully. Id: {}", savedOrganization.getId());
 
