@@ -6,9 +6,83 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-### Planned
+### Sprint 23 ✅
 
-- Sprint 22 - Testing & Production Readiness
+### Added
+
+- Flyway database migration support
+- Flyway PostgreSQL integration
+- Database versioning infrastructure
+- Migration history management
+- Environment-specific Flyway configuration
+- Initial migration baseline
+- Organization Settings migration (V2)
+
+### Changed
+
+- Introduced Spring Profiles (dev / prod)
+- Database schema management migrated from Hibernate to Flyway
+- Hibernate schema generation strategy changed from `update` to `validate`
+
+### Features
+
+- Automatic database version tracking
+- Versioned SQL migrations
+- Safe schema evolution
+- Production-ready database migration workflow
+- Baseline support for existing databases
+
+### Technical
+
+- Added `flyway-core`
+- Added `flyway-database-postgresql`
+- Configured Flyway baseline migration
+- Configured Flyway schema history table
+- Added first versioned SQL migration
+- Enabled migration validation during application startup
+
+---
+
+### Sprint 22 ⚙️ (In Progress)
+
+### Completed Unit Tests
+
+- Organization
+- Department
+- Employee
+- Holiday
+- OrganizationSettings
+- OrganizationSettingsInitialization
+- Role
+- Permission
+- Attendance
+- Authentication
+- AuditLog
+- Dashboard
+- Notification
+- Email
+- FileStorage
+- AttendanceReport
+- DashboardReport
+- DepartmentReport
+- EmployeeReport
+- LeaveReport
+- PayrollReport
+
+### Remaining Unit Tests
+
+- Shift
+- Leave
+- Payroll
+- PerformanceReview
+- Document
+- RoleInitialization
+
+### Notes
+
+- Unit tests are being implemented and verified with JUnit 5 and Mockito.
+- Maven verification is performed after each generated test class.
+- Remaining service tests will be completed before Sprint 22 is closed.
 
 ---
 
@@ -45,12 +119,14 @@ All notable changes to this project will be documented in this file.
 - Record role management activities
 - Tenant-aware audit history
 - Paginated audit log retrieval
+- Automatic audit logging across business modules
 
 ### Security
 
 - JWT secured audit APIs
 - Organization-scoped audit log access
 - Tenant isolation for all audit records
+- Authenticated user tracking for all audit records
 
 ### Business Rules
 
@@ -60,6 +136,7 @@ All notable changes to this project will be documented in this file.
 - Store affected entity identifier
 - Store action description
 - Record audit history for business-critical operations
+- Audit records are generated automatically after successful business operations
 
 ---
 
@@ -259,6 +336,8 @@ All notable changes to this project will be documented in this file.
 
 - Reports return only organization-specific data
 - Real-time aggregated statistics per tenant
+
+---
 
 ## [Sprint 16] - 2026-07-22
 

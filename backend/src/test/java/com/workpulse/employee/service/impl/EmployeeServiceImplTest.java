@@ -1,4 +1,48 @@
 package com.workpulse.employee.service.impl;
 
-public class EmployeeServiceImplTest {
+import com.workpulse.audit.enums.*;
+import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.common.exception.*;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.department.entity.Department;
+import com.workpulse.department.repository.DepartmentRepository;
+import com.workpulse.employee.dto.request.*;
+import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.organization.entity.Organization;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.*;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class EmployeeServiceImplTest {
+ @Mock TenantService tenantService; @Mock EmployeeRepository employeeRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @InjectMocks EmployeeServiceImpl employeeService;
+ @Test void create_shouldSaveAuditAndReturnResponse_whenRequestIsValid() {
+  // Arrange
+  UUID orgId=UUID.randomUUID(), depId=UUID.randomUUID(), empId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId); Organization org=mock(Organization.class); Department dep=mock(Department.class); Employee saved=employee(empId,org,dep,r.firstName(),r.lastName(),r.email()); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(depId); when(tenantService.getCurrentOrganization()).thenReturn(org); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(dep)); when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
+  // Act
+  EmployeeResponse response=employeeService.create(r);
+  // Assert
+  assertEquals(empId,response.id()); assertEquals(r.email(),response.email()); verify(employeeRepository).existsByEmail(r.email()); verify(tenantService).getCurrentOrganization(); verify(departmentRepository).findByIdAndOrganizationId(depId,orgId); verify(employeeRepository).save(any(Employee.class)); verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.CREATE,empId,"Employee created: Ada Lovelace"); verifyNoMoreInteractions(employeeRepository,departmentRepository,tenantService,auditLogService);
+ }
+ @Test void create_shouldThrowBusinessException_whenEmailExists() { CreateEmployeeRequest r=createRequest(UUID.randomUUID()); when(employeeRepository.existsByEmail(r.email())).thenReturn(true); BusinessException e=assertThrows(BusinessException.class,()->employeeService.create(r)); assertEquals("Employee email already exists.",e.getMessage()); verify(employeeRepository).existsByEmail(r.email()); verifyNoMoreInteractions(employeeRepository); verifyNoInteractions(tenantService,departmentRepository,auditLogService); }
+ @Test void create_shouldThrowResourceNotFoundException_whenDepartmentMissing() { UUID depId=UUID.randomUUID(),orgId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId); Organization org=mock(Organization.class); when(org.getId()).thenReturn(orgId); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(tenantService.getCurrentOrganization()).thenReturn(org); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.create(r)); verifyNoInteractions(auditLogService); }
+ @Test void findAll_shouldReturnCurrentOrganizationEmployees() { UUID orgId=UUID.randomUUID(); Pageable p=PageRequest.of(0,10); Organization org=mock(Organization.class); Department dep=mock(Department.class); Employee e=employee(UUID.randomUUID(),org,dep,"Ada","Lovelace","ada@test.com"); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(UUID.randomUUID()); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findAllByOrganizationId(orgId,p)).thenReturn(new PageImpl<>(List.of(e),p,1)); Page<EmployeeResponse> result=employeeService.findAll(p); assertEquals(1,result.getTotalElements()); verify(employeeRepository).findAllByOrganizationId(orgId,p); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void findById_shouldReturnEmployee_whenFound() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); Organization org=mock(Organization.class); Department dep=mock(Department.class); Employee e=employee(id,org,dep,"Ada","Lovelace","ada@test.com"); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(UUID.randomUUID()); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); assertEquals(id,employeeService.findById(id).id()); verify(employeeRepository).findByIdAndOrganizationId(id,orgId); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void findById_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.findById(id)); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void update_shouldThrowBusinessException_whenEmailExists() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); UpdateEmployeeRequest r=updateRequest(); Employee e=mock(Employee.class); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); when(employeeRepository.existsByEmailAndIdNot(r.email(),id)).thenReturn(true); assertThrows(BusinessException.class,()->employeeService.update(id,r)); verify(employeeRepository,never()).save(any()); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void update_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.update(id,updateRequest())); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void delete_shouldDeleteAndAudit_whenFound() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); Employee e=mock(Employee.class); when(e.getId()).thenReturn(id); when(e.getFirstName()).thenReturn("Ada"); when(e.getLastName()).thenReturn("Lovelace"); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); employeeService.delete(id); verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.DELETE,id,"Employee deleted: Ada Lovelace"); verify(employeeRepository).delete(e); }
+ @Test void delete_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.delete(id)); verifyNoInteractions(auditLogService,departmentRepository); }
+ private CreateEmployeeRequest createRequest(UUID d){return new CreateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,d);} private UpdateEmployeeRequest updateRequest(){return new UpdateEmployeeRequest("Grace","Hopper","grace@test.com","2","Admiral",LocalDate.of(2025,2,1),BigDecimal.ONE);} private Employee employee(UUID id,Organization o,Department d,String f,String l,String mail){Employee e=mock(Employee.class); when(e.getId()).thenReturn(id); when(e.getOrganization()).thenReturn(o); when(e.getDepartment()).thenReturn(d); when(e.getFirstName()).thenReturn(f); when(e.getLastName()).thenReturn(l); when(e.getEmail()).thenReturn(mail); when(e.getPhone()).thenReturn("1"); when(e.getJobTitle()).thenReturn("Engineer"); when(e.getHireDate()).thenReturn(LocalDate.of(2025,1,1)); when(e.getSalary()).thenReturn(BigDecimal.TEN); when(e.getStatus()).thenReturn(EmployeeStatus.ACTIVE); return e;}
 }
