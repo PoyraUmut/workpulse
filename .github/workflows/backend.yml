@@ -11,9 +11,26 @@ on:
 
 jobs:
   build:
+
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: workpulse
+          POSTGRES_USER: workpulse
+          POSTGRES_PASSWORD: workpulse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U workpulse -d workpulse"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
     steps:
+
       - name: Checkout Repository
         uses: actions/checkout@v4
 
@@ -34,4 +51,6 @@ jobs:
 
       - name: Run Unit Tests
         working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: dev
         run: ./mvnw test
