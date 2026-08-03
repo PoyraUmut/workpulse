@@ -1,5 +1,8 @@
 package com.workpulse.shift.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -26,6 +29,7 @@ public class ShiftServiceImpl implements ShiftService {
 
     private final ShiftRepository shiftRepository;
     private final TenantService tenantService;
+    private final AuditLogService auditLogService;
 
     @Override
     public ShiftResponse create(CreateShiftRequest request) {
@@ -49,6 +53,13 @@ public class ShiftServiceImpl implements ShiftService {
         Shift shift = ShiftMapper.toEntity(request, organization);
 
         Shift savedShift = shiftRepository.save(shift);
+
+        auditLogService.log(
+                AuditModule.SHIFT,
+                AuditAction.CREATE,
+                savedShift.getId(),
+                "Shift created: " + savedShift.getName()
+        );
 
         log.info("Shift created successfully. Id: {}", savedShift.getId());
 
@@ -102,6 +113,13 @@ public class ShiftServiceImpl implements ShiftService {
 
         Shift updatedShift = shiftRepository.save(shift);
 
+        auditLogService.log(
+                AuditModule.SHIFT,
+                AuditAction.UPDATE,
+                updatedShift.getId(),
+                "Shift updated: " + updatedShift.getName()
+        );
+
         log.info("Shift updated successfully. Id: {}", id);
 
         return ShiftMapper.toResponse(updatedShift);
@@ -120,7 +138,14 @@ public class ShiftServiceImpl implements ShiftService {
 
         shift.setActive(false);
 
-        shiftRepository.save(shift);
+        Shift updatedShift = shiftRepository.save(shift);
+
+        auditLogService.log(
+                AuditModule.SHIFT,
+                AuditAction.DELETE,
+                updatedShift.getId(),
+                "Shift deactivated: " + updatedShift.getName()
+        );
 
         log.info("Shift deactivated successfully. Id: {}", id);
     }

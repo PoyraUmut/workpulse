@@ -1,5 +1,8 @@
 package com.workpulse.payroll.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -13,6 +16,7 @@ import com.workpulse.payroll.mapper.PayrollMapper;
 import com.workpulse.payroll.repository.PayrollRepository;
 import com.workpulse.payroll.service.PayrollService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,11 +27,13 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PayrollServiceImpl implements PayrollService {
 
     private final PayrollRepository payrollRepository;
     private final EmployeeRepository employeeRepository;
     private final TenantService tenantService;
+    private final AuditLogService auditLogService;
 
     @Override
     public PayrollResponse create(CreatePayrollRequest request) {
@@ -35,17 +41,23 @@ public class PayrollServiceImpl implements PayrollService {
         UUID organizationId = tenantService.getOrganizationId();
 
         Employee employee = employeeRepository
-                .findByIdAndOrganizationId(request.getEmployeeId(), organizationId)
+                .findByIdAndOrganizationId(
+                        request.getEmployeeId(),
+                        organizationId
+                )
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Employee not found."));
 
-        boolean exists = payrollRepository.existsByEmployeeIdAndPayrollPeriod(
-                employee.getId(),
-                request.getPayrollPeriod()
-        );
+        boolean exists = payrollRepository
+                .existsByEmployeeIdAndPayrollPeriod(
+                        employee.getId(),
+                        request.getPayrollPeriod()
+                );
 
         if (exists) {
-            throw new BusinessException("Payroll already exists for this employee and period.");
+            throw new BusinessException(
+                    "Payroll already exists for this employee and period."
+            );
         }
 
         Payroll payroll = PayrollMapper.toEntity(request, employee);
@@ -54,11 +66,22 @@ public class PayrollServiceImpl implements PayrollService {
 
         Payroll savedPayroll = payrollRepository.save(payroll);
 
+        auditLogService.log(
+                AuditModule.PAYROLL,
+                AuditAction.CREATE,
+                savedPayroll.getId(),
+                "Payroll created for employee: "
+                        + employee.getFirstName()
+                        + " "
+                        + employee.getLastName()
+        );
+
         return PayrollMapper.toResponse(savedPayroll);
     }
 
     @Override
     public PayrollResponse getById(UUID payrollId) {
+
         return PayrollMapper.toResponse(getPayroll(payrollId));
     }
 
@@ -68,7 +91,10 @@ public class PayrollServiceImpl implements PayrollService {
         UUID organizationId = tenantService.getOrganizationId();
 
         return payrollRepository
-                .findAllByEmployeeOrganizationId(organizationId, pageable)
+                .findAllByEmployeeOrganizationId(
+                        organizationId,
+                        pageable
+                )
                 .map(PayrollMapper::toResponse);
     }
 
@@ -78,12 +104,21 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll payroll = getPayroll(payrollId);
 
         if (payroll.getStatus() != PayrollStatus.PENDING) {
-            throw new BusinessException("Only pending payrolls can be approved.");
+            throw new BusinessException(
+                    "Only pending payrolls can be approved."
+            );
         }
 
         payroll.setStatus(PayrollStatus.APPROVED);
 
         Payroll savedPayroll = payrollRepository.save(payroll);
+
+        auditLogService.log(
+                AuditModule.PAYROLL,
+                AuditAction.APPROVE,
+                savedPayroll.getId(),
+                "Payroll approved."
+        );
 
         return PayrollMapper.toResponse(savedPayroll);
     }
@@ -94,13 +129,22 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll payroll = getPayroll(payrollId);
 
         if (payroll.getStatus() != PayrollStatus.APPROVED) {
-            throw new BusinessException("Only approved payrolls can be paid.");
+            throw new BusinessException(
+                    "Only approved payrolls can be paid."
+            );
         }
 
         payroll.setStatus(PayrollStatus.PAID);
         payroll.setPaymentDate(LocalDate.now());
 
         Payroll savedPayroll = payrollRepository.save(payroll);
+
+        auditLogService.log(
+                AuditModule.PAYROLL,
+                AuditAction.PAY,
+                savedPayroll.getId(),
+                "Payroll marked as paid."
+        );
 
         return PayrollMapper.toResponse(savedPayroll);
     }
@@ -110,7 +154,10 @@ public class PayrollServiceImpl implements PayrollService {
         UUID organizationId = tenantService.getOrganizationId();
 
         return payrollRepository
-                .findByIdAndEmployeeOrganizationId(payrollId, organizationId)
+                .findByIdAndEmployeeOrganizationId(
+                        payrollId,
+                        organizationId
+                )
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Payroll not found."));
     }
@@ -121,7 +168,9 @@ public class PayrollServiceImpl implements PayrollService {
                 .add(payroll.getOvertimePayment())
                 .add(payroll.getBonus());
 
-        BigDecimal netSalary = grossSalary.subtract(payroll.getDeduction());
+        BigDecimal netSalary = grossSalary.subtract(
+                payroll.getDeduction()
+        );
 
         payroll.setGrossSalary(grossSalary);
         payroll.setNetSalary(netSalary);

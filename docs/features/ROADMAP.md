@@ -125,7 +125,7 @@ Features:
 - Company Preferences
 
 ## Sprint 21
-- [ ] Audit Log
+- [x] Audit Log
 
 Features:
 - Login History
@@ -135,52 +135,49 @@ Features:
 - Activity History
 
 ## Sprint 22
-- [ ] Email Service
-
-## Sprint 23
 - [ ] Testing (Unit & Integration)
 
-## Sprint 24
+## Sprint 23
 - [ ] Flyway Migration
 
-## Sprint 25
+## Sprint 24
 - [ ] Docker Production
 
-## Sprint 26
+## Sprint 25
 - [ ] Swagger Improvements
 
 ---
 
 # Phase 5 – Frontend
 
-## Sprint 27
+## Sprint 26
 - [ ] React Project Setup
 
-## Sprint 28
+## Sprint 27
 - [ ] Authentication
 
-## Sprint 29
+## Sprint 28
 - [ ] Dashboard
 
-## Sprint 30
+## Sprint 29
 - [ ] Employee Management
 
-## Sprint 31
+## Sprint 30
 - [ ] Attendance
 
-## Sprint 32
+## Sprint 31
 - [ ] Leave Management
 
-## Sprint 33
+## Sprint 32
 - [ ] Payroll
 
-## Sprint 34
+## Sprint 33
 - [ ] Performance Review
 
-## Sprint 35
+## Sprint 34
 - [ ] Reports
 
-## Sprint 36
+## Sprint 35
 - [ ] Responsive Design
 
 ---

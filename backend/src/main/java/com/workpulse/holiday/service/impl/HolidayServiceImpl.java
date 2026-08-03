@@ -1,5 +1,8 @@
 package com.workpulse.holiday.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -26,6 +29,7 @@ public class HolidayServiceImpl implements HolidayService {
 
     private final TenantService tenantService;
     private final HolidayRepository holidayRepository;
+    private final AuditLogService auditLogService;
 
     @Override
     public HolidayResponse create(CreateHolidayRequest request) {
@@ -58,6 +62,13 @@ public class HolidayServiceImpl implements HolidayService {
 
         Holiday savedHoliday =
                 holidayRepository.save(holiday);
+
+        auditLogService.log(
+                AuditModule.HOLIDAY,
+                AuditAction.CREATE,
+                savedHoliday.getId(),
+                "Holiday created: " + savedHoliday.getName()
+        );
 
         log.info(
                 "Holiday created successfully. Id: {}",
@@ -128,6 +139,13 @@ public class HolidayServiceImpl implements HolidayService {
         Holiday updatedHoliday =
                 holidayRepository.save(holiday);
 
+        auditLogService.log(
+                AuditModule.HOLIDAY,
+                AuditAction.UPDATE,
+                updatedHoliday.getId(),
+                "Holiday updated: " + updatedHoliday.getName()
+        );
+
         log.info(
                 "Holiday updated successfully. Id: {}",
                 id
@@ -142,6 +160,13 @@ public class HolidayServiceImpl implements HolidayService {
         log.info("Deleting holiday. Id: {}", id);
 
         Holiday holiday = getHolidayById(id);
+
+        auditLogService.log(
+                AuditModule.HOLIDAY,
+                AuditAction.DELETE,
+                holiday.getId(),
+                "Holiday deleted: " + holiday.getName()
+        );
 
         holidayRepository.delete(holiday);
 

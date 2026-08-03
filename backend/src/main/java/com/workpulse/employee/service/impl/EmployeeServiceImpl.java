@@ -1,5 +1,8 @@
 package com.workpulse.employee.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -30,6 +33,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final TenantService tenantService;
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
+    private final AuditLogService auditLogService;
 
     @Override
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
@@ -67,6 +71,16 @@ public class EmployeeServiceImpl implements EmployeeService {
         );
 
         Employee savedEmployee = employeeRepository.save(employee);
+
+        auditLogService.log(
+                AuditModule.EMPLOYEE,
+                AuditAction.CREATE,
+                savedEmployee.getId(),
+                "Employee created: "
+                        + savedEmployee.getFirstName()
+                        + " "
+                        + savedEmployee.getLastName()
+        );
 
         log.info("Employee created successfully. Id: {}", savedEmployee.getId());
 
@@ -130,6 +144,16 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         Employee updatedEmployee = employeeRepository.save(employee);
 
+        auditLogService.log(
+                AuditModule.EMPLOYEE,
+                AuditAction.UPDATE,
+                updatedEmployee.getId(),
+                "Employee updated: "
+                        + updatedEmployee.getFirstName()
+                        + " "
+                        + updatedEmployee.getLastName()
+        );
+
         log.info("Employee updated successfully. Id: {}", id);
 
         return EmployeeMapper.toResponse(updatedEmployee);
@@ -142,6 +166,16 @@ public class EmployeeServiceImpl implements EmployeeService {
         log.info("Deleting employee. Id: {}", id);
 
         Employee employee = getEmployeeById(id);
+
+        auditLogService.log(
+                AuditModule.EMPLOYEE,
+                AuditAction.DELETE,
+                employee.getId(),
+                "Employee deleted: "
+                        + employee.getFirstName()
+                        + " "
+                        + employee.getLastName()
+        );
 
         employeeRepository.delete(employee);
 

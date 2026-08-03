@@ -1,5 +1,8 @@
 package com.workpulse.organizationSettings.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -20,6 +23,7 @@ public class OrganizationSettingsServiceImpl implements OrganizationSettingsServ
 
     private final TenantService tenantService;
     private final OrganizationSettingsRepository organizationSettingsRepository;
+    private final AuditLogService auditLogService;
 
     @Override
     public OrganizationSettingsResponse getSettings() {
@@ -67,6 +71,13 @@ public class OrganizationSettingsServiceImpl implements OrganizationSettingsServ
 
         OrganizationSettings updatedSettings =
                 organizationSettingsRepository.save(settings);
+
+        auditLogService.log(
+                AuditModule.ORGANIZATION_SETTINGS,
+                AuditAction.UPDATE,
+                updatedSettings.getId(),
+                "Organization settings updated."
+        );
 
         log.info(
                 "Organization settings updated successfully. Organization: {}",

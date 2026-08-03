@@ -1,5 +1,8 @@
 package com.workpulse.leave.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -29,6 +32,7 @@ public class LeaveServiceImpl implements LeaveService {
     private final TenantService tenantService;
     private final LeaveRepository leaveRepository;
     private final EmployeeRepository employeeRepository;
+    private final AuditLogService auditLogService;
 
     @Override
     @Transactional
@@ -58,6 +62,16 @@ public class LeaveServiceImpl implements LeaveService {
         LeaveRequest leave = LeaveMapper.toEntity(request, employee);
 
         LeaveRequest savedLeave = leaveRepository.save(leave);
+
+        auditLogService.log(
+                AuditModule.LEAVE,
+                AuditAction.CREATE,
+                savedLeave.getId(),
+                "Leave request created for employee: "
+                        + employee.getFirstName()
+                        + " "
+                        + employee.getLastName()
+        );
 
         log.info("Leave request created successfully. Id: {}", savedLeave.getId());
 
@@ -101,6 +115,13 @@ public class LeaveServiceImpl implements LeaveService {
 
         LeaveRequest updatedLeave = leaveRepository.save(leave);
 
+        auditLogService.log(
+                AuditModule.LEAVE,
+                AuditAction.APPROVE,
+                updatedLeave.getId(),
+                "Leave request approved."
+        );
+
         log.info("Leave request approved: {}", updatedLeave.getId());
 
         return LeaveMapper.toResponse(updatedLeave);
@@ -121,6 +142,13 @@ public class LeaveServiceImpl implements LeaveService {
         leave.setStatus(LeaveStatus.REJECTED);
 
         LeaveRequest updatedLeave = leaveRepository.save(leave);
+
+        auditLogService.log(
+                AuditModule.LEAVE,
+                AuditAction.REJECT,
+                updatedLeave.getId(),
+                "Leave request rejected."
+        );
 
         log.info("Leave request rejected: {}", updatedLeave.getId());
 

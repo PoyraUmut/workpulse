@@ -1,8 +1,10 @@
 package com.workpulse.department.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
-import com.workpulse.common.security.TenantContext;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.department.dto.request.CreateDepartmentRequest;
 import com.workpulse.department.dto.request.UpdateDepartmentRequest;
@@ -12,7 +14,6 @@ import com.workpulse.department.mapper.DepartmentMapper;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.department.service.DepartmentService;
 import com.workpulse.organization.entity.Organization;
-import com.workpulse.organization.repository.OrganizationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -28,18 +29,16 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     private final TenantService tenantService;
     private final DepartmentRepository departmentRepository;
-    private final OrganizationRepository organizationRepository;
+    private final AuditLogService auditLogService;
 
     @Override
     public DepartmentResponse create(CreateDepartmentRequest request) {
 
         log.info("Creating department: {}", request.name());
 
-        UUID organizationId =
-                tenantService.getOrganizationId();
+        UUID organizationId = tenantService.getOrganizationId();
 
-        Organization organization =
-                tenantService.getCurrentOrganization();
+        Organization organization = tenantService.getCurrentOrganization();
 
         if (departmentRepository.existsByNameAndOrganizationId(
                 request.name(),
@@ -48,14 +47,28 @@ public class DepartmentServiceImpl implements DepartmentService {
 
             log.warn("Department already exists. Name: {}", request.name());
 
-            throw new BusinessException("Department already exists in this organization.");
+            throw new BusinessException(
+                    "Department already exists in this organization."
+            );
         }
 
-        Department department = DepartmentMapper.toEntity(request, organization);
+        Department department =
+                DepartmentMapper.toEntity(request, organization);
 
-        Department savedDepartment = departmentRepository.save(department);
+        Department savedDepartment =
+                departmentRepository.save(department);
 
-        log.info("Department created successfully. Id: {}", savedDepartment.getId());
+        auditLogService.log(
+                AuditModule.DEPARTMENT,
+                AuditAction.CREATE,
+                savedDepartment.getId(),
+                "Department created: " + savedDepartment.getName()
+        );
+
+        log.info(
+                "Department created successfully. Id: {}",
+                savedDepartment.getId()
+        );
 
         return DepartmentMapper.toResponse(savedDepartment);
     }
@@ -69,11 +82,11 @@ public class DepartmentServiceImpl implements DepartmentService {
                 pageable.getPageSize()
         );
 
-        UUID organizationId =
-                TenantContext.getCurrentUser().organizationId();
-
         return departmentRepository
-                .findAllByOrganizationId(organizationId, pageable)
+                .findAllByOrganizationId(
+                        tenantService.getOrganizationId(),
+                        pageable
+                )
                 .map(DepartmentMapper::toResponse);
     }
 
@@ -100,15 +113,28 @@ public class DepartmentServiceImpl implements DepartmentService {
                 id
         )) {
 
-            log.warn("Department update failed. Name already exists: {}", request.name());
+            log.warn(
+                    "Department update failed. Name already exists: {}",
+                    request.name()
+            );
 
-            throw new BusinessException("Department already exists in this organization.");
+            throw new BusinessException(
+                    "Department already exists in this organization."
+            );
         }
 
         department.setName(request.name());
         department.setDescription(request.description());
 
-        Department updatedDepartment = departmentRepository.save(department);
+        Department updatedDepartment =
+                departmentRepository.save(department);
+
+        auditLogService.log(
+                AuditModule.DEPARTMENT,
+                AuditAction.UPDATE,
+                updatedDepartment.getId(),
+                "Department updated: " + updatedDepartment.getName()
+        );
 
         log.info("Department updated successfully. Id: {}", id);
 
@@ -122,6 +148,13 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         Department department = getDepartmentById(id);
 
+        auditLogService.log(
+                AuditModule.DEPARTMENT,
+                AuditAction.DELETE,
+                department.getId(),
+                "Department deleted: " + department.getName()
+        );
+
         departmentRepository.delete(department);
 
         log.info("Department deleted successfully. Id: {}", id);
@@ -129,8 +162,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     private Department getDepartmentById(UUID id) {
 
-        UUID organizationId =
-                TenantContext.getCurrentUser().organizationId();
+        UUID organizationId = tenantService.getOrganizationId();
 
         return departmentRepository
                 .findByIdAndOrganizationId(id, organizationId)
@@ -142,7 +174,9 @@ public class DepartmentServiceImpl implements DepartmentService {
                             organizationId
                     );
 
-                    return new ResourceNotFoundException("Department not found.");
+                    return new ResourceNotFoundException(
+                            "Department not found."
+                    );
                 });
     }
 

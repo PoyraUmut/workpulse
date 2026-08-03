@@ -1,5 +1,8 @@
 package com.workpulse.performance.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -27,6 +30,7 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
     private final PerformanceReviewRepository performanceReviewRepository;
     private final EmployeeRepository employeeRepository;
     private final TenantService tenantService;
+    private final AuditLogService auditLogService;
 
     @Override
     public PerformanceReviewResponse create(CreatePerformanceReviewRequest request) {
@@ -38,14 +42,16 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
                         request.getEmployeeId(),
                         organizationId
                 )
-                .orElseThrow(() -> new ResourceNotFoundException("Employee not found."));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Employee not found."));
 
         Employee reviewer = employeeRepository
                 .findByIdAndOrganizationId(
                         request.getReviewerId(),
                         organizationId
                 )
-                .orElseThrow(() -> new ResourceNotFoundException("Reviewer not found."));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Reviewer not found."));
 
         if (request.getEmployeeId().equals(request.getReviewerId())) {
             throw new BusinessException(
@@ -68,9 +74,18 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
                 reviewer
         );
 
-        review = performanceReviewRepository.save(review);
+        PerformanceReview savedReview =
+                performanceReviewRepository.save(review);
 
-        return PerformanceReviewMapper.toResponse(review);
+        auditLogService.log(
+                AuditModule.PERFORMANCE_REVIEW,
+                AuditAction.CREATE,
+                savedReview.getId(),
+                "Performance review created for employee: "
+                        + employee.getEmail()
+        );
+
+        return PerformanceReviewMapper.toResponse(savedReview);
     }
 
     private PerformanceReview getReview(UUID reviewId) {
@@ -78,14 +93,22 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
         UUID organizationId = tenantService.getOrganizationId();
 
         return performanceReviewRepository
-                .findByIdAndEmployeeOrganizationId(reviewId, organizationId)
+                .findByIdAndEmployeeOrganizationId(
+                        reviewId,
+                        organizationId
+                )
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Performance review not found."));
+                        new ResourceNotFoundException(
+                                "Performance review not found."
+                        ));
     }
 
     @Override
     public PerformanceReviewResponse getById(UUID reviewId) {
-        return PerformanceReviewMapper.toResponse(getReview(reviewId));
+
+        return PerformanceReviewMapper.toResponse(
+                getReview(reviewId)
+        );
     }
 
     @Override
@@ -114,9 +137,17 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
 
         review.setStatus(PerformanceReviewStatus.SUBMITTED);
 
-        performanceReviewRepository.save(review);
+        PerformanceReview updatedReview =
+                performanceReviewRepository.save(review);
 
-        return PerformanceReviewMapper.toResponse(getReview(reviewId));
+        auditLogService.log(
+                AuditModule.PERFORMANCE_REVIEW,
+                AuditAction.SUBMIT,
+                updatedReview.getId(),
+                "Performance review submitted."
+        );
+
+        return PerformanceReviewMapper.toResponse(updatedReview);
     }
 
     @Override
@@ -133,9 +164,17 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
         review.setStatus(PerformanceReviewStatus.COMPLETED);
         review.setReviewDate(LocalDate.now());
 
-        performanceReviewRepository.save(review);
+        PerformanceReview updatedReview =
+                performanceReviewRepository.save(review);
 
-        return PerformanceReviewMapper.toResponse(getReview(reviewId));
+        auditLogService.log(
+                AuditModule.PERFORMANCE_REVIEW,
+                AuditAction.COMPLETE,
+                updatedReview.getId(),
+                "Performance review completed."
+        );
+
+        return PerformanceReviewMapper.toResponse(updatedReview);
     }
 
 }

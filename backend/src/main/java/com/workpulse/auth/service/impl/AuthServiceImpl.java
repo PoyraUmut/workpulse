@@ -1,5 +1,8 @@
 package com.workpulse.auth.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.dto.request.LoginRequest;
 import com.workpulse.auth.dto.request.RegisterRequest;
 import com.workpulse.auth.dto.response.LoginResponse;
@@ -31,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final AuditLogService auditLogService;
 
     @Override
     public RegisterResponse register(RegisterRequest request) {
@@ -102,7 +106,17 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found."));
+
+        auditLogService.log(
+                user.getOrganization(),
+                user,
+                AuditModule.AUTH,
+                AuditAction.LOGIN,
+                user.getId(),
+                "User logged in: " + user.getEmail()
+        );
 
         log.info(
                 "User logged in successfully. Id: {}",
@@ -110,7 +124,6 @@ public class AuthServiceImpl implements AuthService {
         );
 
         String token = jwtService.generateToken(user);
-
 
         return new LoginResponse(
                 token,

@@ -8,7 +8,58 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 21 - Audit Log
+- Sprint 22 - Testing & Production Readiness
+
+---
+
+## [Sprint 21] - 2026-08-03
+
+### Added
+
+- Audit Log module
+- AuditLog entity
+- AuditAction enum
+- AuditModule enum
+- AuditLog Repository
+- AuditLog Service
+- AuditLog Controller
+- AuditLog Mapper
+- AuditLog Response DTO
+- Audit logging infrastructure
+- Audit endpoints
+- Swagger documentation
+
+### Features
+
+- Record user login history
+- Record employee CRUD activities
+- Record department CRUD activities
+- Record leave request workflow
+- Record attendance check-in/check-out
+- Record payroll approval and payment actions
+- Record performance review workflow
+- Record shift management activities
+- Record document upload and download activities
+- Record holiday management activities
+- Record organization settings updates
+- Record role management activities
+- Tenant-aware audit history
+- Paginated audit log retrieval
+
+### Security
+
+- JWT secured audit APIs
+- Organization-scoped audit log access
+- Tenant isolation for all audit records
+
+### Business Rules
+
+- Every audit record belongs to a single organization
+- Automatically capture authenticated user information
+- Store performed module and action
+- Store affected entity identifier
+- Store action description
+- Record audit history for business-critical operations
 
 ---
 

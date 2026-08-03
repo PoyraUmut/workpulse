@@ -7,6 +7,9 @@ import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.attendance.mapper.AttendanceMapper;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.attendance.service.AttendanceService;
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -14,14 +17,16 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -30,6 +35,8 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
     private final TenantService tenantService;
+    private final AuditLogService auditLogService;
+
     @Override
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public AttendanceResponse checkIn(CheckInRequest request) {
@@ -51,6 +58,13 @@ public class AttendanceServiceImpl implements AttendanceService {
         Attendance attendance = AttendanceMapper.toEntity(employee);
 
         Attendance savedAttendance = attendanceRepository.save(attendance);
+
+        auditLogService.log(
+                AuditModule.ATTENDANCE,
+                AuditAction.CHECK_IN,
+                savedAttendance.getId(),
+                "Employee checked in: " + employee.getEmail()
+        );
 
         log.info(
                 "Check-in completed successfully. Attendance Id: {}",
@@ -109,6 +123,13 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         Attendance updatedAttendance = attendanceRepository.save(attendance);
 
+        auditLogService.log(
+                AuditModule.ATTENDANCE,
+                AuditAction.CHECK_OUT,
+                updatedAttendance.getId(),
+                "Employee checked out: " + employee.getEmail()
+        );
+
         log.info(
                 "Check-out completed successfully. Attendance Id: {}",
                 updatedAttendance.getId()
@@ -133,8 +154,6 @@ public class AttendanceServiceImpl implements AttendanceService {
                 .findAllByEmployeeOrganizationId(organizationId, pageable)
                 .map(AttendanceMapper::toResponse);
     }
-
-
 
     private Employee getEmployeeById(UUID id) {
 

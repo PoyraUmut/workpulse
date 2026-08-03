@@ -1,5 +1,8 @@
 package com.workpulse.document.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.document.dto.request.UploadDocumentRequest;
@@ -32,6 +35,7 @@ public class DocumentServiceImpl implements DocumentService {
     private final EmployeeRepository employeeRepository;
     private final TenantService tenantService;
     private final FileStorageService fileStorageService;
+    private final AuditLogService auditLogService;
 
     @Override
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
@@ -63,6 +67,13 @@ public class DocumentServiceImpl implements DocumentService {
         document.setOrganization(organization);
 
         Document savedDocument = documentRepository.save(document);
+
+        auditLogService.log(
+                AuditModule.DOCUMENT,
+                AuditAction.UPLOAD,
+                savedDocument.getId(),
+                "Document uploaded: " + savedDocument.getFileName()
+        );
 
         log.info(
                 "Document uploaded successfully. Id: {}",
@@ -107,6 +118,13 @@ public class DocumentServiceImpl implements DocumentService {
 
         Document document = getDocument(id);
 
+        auditLogService.log(
+                AuditModule.DOCUMENT,
+                AuditAction.DOWNLOAD,
+                document.getId(),
+                "Document downloaded: " + document.getFileName()
+        );
+
         return fileStorageService.load(
                 document.getStoredFileName()
         );
@@ -119,6 +137,13 @@ public class DocumentServiceImpl implements DocumentService {
         log.info("Deleting document. Id: {}", id);
 
         Document document = getDocument(id);
+
+        auditLogService.log(
+                AuditModule.DOCUMENT,
+                AuditAction.DELETE,
+                document.getId(),
+                "Document deleted: " + document.getFileName()
+        );
 
         fileStorageService.delete(
                 document.getStoredFileName()

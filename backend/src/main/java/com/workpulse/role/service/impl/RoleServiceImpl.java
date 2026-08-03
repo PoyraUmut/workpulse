@@ -1,10 +1,12 @@
 package com.workpulse.role.service.impl;
 
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
-import com.workpulse.common.security.TenantContext;
+import com.workpulse.common.security.TenantService;
 import com.workpulse.organization.entity.Organization;
-import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.permission.entity.Permission;
 import com.workpulse.permission.repository.PermissionRepository;
 import com.workpulse.role.dto.request.CreateRoleRequest;
@@ -30,14 +32,15 @@ import java.util.stream.StreamSupport;
 @Slf4j
 public class RoleServiceImpl implements RoleService {
 
+    private final TenantService tenantService;
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
-    private final OrganizationRepository organizationRepository;
+    private final AuditLogService auditLogService;
 
     @Override
     public RoleResponse create(CreateRoleRequest request) {
 
-        UUID organizationId = TenantContext.getCurrentUser().organizationId();
+        UUID organizationId = tenantService.getOrganizationId();
 
         log.info(
                 "Creating role: {} for organization: {}",
@@ -58,7 +61,7 @@ public class RoleServiceImpl implements RoleService {
             throw new BusinessException("Role name already exists.");
         }
 
-        Organization organization = getOrganization(organizationId);
+        Organization organization = tenantService.getCurrentOrganization();
 
         Set<Permission> permissions = getPermissions(request.permissionIds());
 
@@ -72,6 +75,13 @@ public class RoleServiceImpl implements RoleService {
 
         Role savedRole = roleRepository.save(role);
 
+        auditLogService.log(
+                AuditModule.ROLE,
+                AuditAction.CREATE,
+                savedRole.getId(),
+                "Role created: " + savedRole.getName()
+        );
+
         log.info(
                 "Role created successfully. Id: {}",
                 savedRole.getId()
@@ -80,45 +90,10 @@ public class RoleServiceImpl implements RoleService {
         return RoleMapper.toResponse(savedRole);
     }
 
-    private Organization getOrganization(UUID organizationId) {
-
-        return organizationRepository.findById(organizationId)
-                .orElseThrow(() -> {
-
-                    log.warn(
-                            "Organization not found. Id: {}",
-                            organizationId
-                    );
-
-                    return new ResourceNotFoundException(
-                            "Organization not found."
-                    );
-                });
-    }
-
-    private Set<Permission> getPermissions(Set<UUID> permissionIds) {
-
-        Set<Permission> permissions =
-                StreamSupport.stream(
-                                permissionRepository.findAllById(permissionIds).spliterator(),
-                                false
-                        )
-                        .collect(Collectors.toSet());
-
-        if (permissions.size() != permissionIds.size()) {
-
-            throw new BusinessException(
-                    "One or more permissions were not found."
-            );
-        }
-
-        return permissions;
-    }
-
     @Override
     public Page<RoleResponse> findAll(Pageable pageable) {
 
-        UUID organizationId = TenantContext.getCurrentUser().organizationId();
+        UUID organizationId = tenantService.getOrganizationId();
 
         log.info(
                 "Fetching roles. Organization: {}, Page: {}, Size: {}",
@@ -136,7 +111,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public RoleResponse findById(UUID id) {
 
-        UUID organizationId = TenantContext.getCurrentUser().organizationId();
+        UUID organizationId = tenantService.getOrganizationId();
 
         log.info("Fetching role. Id: {}", id);
 
@@ -148,7 +123,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public RoleResponse update(UUID id, UpdateRoleRequest request) {
 
-        UUID organizationId = TenantContext.getCurrentUser().organizationId();
+        UUID organizationId = tenantService.getOrganizationId();
 
         log.info("Updating role. Id: {}", id);
 
@@ -170,6 +145,13 @@ public class RoleServiceImpl implements RoleService {
 
         Role updatedRole = roleRepository.save(role);
 
+        auditLogService.log(
+                AuditModule.ROLE,
+                AuditAction.UPDATE,
+                updatedRole.getId(),
+                "Role updated: " + updatedRole.getName()
+        );
+
         log.info("Role updated successfully. Id: {}", id);
 
         return RoleMapper.toResponse(updatedRole);
@@ -178,7 +160,7 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public void delete(UUID id) {
 
-        UUID organizationId = TenantContext.getCurrentUser().organizationId();
+        UUID organizationId = tenantService.getOrganizationId();
 
         log.info("Deleting role. Id: {}", id);
 
@@ -188,9 +170,35 @@ public class RoleServiceImpl implements RoleService {
             throw new BusinessException("System roles cannot be deleted.");
         }
 
+        auditLogService.log(
+                AuditModule.ROLE,
+                AuditAction.DELETE,
+                role.getId(),
+                "Role deleted: " + role.getName()
+        );
+
         roleRepository.delete(role);
 
         log.info("Role deleted successfully. Id: {}", id);
+    }
+
+    private Set<Permission> getPermissions(Set<UUID> permissionIds) {
+
+        Set<Permission> permissions =
+                StreamSupport.stream(
+                                permissionRepository.findAllById(permissionIds).spliterator(),
+                                false
+                        )
+                        .collect(Collectors.toSet());
+
+        if (permissions.size() != permissionIds.size()) {
+
+            throw new BusinessException(
+                    "One or more permissions were not found."
+            );
+        }
+
+        return permissions;
     }
 
     private Role getRoleById(
@@ -211,6 +219,5 @@ public class RoleServiceImpl implements RoleService {
                     );
                 });
     }
-
 
 }
