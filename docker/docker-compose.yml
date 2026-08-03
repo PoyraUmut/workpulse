@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:17
-
     container_name: workpulse-postgres
 
     restart: unless-stopped
@@ -16,6 +15,27 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+
+    container_name: workpulse-backend
+
+    restart: unless-stopped
+
+    depends_on:
+      - postgres
+
+    ports:
+      - "8080:8080"
+
+    env_file:
+      - ../.env
+
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
 
 volumes:
   postgres_data:
