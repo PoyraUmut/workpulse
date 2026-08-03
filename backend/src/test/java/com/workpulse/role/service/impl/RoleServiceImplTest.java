@@ -24,7 +24,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-
+import static org.mockito.Mockito.lenient;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -114,6 +114,15 @@ class RoleServiceImplTest {
         assertThrows(ResourceNotFoundException.class,()->roleService.delete(roleId)); verify(roleRepository,never()).delete(any(Role.class)); verifyNoInteractions(permissionRepository,auditLogService);
     }
 
-    private Role role(UUID id,String name,String description,boolean systemRole,Set<Permission> permissions){Role role=mock(Role.class); when(role.getId()).thenReturn(id); when(role.getName()).thenReturn(name); when(role.getDescription()).thenReturn(description); when(role.getSystemRole()).thenReturn(systemRole); when(role.getPermissions()).thenReturn(permissions); return role;}
-    private Permission permission(UUID id,String name){Permission permission=mock(Permission.class); when(permission.getId()).thenReturn(id); when(permission.getName()).thenReturn(name); return permission;}
+    private Role role(UUID id, String name, String description, boolean systemRole, Set<Permission> permissions) {
+        Role role = mock(Role.class);
+
+        lenient().when(role.getId()).thenReturn(id);
+        lenient().when(role.getName()).thenReturn(name);
+        lenient().when(role.getDescription()).thenReturn(description);
+        lenient().when(role.getSystemRole()).thenReturn(systemRole);
+        lenient().when(role.getPermissions()).thenReturn(permissions);
+
+        return role;
+    }    private Permission permission(UUID id,String name){Permission permission=mock(Permission.class); when(permission.getId()).thenReturn(id); when(permission.getName()).thenReturn(name); return permission;}
 }
