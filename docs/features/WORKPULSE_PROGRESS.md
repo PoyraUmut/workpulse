@@ -4,23 +4,17 @@
 
 ---
 
-# Current Status
-
-## Project Stage
-
-🟢 Core HR Platform Completed
-
 ## Current Sprint
 
-✅ Sprint 19 - Role & Permission Management ✅ Completed
+✅ Sprint 20 - Organization Settings ✅ Completed
 
 ## Next Sprint
 
-🚀 Sprint 20 - Organization Settings
+🚀 Sprint 21 - Audit Log
 
 ## Overall Progress
 
-████████████████████░ 94%
+█████████████████████░ 96%
 
 ---
 
@@ -276,18 +270,43 @@ Status: **COMPLETED**
 
 ---
 
+### Sprint 20 ✅
+
+Implemented Organization Settings & Holiday Calendar.
+
+Features:
+
+- Organization Settings
+- Working Hours
+- Leave Policies
+- Payroll Settings
+- Company Preferences
+- Holiday Calendar
+- Holiday CRUD
+- Automatic Organization Settings initialization
+- Carry-over leave configuration
+- Automatic payroll configuration
+- Company language configuration
+- Multi-tenant settings management
+- Multi-tenant holiday management
+- Swagger Documentation
+
+Status: **COMPLETED**
+
+---
+
 # Upcoming Business Modules
 
-## Sprint 20
+## Sprint 21
 
-- [ ] Organization Settings
+- [ ] Audit Log
 
 ---
 
 # Platform Features
 
 - [x] Role & Permission Management
-- [ ] Organization Settings
+- [x] Organization Settings
 - [ ] Audit Log
 - [x] Email Service
 - [ ] Flyway Migration

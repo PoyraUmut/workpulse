@@ -1,0 +1,178 @@
+package com.workpulse.holiday.service.impl;
+
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.holiday.dto.request.CreateHolidayRequest;
+import com.workpulse.holiday.dto.request.UpdateHolidayRequest;
+import com.workpulse.holiday.dto.response.HolidayResponse;
+import com.workpulse.holiday.entity.Holiday;
+import com.workpulse.holiday.mapper.HolidayMapper;
+import com.workpulse.holiday.repository.HolidayRepository;
+import com.workpulse.holiday.service.HolidayService;
+import com.workpulse.organization.entity.Organization;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class HolidayServiceImpl implements HolidayService {
+
+    private final TenantService tenantService;
+    private final HolidayRepository holidayRepository;
+
+    @Override
+    public HolidayResponse create(CreateHolidayRequest request) {
+
+        log.info("Creating holiday: {}", request.name());
+
+        UUID organizationId = tenantService.getOrganizationId();
+
+        Organization organization = tenantService.getCurrentOrganization();
+
+        if (holidayRepository.existsByNameAndDateAndOrganizationId(
+                request.name(),
+                request.date(),
+                organizationId
+        )) {
+
+            log.warn(
+                    "Holiday already exists. Name: {}, Date: {}",
+                    request.name(),
+                    request.date()
+            );
+
+            throw new BusinessException(
+                    "Holiday already exists for this date."
+            );
+        }
+
+        Holiday holiday =
+                HolidayMapper.toEntity(request, organization);
+
+        Holiday savedHoliday =
+                holidayRepository.save(holiday);
+
+        log.info(
+                "Holiday created successfully. Id: {}",
+                savedHoliday.getId()
+        );
+
+        return HolidayMapper.toResponse(savedHoliday);
+    }
+
+    @Override
+    public Page<HolidayResponse> findAll(Pageable pageable) {
+
+        log.info(
+                "Fetching holidays. Page: {}, Size: {}",
+                pageable.getPageNumber(),
+                pageable.getPageSize()
+        );
+
+        return holidayRepository
+                .findAllByOrganizationId(
+                        tenantService.getOrganizationId(),
+                        pageable
+                )
+                .map(HolidayMapper::toResponse);
+    }
+
+    @Override
+    public HolidayResponse findById(UUID id) {
+
+        log.info("Fetching holiday. Id: {}", id);
+
+        Holiday holiday = getHolidayById(id);
+
+        return HolidayMapper.toResponse(holiday);
+    }
+
+    @Override
+    public HolidayResponse update(
+            UUID id,
+            UpdateHolidayRequest request
+    ) {
+
+        log.info("Updating holiday. Id: {}", id);
+
+        Holiday holiday = getHolidayById(id);
+
+        if (holidayRepository.existsByNameAndDateAndOrganizationIdAndIdNot(
+                request.name(),
+                request.date(),
+                tenantService.getOrganizationId(),
+                id
+        )) {
+
+            log.warn(
+                    "Holiday update failed. Duplicate holiday detected."
+            );
+
+            throw new BusinessException(
+                    "Holiday already exists for this date."
+            );
+        }
+
+        holiday.setName(request.name());
+        holiday.setDate(request.date());
+        holiday.setDescription(request.description());
+        holiday.setRecurring(request.recurring());
+
+        Holiday updatedHoliday =
+                holidayRepository.save(holiday);
+
+        log.info(
+                "Holiday updated successfully. Id: {}",
+                id
+        );
+
+        return HolidayMapper.toResponse(updatedHoliday);
+    }
+
+    @Override
+    public void delete(UUID id) {
+
+        log.info("Deleting holiday. Id: {}", id);
+
+        Holiday holiday = getHolidayById(id);
+
+        holidayRepository.delete(holiday);
+
+        log.info(
+                "Holiday deleted successfully. Id: {}",
+                id
+        );
+    }
+
+    private Holiday getHolidayById(UUID id) {
+
+        UUID organizationId =
+                tenantService.getOrganizationId();
+
+        return holidayRepository
+                .findByIdAndOrganizationId(
+                        id,
+                        organizationId
+                )
+                .orElseThrow(() -> {
+
+                    log.warn(
+                            "Holiday not found. Id: {}, Organization: {}",
+                            id,
+                            organizationId
+                    );
+
+                    return new ResourceNotFoundException(
+                            "Holiday not found."
+                    );
+                });
+    }
+
+}

@@ -1,0 +1,22 @@
+package com.workpulse.holiday.dto.request;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDate;
+
+public record UpdateHolidayRequest(
+
+        @NotBlank(message = "Holiday name is required")
+        String name,
+
+        @NotNull(message = "Holiday date is required")
+        LocalDate date,
+
+        String description,
+
+        @NotNull(message = "Recurring flag is required")
+        Boolean recurring
+
+) {
+}

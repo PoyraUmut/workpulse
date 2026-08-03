@@ -8,7 +8,66 @@ All notable changes to this project will be documented in this file.
 
 ### Planned
 
-- Sprint 20 - Organization Settings
+- Sprint 21 - Audit Log
+
+---
+
+## [Sprint 20] - 2026-07-27
+
+### Added
+
+- Organization Settings module
+- Holiday Calendar module
+- OrganizationSettings entity
+- Holiday entity
+- Organization Settings CRUD API
+- Holiday CRUD API
+- Organization Settings DTOs
+- Holiday DTOs
+- Organization Settings Mapper
+- Holiday Mapper
+- Organization Settings Repository
+- Holiday Repository
+- Organization Settings Service
+- Holiday Service
+- Organization Settings Controller
+- Holiday Controller
+- Organization Settings initialization service
+- Automatic default organization settings
+- Swagger documentation
+
+### Features
+
+- Configure organization working hours
+- Configure annual leave policies
+- Configure probation period
+- Configure payroll settings
+- Configure company language
+- Configure carry-over leave settings
+- Create company holidays
+- Update company holidays
+- Delete company holidays
+- Retrieve organization holidays
+- Support recurring holidays
+- Multi-tenant holiday management
+
+### Security
+
+- JWT secured organization settings APIs
+- JWT secured holiday APIs
+- Organization-scoped settings management
+- Organization-scoped holiday management
+- Tenant isolation for all organization settings operations
+- Tenant isolation for all holiday operations
+
+### Business Rules
+
+- Automatically create default organization settings for new organizations
+- Working hours start must be before working hours end
+- Prevent invalid carry-over leave configuration
+- Prevent duplicate holidays with the same name and date within the same organization
+- Each organization owns a single settings record
+- Each holiday belongs to a single organization
 
 ---
 

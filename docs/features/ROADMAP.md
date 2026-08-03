@@ -115,7 +115,7 @@ Features:
 - Manager Permissions
 
 ## Sprint 20
-- [ ] Organization Settings
+- [x] Organization Settings
 
 Features:
 - Working Hours
