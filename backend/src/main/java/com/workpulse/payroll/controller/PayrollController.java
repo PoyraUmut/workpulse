@@ -1,5 +1,6 @@
 package com.workpulse.payroll.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.dto.response.PayrollResponse;
 import com.workpulse.payroll.service.PayrollService;
@@ -8,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,10 +46,13 @@ public class PayrollController {
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
     @Operation(summary = "Get all payrolls")
-    public Page<PayrollResponse> getAll(
+    public PageResponse<PayrollResponse> getAll(
             @ParameterObject Pageable pageable
     ) {
-        return payrollService.getAll(pageable);
+
+        return PageResponse.from(
+                payrollService.getAll(pageable)
+        );
     }
 
     @PostMapping("/{payrollId}/approve")

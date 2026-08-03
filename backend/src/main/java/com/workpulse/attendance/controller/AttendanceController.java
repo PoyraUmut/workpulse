@@ -4,12 +4,12 @@ import com.workpulse.attendance.dto.request.CheckInRequest;
 import com.workpulse.attendance.dto.request.CheckOutRequest;
 import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.service.AttendanceService;
+import com.workpulse.common.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,10 +47,13 @@ public class AttendanceController {
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
     @Operation(summary = "Get attendance records")
-    public Page<AttendanceResponse> findAll(
+    public PageResponse<AttendanceResponse> findAll(
             @ParameterObject Pageable pageable
     ) {
 
-        return attendanceService.findAll(pageable);
+        return PageResponse.from(
+                attendanceService.findAll(pageable)
+        );
     }
+
 }

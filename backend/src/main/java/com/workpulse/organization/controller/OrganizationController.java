@@ -1,5 +1,6 @@
 package com.workpulse.organization.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.organization.dto.request.CreateOrganizationRequest;
 import com.workpulse.organization.dto.request.UpdateOrganizationRequest;
 import com.workpulse.organization.dto.response.OrganizationResponse;
@@ -8,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,8 +36,11 @@ public class OrganizationController {
 
     @GetMapping
     @Operation(summary = "Get organizations with pagination")
-    public Page<OrganizationResponse> findAll(Pageable pageable) {
-        return organizationService.findAll(pageable);
+    public PageResponse<OrganizationResponse> findAll(Pageable pageable) {
+
+        return PageResponse.from(
+                organizationService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

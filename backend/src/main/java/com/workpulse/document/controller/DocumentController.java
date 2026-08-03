@@ -1,12 +1,13 @@
 package com.workpulse.document.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.document.dto.request.UploadDocumentRequest;
 import com.workpulse.document.dto.response.DocumentResponse;
 import com.workpulse.document.service.DocumentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.Resource;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -33,8 +34,13 @@ public class DocumentController {
     }
 
     @GetMapping
-    public Page<DocumentResponse> findAll(Pageable pageable) {
-        return documentService.findAll(pageable);
+    public PageResponse<DocumentResponse> findAll(
+            @ParameterObject Pageable pageable
+    ) {
+
+        return PageResponse.from(
+                documentService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")
@@ -66,19 +72,23 @@ public class DocumentController {
     public ResponseEntity<Void> delete(
             @PathVariable UUID id
     ) {
+
         documentService.delete(id);
 
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/employee/{employeeId}")
-    public Page<DocumentResponse> findAllByEmployee(
+    public PageResponse<DocumentResponse> findAllByEmployee(
             @PathVariable UUID employeeId,
-            Pageable pageable
+            @ParameterObject Pageable pageable
     ) {
-        return documentService.findAllByEmployee(
-                employeeId,
-                pageable
+
+        return PageResponse.from(
+                documentService.findAllByEmployee(
+                        employeeId,
+                        pageable
+                )
         );
     }
 

@@ -1,12 +1,13 @@
 package com.workpulse.shift.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.shift.dto.request.CreateShiftRequest;
 import com.workpulse.shift.dto.request.UpdateShiftRequest;
 import com.workpulse.shift.dto.response.ShiftResponse;
 import com.workpulse.shift.service.ShiftService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,8 +28,13 @@ public class ShiftController {
     }
 
     @GetMapping
-    public Page<ShiftResponse> findAll(Pageable pageable) {
-        return shiftService.findAll(pageable);
+    public PageResponse<ShiftResponse> findAll(
+            @ParameterObject Pageable pageable
+    ) {
+
+        return PageResponse.from(
+                shiftService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

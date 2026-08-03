@@ -2,11 +2,11 @@ package com.workpulse.audit.controller;
 
 import com.workpulse.audit.dto.response.AuditLogResponse;
 import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.common.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,11 +22,13 @@ public class AuditLogController {
 
     @GetMapping
     @Operation(summary = "Get all audit logs")
-    public Page<AuditLogResponse> findAll(
+    public PageResponse<AuditLogResponse> findAll(
             @ParameterObject Pageable pageable
     ) {
 
-        return auditLogService.findAll(pageable);
+        return PageResponse.from(
+                auditLogService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,6 @@
 package com.workpulse.leave.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
 import com.workpulse.leave.service.LeaveService;
@@ -8,7 +9,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,10 +37,13 @@ public class LeaveController {
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     @Operation(summary = "Get all leave requests")
-    public Page<LeaveResponse> findAll(
+    public PageResponse<LeaveResponse> findAll(
             @ParameterObject Pageable pageable
     ) {
-        return leaveService.findAll(pageable);
+
+        return PageResponse.from(
+                leaveService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

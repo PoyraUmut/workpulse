@@ -1,5 +1,6 @@
 package com.workpulse.holiday.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.holiday.dto.request.CreateHolidayRequest;
 import com.workpulse.holiday.dto.request.UpdateHolidayRequest;
 import com.workpulse.holiday.dto.response.HolidayResponse;
@@ -9,7 +10,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,11 +34,13 @@ public class HolidayController {
 
     @GetMapping
     @Operation(summary = "Get all holidays")
-    public Page<HolidayResponse> findAll(
+    public PageResponse<HolidayResponse> findAll(
             @ParameterObject Pageable pageable
     ) {
 
-        return holidayService.findAll(pageable);
+        return PageResponse.from(
+                holidayService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

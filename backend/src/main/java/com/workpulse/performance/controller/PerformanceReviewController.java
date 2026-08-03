@@ -1,5 +1,6 @@
 package com.workpulse.performance.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.performance.dto.request.CreatePerformanceReviewRequest;
 import com.workpulse.performance.dto.response.PerformanceReviewResponse;
 import com.workpulse.performance.service.PerformanceReviewService;
@@ -7,7 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,10 +46,13 @@ public class PerformanceReviewController {
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
     @Operation(summary = "Get all performance reviews")
-    public Page<PerformanceReviewResponse> getAll(
-            Pageable pageable
+    public PageResponse<PerformanceReviewResponse> getAll(
+            @ParameterObject Pageable pageable
     ) {
-        return performanceReviewService.getAll(pageable);
+
+        return PageResponse.from(
+                performanceReviewService.getAll(pageable)
+        );
     }
 
     @PostMapping("/{reviewId}/submit")

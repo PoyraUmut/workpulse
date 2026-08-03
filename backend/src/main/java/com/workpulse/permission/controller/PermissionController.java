@@ -1,12 +1,13 @@
 package com.workpulse.permission.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.permission.dto.request.CreatePermissionRequest;
 import com.workpulse.permission.dto.request.UpdatePermissionRequest;
 import com.workpulse.permission.dto.response.PermissionResponse;
 import com.workpulse.permission.service.PermissionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,8 +28,13 @@ public class PermissionController {
     }
 
     @GetMapping
-    public Page<PermissionResponse> findAll(Pageable pageable) {
-        return permissionService.findAll(pageable);
+    public PageResponse<PermissionResponse> findAll(
+            @ParameterObject Pageable pageable
+    ) {
+
+        return PageResponse.from(
+                permissionService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

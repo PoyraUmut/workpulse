@@ -1,5 +1,6 @@
 package com.workpulse.employee.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
@@ -8,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -37,8 +37,11 @@ public class EmployeeController {
 
     @GetMapping
     @Operation(summary = "Get employees with pagination")
-    public Page<EmployeeResponse> findAll(Pageable pageable) {
-        return employeeService.findAll(pageable);
+    public PageResponse<EmployeeResponse> findAll(Pageable pageable) {
+
+        return PageResponse.from(
+                employeeService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

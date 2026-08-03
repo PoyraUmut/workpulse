@@ -1,12 +1,13 @@
 package com.workpulse.role.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.role.dto.request.CreateRoleRequest;
 import com.workpulse.role.dto.request.UpdateRoleRequest;
 import com.workpulse.role.dto.response.RoleResponse;
 import com.workpulse.role.service.RoleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,8 +28,13 @@ public class RoleController {
     }
 
     @GetMapping
-    public Page<RoleResponse> findAll(Pageable pageable) {
-        return roleService.findAll(pageable);
+    public PageResponse<RoleResponse> findAll(
+            @ParameterObject Pageable pageable
+    ) {
+
+        return PageResponse.from(
+                roleService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")

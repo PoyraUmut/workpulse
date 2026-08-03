@@ -1,5 +1,6 @@
 package com.workpulse.department.controller;
 
+import com.workpulse.common.dto.PageResponse;
 import com.workpulse.department.dto.request.CreateDepartmentRequest;
 import com.workpulse.department.dto.request.UpdateDepartmentRequest;
 import com.workpulse.department.dto.response.DepartmentResponse;
@@ -8,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -37,8 +37,11 @@ public class DepartmentController {
 
     @GetMapping
     @Operation(summary = "Get departments with pagination")
-    public Page<DepartmentResponse> findAll(Pageable pageable) {
-        return departmentService.findAll(pageable);
+    public PageResponse<DepartmentResponse> findAll(Pageable pageable) {
+
+        return PageResponse.from(
+                departmentService.findAll(pageable)
+        );
     }
 
     @GetMapping("/{id}")
