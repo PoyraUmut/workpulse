@@ -4,7 +4,93 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-## [Unreleased]
+### Sprint 26 ✅
+
+### Added
+
+- React 19 frontend project initialized with Vite
+- Tailwind CSS v4 integration
+- Frontend project architecture
+- Redux Toolkit infrastructure
+- TanStack Query infrastructure
+- React Router infrastructure
+- Application Provider architecture
+- Base application layout
+- Sidebar component
+- Navbar component
+
+### Features
+
+- Modern React frontend foundation
+- Feature-first folder structure
+- Reusable layout architecture
+- Provider-based application initialization
+- Responsive layout foundation
+- Ready for Authentication implementation
+
+### Technical
+
+- Configured Vite development environment
+- Configured Tailwind CSS
+- Added Redux Provider
+- Added QueryClientProvider
+- Added Browser Router
+- Implemented AppLayout structure
+- Established frontend architecture standards
+
+---
+
+### Sprint 25 ✅
+
+### Added
+
+- Production-ready application configuration
+- Centralized production logging
+- Health check endpoints
+- Production environment configuration
+
+### Changed
+
+- Production Hibernate strategy changed to `validate`
+- Production Flyway enabled
+- Logging configuration improved
+- Error response exposure restricted
+
+### Features
+
+- Production readiness improvements
+- Centralized application logging
+- Health monitoring endpoints
+- Environment-based configuration
+
+### Technical
+
+- Configured production logging
+- Added log file output
+- Configured Actuator endpoints
+- Configured production environment variables
+- Improved production security configuration
+
+---
+
+### Sprint 24 ✅
+
+### Added
+
+- Docker production deployment support
+- Dockerfile for backend service
+
+### Features
+
+- Containerized backend application
+- Production deployment preparation
+
+### Technical
+
+- Added production Dockerfile
+- Prepared application for container-based deployment
+
+---
 
 ### Sprint 23 ✅
 

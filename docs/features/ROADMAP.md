@@ -173,11 +173,11 @@ Features:
 
 ## Sprint 22
 
-- [ ] Service Layer Unit Tests
-- [ ] Mockito Test Suite
-- [ ] JUnit 5 Test Coverage
-- [ ] Custom PageResponse
-- [ ] API Response Improvements
+- [x] Service Layer Unit Tests
+- [x] Mockito Test Suite
+- [x] JUnit 5 Test Coverage
+- [x] Custom PageResponse
+- [x] API Response Improvements
 
 ## Sprint 23
 
@@ -185,11 +185,11 @@ Features:
 
 ## Sprint 24
 
-- [ ] Docker Production
+- [x] Docker Production
 
 ## Sprint 25
 
-- [ ] Production Readiness
+- [x] Production Readiness
 
 Features:
 
@@ -206,7 +206,7 @@ Features:
 
 ## Sprint 26
 
-- [ ] React Project Setup
+- [x] React Project Setup
 
 ## Sprint 27
 
