@@ -1,7 +1,9 @@
 package com.workpulse.attendance.repository;
 
 import com.workpulse.attendance.entity.Attendance;
+import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.enums.EmployeeStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -34,5 +36,12 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
     long countByEmployeeOrganizationIdAndWorkDate(
             UUID organizationId,
             LocalDate workDate
+    );
+
+    long countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(
+            UUID organizationId,
+            EmployeeStatus employeeStatus,
+            LocalDate workDate,
+            AttendanceStatus attendanceStatus
     );
 }

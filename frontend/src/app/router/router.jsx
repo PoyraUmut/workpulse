@@ -1,9 +1,56 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
+
+import LoginPage from "../../features/auth/pages/LoginPage";
+import RegisterPage from "../../features/auth/pages/RegisterPage";
+import DashboardPage from "../../features/dashboard/pages/DashboardPage";
+import FeatureUnavailablePage from "../../features/dashboard/pages/FeatureUnavailablePage";
 import AppLayout from "../../layouts/AppLayout";
+import { ROUTES } from "../../lib/routes";
+import GuestRoute from "./GuestRoute";
+import ProtectedRoute from "./ProtectedRoute";
 
 export const router = createBrowserRouter([
   {
-    path: "/",
-    element: <AppLayout />,
+    path: ROUTES.HOME,
+    element: <Navigate to={ROUTES.DASHBOARD} replace />,
+  },
+  {
+    element: <GuestRoute />,
+    children: [
+      {
+        path: ROUTES.LOGIN,
+        element: <LoginPage />,
+      },
+      {
+        path: "/register",
+        element: <RegisterPage />,
+      },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          {
+            path: ROUTES.DASHBOARD,
+            element: <DashboardPage />,
+          },
+          {
+            path: ROUTES.EMPLOYEES,
+            element: <FeatureUnavailablePage title="Employee Management" />,
+          },
+          {
+            path: ROUTES.LEAVES,
+            element: <FeatureUnavailablePage title="Leave Management" />,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: "*",
+    element: <Navigate to={ROUTES.DASHBOARD} replace />,
   },
 ]);

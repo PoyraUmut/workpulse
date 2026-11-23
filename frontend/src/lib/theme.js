@@ -1,25 +1,32 @@
 export const theme = {
   colors: {
-    primary: "text-blue-600",
-    primaryBg: "bg-blue-600",
+    primary: {
+      bg: "bg-blue-600",
+      text: "text-blue-600",
+      hover: "hover:bg-blue-700",
+    },
 
-    success: "text-emerald-600",
-    successBg: "bg-emerald-600",
+    success: {
+      bg: "bg-emerald-600",
+      text: "text-emerald-600",
+    },
 
-    warning: "text-amber-600",
-    warningBg: "bg-amber-600",
+    danger: {
+      bg: "bg-red-600",
+      text: "text-red-600",
+    },
 
-    danger: "text-red-600",
-    dangerBg: "bg-red-600",
+    warning: {
+      bg: "bg-amber-500",
+      text: "text-amber-500",
+    },
 
-    background: "bg-slate-100",
-
-    card: "bg-white",
-
-    border: "border-slate-200",
-
-    text: "text-slate-900",
-
-    muted: "text-slate-500",
+    neutral: {
+      background: "bg-slate-100",
+      surface: "bg-white",
+      border: "border-slate-200",
+      text: "text-slate-900",
+      muted: "text-slate-500",
+    },
   },
 };

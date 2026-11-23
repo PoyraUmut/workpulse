@@ -1,9 +1,10 @@
 package com.workpulse.auth.entity;
 
 import com.workpulse.auth.enums.UserRole;
-import com.workpulse.role.entity.Role;
 import com.workpulse.common.entity.AuditableEntity;
+import com.workpulse.employee.entity.Employee;
 import com.workpulse.organization.entity.Organization;
+import com.workpulse.role.entity.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -36,5 +37,9 @@ public class User extends AuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
     private Organization organization;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "employee_id")
+    private Employee employee;
 
 }

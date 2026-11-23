@@ -1,22 +1,18 @@
 package com.workpulse.dashboard.dto;
 
+import java.util.List;
+
 public record DashboardResponse(
 
-        long totalOrganizations,
+        long activeEmployees,
 
-        long totalDepartments,
+        long todayPresentEmployees,
 
-        long totalEmployees,
+        long pendingLeaveRequests,
 
-        long pendingLeaves,
+        long todayAbsentEmployees,
 
-        long approvedLeaves,
-
-        long rejectedLeaves,
-
-        long todayAttendances,
-
-        long absentEmployees
+        List<DashboardActivityResponse> recentActivities
 
 ) {
 }

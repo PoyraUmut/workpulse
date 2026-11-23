@@ -41,6 +41,9 @@ public class Employee extends AuditableEntity {
     @Column(nullable = false)
     private LocalDate hireDate;
 
+    @Column(nullable = false)
+    private Boolean isOwner = false;
+
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal salary;
 
