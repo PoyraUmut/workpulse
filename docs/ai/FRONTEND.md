@@ -1,42 +1,24 @@
-# Frontend Context
+# Frontend Architecture and UX
 
-## Stack and entry points
+## Current implementation
+React 19 + Vite 8 + React Router 7; Redux Toolkit, TanStack Query, Axios, React Hook Form, Tailwind, Lucide, Recharts and Sonner. Providers, guest/protected route wrappers, Login/Register pages, auth session and Axios interceptors exist. Session uses browser `sessionStorage`. Dashboard displays active employees, present, pending leave, absent, recent activity and quick links. Employee and Leave routes render `FeatureUnavailablePage`; other core workflows incomplete. Scripts are dev/build/lint/preview; no dedicated Vitest/RTL/Playwright setup. Frontend is not in Compose.
 
-The frontend is a Vite application using React 19. It declares React Router 7, Redux Toolkit, React Query, Axios, React Hook Form, Tailwind CSS, and related UI dependencies. The entry point is `frontend/src/main.jsx`.
+## Target navigation
+Role-aware: Overview; People (employees/branches/departments); Time (attendance/shifts/schedules/calendar); Leave (requests/balances/policies); Compensation (own summary or authorized administration); Documents; Reports/exports; Notifications; Organization settings; Subscription/support for Owner/Admin. Employee sees only own profile, shifts, attendance, leave, permitted documents, published pay summary and notifications.
 
-`AppProviders` composes the Redux provider, React Query provider, and router provider. `App.jsx` is currently a simple placeholder rather than the active application shell.
+## Dashboard
+Fixed role-specific layout; no drag/drop.
+- Owner: all branches and comparisons.
+- Admin/HR: organization operations.
+- Manager: assigned scope only.
+- Employee: own next shift, attendance, leave, published pay summary and notifications.
+Metrics use shared backend calculations; include pending requests, corrections, shift coverage, incomplete attendance and overtime where relevant.
 
-## Current routes
+## UX rules
+Turkish UI, English identifiers; light theme, dark navy/anthracite navigation, light content and restrained accents. Responsive web; no native app in MVP. Clear loading/empty/validation/error/success states. Basic filters: date, branch, department, employee, status/type. No advanced universal search. Confirm destructive actions; never mask API errors with demo data.
 
-The router currently exposes only the authentication flow:
+## Onboarding
+Resumable wizard: company/timezone/currency; branches (skip if single); departments (General fallback); work mode/standard schedule; optional shifts; leave policies; manager invitations; manual or spreadsheet employee entry. Persist progress and allow partial completion. Standard-hours customers are not forced through shift setup.
 
-| Route | Component | Current behavior |
-| --- | --- | --- |
-| `/` | redirect | Redirects to `/login`. |
-| `/login` | `LoginPage` | Contains the React Hook Form login form. |
-| `/register` | `RegisterPage` | Exists in the current worktree as a partial registration UI. |
-
-There are no implemented routes yet for dashboard, employees, departments, leave, attendance, payroll, documents, administration, or reports.
-
-## Authentication integration
-
-`authApi` calls `POST /api/v1/auth/login`; `authService` wraps that call; `useLogin` exposes a React Query mutation; `LoginForm` invokes it. At the current snapshot, the success and error callbacks log to the browser console. They do not persist the access token, update durable auth state, redirect to an authenticated route, or attach a bearer token to later requests.
-
-`axios.js` reads the API base URL from `VITE_API_URL` and sets JSON content headers. It has no request interceptor for `Authorization`, response interceptor for unauthorized requests, retry policy, or centralized error mapping.
-
-## Environment and development coupling
-
-The frontend expects a Vite-prefixed `VITE_API_URL`. Docker Compose currently points the backend container's `env_file` to `../frontend/.env`, while older root-level documentation refers to a root `.env`. Treat the compose location as the runtime configuration and reconcile documentation only after deciding the intended deployment layout.
-
-The backend CORS configuration allows `http://localhost:5173` with credentials. Keep that origin synchronized with Vite development configuration when changing local ports.
-
-## Gaps to preserve in planning
-
-- There is no protected-route mechanism.
-- There is no token storage or logout flow.
-- There are no feature API modules beyond login.
-- The backend has both `/auth/register` and a newer `/onboarding` endpoint, but the frontend registration flow must be aligned deliberately with the chosen backend contract.
-- Backend onboarding is not currently public under the security matcher; a frontend call to it would receive authentication enforcement until backend policy changes.
-
-These are current-state observations, not a request to alter behavior. See [ROADMAP.md](ROADMAP.md) for suggested sequencing.
-
+## Completion and security
+A route/placeholder is not a feature. Completion includes API integration, states, permissions, responsive UI, validation and tests. UI visibility is not authorization. Vite env values are public. Current sessionStorage is not final security decision; evaluate HttpOnly cookie/session design before production. Clear session on unauthorized response; do not silently retry sensitive mutations. Do not log credentials, tokens or personal data.
