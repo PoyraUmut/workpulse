@@ -1,26 +1,36 @@
-# Database
+# Database and Persistence
 
-## Konfigürasyon
+## Current schema
+PostgreSQL with Hibernate schema validation; Flyway applies migrations.
+1. `V1__init_clean.sql`: PostgreSQL dump-style baseline with organization, user, department, employee, attendance, leave, payroll, performance, shift, document, notification, role/permission, settings, holiday and audit tables.
+2. `V2__alter_users_and_invitations.sql`: adds `employees.is_owner`, nullable `users.employee_id` and invitation token storage.
 
-PostgreSQL kullanılır. Dev varsayılanları `application.properties`te localhost:5432/workpulse/workpulse/workpulse; `application-prod.properties` `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` ve mail/JWT değişkenlerini bekler. JPA `ddl-auto=validate`; şema Flyway tarafından sağlanmalıdır.
+Never edit applied migrations. Add the next sequential migration. Validate against clean and upgraded PostgreSQL databases.
 
-## Migrations
+## Current model cautions
+- Organization, User and Employee are distinct; `User.employee_id` nullable.
+- Onboarding creates Organization, settings, roles, General department and ADMIN User; it does not create Employee.
+- Existing employee email schema/code may conflict with target optional contact email; resolve via forward migration.
+- Attendance is day-record oriented; insufficient for overnight/multiple sessions.
+- Shift is template-like, not a full roster.
+- Leave/Payroll lack target immutable balance ledger and locked monthly period.
+- Invitation token currently stored raw; target is hashed and single-use.
+- File metadata uses local filesystem storage; bytes are outside PostgreSQL.
 
-1. `V1__init_clean.sql`: PostgreSQL dump biçiminde başlangıç şeması; organizations, users, departments, employees, attendances, leaves, payrolls, performance reviews, roles/permissions, documents, notifications, settings, audit vb. tabloları, constraints/indexleri içerir.
-2. `V2__alter_users_and_invitations.sql`: `employees.is_owner`, nullable `users.employee_id` FK ve `invitation_tokens` tablosu/indexlerini ekler.
+## Target data model (conceptual, not implemented)
+**People:** Organization, Branch, Department, User, Employee, EmploymentPeriod, EmployeeAssignment, InvitationToken(tokenHash/expiry/usedAt/revokedAt), UserScope. One active primary assignment per employee; no overlapping periods; same-tenant relations. Rehire closes prior period and creates new period/assignment.
 
-Mevcut migration klasöründe yalnızca bu iki migration vardır. Seed data için Java `PermissionDataInitializer`, permission sabitlerini mevcut değilse ekler; organization varsayılan role/settings verisi servis üzerinden yaratılır.
+**Leave:** LeaveType, versioned/effective-dated LeavePolicy, EmployeeLeaveBalance summary, LeaveRequest with policy/amount snapshot, LeaveApprovalHistory, immutable LeaveBalanceTransaction. Pending does not deduct; approval posts one idempotent transaction; cancellation posts reversal.
 
-## Önemli ilişkiler ve kurallar
+**Scheduling:** WorkSchedule, WorkScheduleDay, ShiftTemplate, ShiftAssignment(planned time snapshot, break, employee, branch, work date, status), WorkScheduleException. Org default -> branch override -> rare employee exception. No planned shift is not absence.
 
-- Tenant FK'ları: departments, employees, roles, shifts, holidays, documents, notifications, organization_settings, audit_logs ve invitation_tokens Organization'a bağlıdır.
-- Employee, department ve organization FK'larına; attendance/leave/payroll/document/performance kayıtları Employee FK'sına bağlıdır.
-- `roles` için `(organization_id, name)`, `holidays` için `(organization_id, holiday_date, name)`, attendance için employee/work-date unique constraint vardır.
-- `role_permissions` Role-Permission eşlemesini taşır.
-- V2 `users.employee_id` nullable'dır; User-Employee bağlantısı zorunlu değildir.
+**Attendance:** session-based AttendanceRecord; immutable AttendanceEvent (CLOCK_IN/OUT, BREAK_START/END); AttendanceCorrectionRequest; AttendanceAdjustment; OvertimeApproval. One open session; server timestamps; preserve original events; support breaks and overnight.
 
-## Gözlenen uyumsuzluk/riskler
+**Compensation/close:** EmployeeCompensation, CompensationHistory, PayrollPeriod, PayrollRecord, PayrollItem, PayrollAdjustment, PeriodClose, PeriodCloseCheck, PeriodSnapshot, PeriodCorrectionRequest. Closed periods immutable; corrections use approved adjustments.
 
-- V1 bir pg_dump olarak üretilmiştir; normal elle yazılmış Flyway migration değildir ama mevcut Flyway başlangıç migration'ıdır.
-- V2'nin eklediği field/tablolar çalışma ağacındaki `User`, `Employee`, `InvitationToken` ile uyumludur. Bu dosyaların uncommitted olması sürümleme riskidir.
-- Entity'ler `validate` modunda olduğundan entity değişiklikleri migrate edilmeden runtime'da başarısız olur.
+**Documents/notifications:** Document, DocumentCategory, DocumentVersion, DocumentAccessLog; Notification, NotificationPreference, NotificationDelivery, NotificationOutbox. Store object key/metadata, not file bytes; never persist presigned URL as identifier.
+
+**SaaS:** SubscriptionPlan, Subscription, SubscriptionPeriod, PaymentRequest, Payment, SupportTicket, SupportMessage, SupportAttachment. Tenant-owned rows remain tenant-scoped; platform payment review is separate.
+
+## General rules
+UUID primary keys. Tenant-owned rows include organization ownership directly or through verified parent. Natural-key uniqueness is tenant-scoped. Avoid cascade delete for historical data. Effective-date policies, compensation, schedules and assignments. Use optimistic/transactional locking for balance and period close. Index tenant + common filters. Audit destructive/sensitive changes.
