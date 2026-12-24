@@ -40,6 +40,7 @@ public final class PayrollMapper {
         response.setPayrollPeriod(payroll.getPayrollPeriod());
         response.setBaseSalary(payroll.getBaseSalary());
         response.setOvertimePayment(payroll.getOvertimePayment());
+        response.setApprovedOvertimeMinutes(payroll.getApprovedOvertimeMinutes());
         response.setBonus(payroll.getBonus());
         response.setDeduction(payroll.getDeduction());
         response.setGrossSalary(payroll.getGrossSalary());
