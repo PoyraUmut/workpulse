@@ -6,6 +6,7 @@ import {
   getBranches,
   getEmployee,
   getEmployees,
+  getMyTeam,
   updateEmployee,
   offboardEmployee,
 } from "../api/employeeApi";
@@ -70,4 +71,8 @@ export function useUpdateEmployee() {
       queryClient.invalidateQueries({ queryKey: ["employees"] });
     },
   });
+}
+
+export function useMyTeam(enabled = true) {
+  return useQuery({ queryKey: ["my-team"], queryFn: getMyTeam, enabled });
 }
