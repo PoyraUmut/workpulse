@@ -70,8 +70,10 @@ export default function PayrollPage() {
   };
   const grossPreview = payrollAmounts.base + payrollAmounts.overtime + payrollAmounts.bonus;
   const netPreview = grossPreview - payrollAmounts.deduction;
+  const hasInvalidPrecision = [baseSalary, overtimePayment, bonus, deduction]
+    .some((value) => (value.split(".")[1] ?? "").length > 2);
   const invalidPayrollAmounts = Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0)
-    || Object.values(payrollAmounts).some((value) => Math.round(value * 100) !== value * 100)
+    || hasInvalidPrecision
     || payrollAmounts.deduction > grossPreview;
 
   const submit = (event) => {
@@ -232,7 +234,7 @@ export default function PayrollPage() {
           </div>
           {payrollAmounts.deduction > grossPreview ? <p role="alert" className="mt-3 text-xs text-red-700">Kesinti, toplam kazançtan fazla olamaz.</p> : null}
           {Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0) ? <p role="alert" className="mt-3 text-xs text-red-700">Tutarlar sıfır veya daha büyük geçerli sayılar olmalıdır.</p> : null}
-          {Object.values(payrollAmounts).some((value) => Number.isFinite(value) && Math.round(value * 100) !== value * 100) ? <p role="alert" className="mt-3 text-xs text-red-700">Para tutarları en fazla iki ondalık basamak içerebilir.</p> : null}
+          {hasInvalidPrecision ? <p role="alert" className="mt-3 text-xs text-red-700">Para tutarları en fazla iki ondalık basamak içerebilir.</p> : null}
         </div>
         {createPayroll.error ? <p role="alert" className="text-sm text-red-700">{createPayroll.error.response?.data?.message ?? "Bordro oluşturulamadı."}</p> : null}
         <button type="submit" disabled={createPayroll.isPending || !employeeId || !baseSalary || invalidPayrollAmounts || periodQuery.data?.status === "CLOSED"} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
