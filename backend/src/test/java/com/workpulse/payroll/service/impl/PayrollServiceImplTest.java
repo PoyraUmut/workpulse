@@ -208,13 +208,15 @@ class PayrollServiceImplTest {
 
     @Test
     void approve_shouldNotifyEmployeeWhenPayrollIsApproved() {
-        Payroll payroll = mock(Payroll.class);
+        Payroll payroll = new Payroll();
+        payroll.setStatus(PayrollStatus.PENDING);
+        payroll.setEmployee(employee);
+        payroll.setPayrollPeriod(LocalDate.of(2026, 12, 1));
         when(payrollRepository.findByIdAndEmployeeOrganizationId(any(), org.mockito.ArgumentMatchers.eq(organizationId)))
                 .thenReturn(Optional.of(payroll));
-        when(payroll.getStatus()).thenReturn(PayrollStatus.PENDING);
-        when(payroll.getEmployee()).thenReturn(employee);
         when(employee.getId()).thenReturn(employeeId);
-        when(payroll.getPayrollPeriod()).thenReturn(LocalDate.of(2026, 12, 1));
+        when(employee.getFirstName()).thenReturn("Ada");
+        when(employee.getLastName()).thenReturn("Lovelace");
         when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId))
                 .thenReturn(Optional.of(user));
         when(user.getId()).thenReturn(userId);
@@ -229,13 +231,15 @@ class PayrollServiceImplTest {
 
     @Test
     void pay_shouldNotifyEmployeeWhenPayrollIsPaid() {
-        Payroll payroll = mock(Payroll.class);
+        Payroll payroll = new Payroll();
+        payroll.setStatus(PayrollStatus.APPROVED);
+        payroll.setEmployee(employee);
+        payroll.setPayrollPeriod(LocalDate.of(2026, 12, 1));
         when(payrollRepository.findByIdAndEmployeeOrganizationId(any(), org.mockito.ArgumentMatchers.eq(organizationId)))
                 .thenReturn(Optional.of(payroll));
-        when(payroll.getStatus()).thenReturn(PayrollStatus.APPROVED);
-        when(payroll.getEmployee()).thenReturn(employee);
         when(employee.getId()).thenReturn(employeeId);
-        when(payroll.getPayrollPeriod()).thenReturn(LocalDate.of(2026, 12, 1));
+        when(employee.getFirstName()).thenReturn("Ada");
+        when(employee.getLastName()).thenReturn("Lovelace");
         when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId))
                 .thenReturn(Optional.of(user));
         when(user.getId()).thenReturn(userId);
