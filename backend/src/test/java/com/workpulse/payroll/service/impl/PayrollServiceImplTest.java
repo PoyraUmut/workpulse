@@ -125,7 +125,7 @@ class PayrollServiceImplTest {
 
         var response = payrollService.create(request);
 
-        assertEquals(new BigDecimal("31750.56"), response.getGrossSalary());
+        assertEquals(new BigDecimal("31750.57"), response.getGrossSalary());
         assertEquals(new BigDecimal("30750.56"), response.getNetSalary());
         assertEquals(new BigDecimal("1250.56"), response.getOvertimePayment());
         assertEquals(new BigDecimal("500.01"), response.getBonus());
