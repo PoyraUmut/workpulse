@@ -7,6 +7,7 @@ import DashboardPage from "../../features/dashboard/pages/DashboardPage";
 import FeatureUnavailablePage from "../../features/dashboard/pages/FeatureUnavailablePage";
 import LeavePage from "../../features/leave/pages/LeavePage";
 import AttendancePage from "../../features/attendance/pages/AttendancePage";
+import ShiftPage from "../../features/shift/pages/ShiftPage";
 import EmployeePage from "../../features/employee/pages/EmployeePage";
 import ManagerTeamPage from "../../features/employee/pages/ManagerTeamPage";
 import DepartmentPage from "../../features/department/pages/DepartmentPage";
@@ -71,6 +72,10 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.LEAVES,
             element: <LeavePage />,
+          },
+          {
+            path: ROUTES.SHIFTS,
+            element: <ShiftPage />,
           },
         ],
       },
