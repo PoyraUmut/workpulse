@@ -51,6 +51,12 @@ public class Payroll extends AuditableEntity {
     private BigDecimal bonus = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal mealAllowance = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal transportAllowance = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal deduction = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 12, scale = 2)
