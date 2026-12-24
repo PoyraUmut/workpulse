@@ -46,6 +46,7 @@ function useLeaveDecision(mutationFn) {
     mutationFn,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["leave-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["leave-balance"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
