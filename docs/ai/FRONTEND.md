@@ -30,3 +30,9 @@ A route/placeholder is not a feature. Completion includes API integration, state
 - Navbar unread count is refreshed every 60 seconds; notification list refreshes at the same interval.
 - The backend owns notification visibility by user identity. The UI does not supply a target user for read/delete operations.
 - Leave approval and rejection currently generate in-app notifications. No outbox, email delivery, push delivery, preference management or retry system is implemented yet.
+
+
+## Subscription
+- The admin navigation includes an Abonelik page at `/subscription`.
+- The page reads the current tenant subscription, displays trial status/end date/remaining days and allows scheduling cancellation at the end of the current period.
+- Plan pricing and payment controls are intentionally not shown until commercial pricing and payment terms are finalized.
