@@ -1,4 +1,4 @@
-import { CalendarDays, LayoutDashboard } from "lucide-react";
+import { CalendarDays, LayoutDashboard, UsersRound } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { ROUTES } from "../../lib/routes";
@@ -8,6 +8,11 @@ const navigationItems = [
     to: ROUTES.DASHBOARD,
     label: "Kontrol Paneli",
     icon: LayoutDashboard,
+  },
+  {
+    to: ROUTES.EMPLOYEES,
+    label: "Çalışanlar",
+    icon: UsersRound,
   },
   {
     to: ROUTES.LEAVES,
