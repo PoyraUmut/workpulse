@@ -51,6 +51,7 @@ class FileStorageServiceImplTest {
     @Test
     void store_shouldThrowFileStorageException_whenInputStreamCannotBeRead() throws IOException {
         when(multipartFile.isEmpty()).thenReturn(false);
+        when(multipartFile.getOriginalFilename()).thenReturn("report.pdf");
         when(multipartFile.getBytes()).thenThrow(new IOException("read error"));
 
         assertThrows(FileStorageException.class, () -> fileStorageService.store(multipartFile));
