@@ -33,7 +33,7 @@ public class ShiftServiceImpl implements ShiftService {
     private final AuditLogService auditLogService;
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ShiftResponse create(CreateShiftRequest request) {
 
         log.info("Creating shift: {}", request.name());
@@ -69,7 +69,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
     public Page<ShiftResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -87,7 +87,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
     public ShiftResponse findById(UUID id) {
 
         log.info("Fetching shift. Id: {}", id);
@@ -96,7 +96,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ShiftResponse update(UUID id, UpdateShiftRequest request) {
 
         log.info("Updating shift. Id: {}", id);
@@ -131,7 +131,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public void delete(UUID id) {
 
         log.info("Deleting shift. Id: {}", id);

@@ -26,7 +26,7 @@ public class PayrollController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @Operation(summary = "Create payroll")
     public PayrollResponse create(
             @Valid @RequestBody CreatePayrollRequest request
@@ -35,7 +35,7 @@ public class PayrollController {
     }
 
     @GetMapping("/{payrollId}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @Operation(summary = "Get payroll by id")
     public PayrollResponse getById(
             @PathVariable UUID payrollId
@@ -44,7 +44,7 @@ public class PayrollController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @Operation(summary = "Get all payrolls")
     public PageResponse<PayrollResponse> getAll(
             @ParameterObject Pageable pageable
@@ -56,7 +56,7 @@ public class PayrollController {
     }
 
     @PostMapping("/{payrollId}/approve")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @Operation(summary = "Approve payroll")
     public PayrollResponse approve(
             @PathVariable UUID payrollId
@@ -65,7 +65,7 @@ public class PayrollController {
     }
 
     @PostMapping("/{payrollId}/pay")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     @Operation(summary = "Mark payroll as paid")
     public PayrollResponse pay(
             @PathVariable UUID payrollId

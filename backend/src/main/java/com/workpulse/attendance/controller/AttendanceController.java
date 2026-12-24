@@ -25,7 +25,7 @@ public class AttendanceController {
 
     @PostMapping("/check-in")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER','EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     @Operation(summary = "Employee check-in")
     public AttendanceResponse checkIn(
             @Valid @RequestBody CheckInRequest request
@@ -35,7 +35,7 @@ public class AttendanceController {
     }
 
     @PostMapping("/check-out")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER','EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     @Operation(summary = "Employee check-out")
     public AttendanceResponse checkOut(
             @Valid @RequestBody CheckOutRequest request
@@ -67,7 +67,7 @@ public class AttendanceController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     @Operation(summary = "Get attendance records")
     public PageResponse<AttendanceResponse> findAll(
             @ParameterObject Pageable pageable

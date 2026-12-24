@@ -22,7 +22,7 @@ public class ShiftController {
     private final ShiftService shiftService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ShiftResponse create(
             @Valid @RequestBody CreateShiftRequest request
     ) {
@@ -30,7 +30,7 @@ public class ShiftController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER','EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public PageResponse<ShiftResponse> findAll(
             @ParameterObject Pageable pageable
     ) {
@@ -41,7 +41,7 @@ public class ShiftController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER','EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public ShiftResponse findById(
             @PathVariable UUID id
     ) {
@@ -49,7 +49,7 @@ public class ShiftController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ShiftResponse update(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateShiftRequest request
@@ -58,7 +58,7 @@ public class ShiftController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public void delete(
             @PathVariable UUID id
     ) {

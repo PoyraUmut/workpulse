@@ -37,7 +37,7 @@ public class PayrollServiceImpl implements PayrollService {
     private final AuditLogService auditLogService;
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public PayrollResponse create(CreatePayrollRequest request) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -82,14 +82,14 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public PayrollResponse getById(UUID payrollId) {
 
         return PayrollMapper.toResponse(getPayroll(payrollId));
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public Page<PayrollResponse> getAll(Pageable pageable) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -103,7 +103,7 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public PayrollResponse approve(UUID payrollId) {
 
         Payroll payroll = getPayroll(payrollId);
@@ -129,7 +129,7 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public PayrollResponse pay(UUID payrollId) {
 
         Payroll payroll = getPayroll(payrollId);

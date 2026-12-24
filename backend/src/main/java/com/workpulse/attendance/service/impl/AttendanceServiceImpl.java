@@ -44,7 +44,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final AuditLogService auditLogService;
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
     public AttendanceResponse checkIn(CheckInRequest request) {
 
         log.info("Employee check-in requested. Employee Id: {}", request.employeeId());
@@ -94,7 +94,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
     public AttendanceResponse checkOut(CheckOutRequest request) {
 
         log.info("Employee check-out requested. Employee Id: {}", request.employeeId());
@@ -157,7 +157,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public Page<AttendanceResponse> findAll(Pageable pageable) {
 
         log.info(
