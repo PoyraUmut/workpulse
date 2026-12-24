@@ -6,6 +6,7 @@ import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.document.dto.request.UploadDocumentRequest;
@@ -55,7 +56,18 @@ public class DocumentServiceImpl implements DocumentService {
             UploadDocumentRequest request
     ) {
 
-        Employee employee = getAccessibleEmployee(request.employeeId());
+        Employee employee;
+        if (tenantService.getRole() == UserRole.EMPLOYEE) {
+            employee = getCurrentEmployee();
+            if (request.employeeId() != null && !request.employeeId().equals(employee.getId())) {
+                throw new AccessDeniedException("Employees can only upload their own documents.");
+            }
+        } else {
+            if (request.employeeId() == null) {
+                throw new BusinessException("An employee must be selected for this document.");
+            }
+            employee = getAccessibleEmployee(request.employeeId());
+        }
         assertCanAccessCategory(request.category());
         Organization organization = tenantService.getCurrentOrganization();
         String contentType = DocumentFileValidator.detectContentType(file);
