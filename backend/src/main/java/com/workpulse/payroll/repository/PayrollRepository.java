@@ -34,6 +34,13 @@ public interface PayrollRepository extends JpaRepository<Payroll, UUID> {
     );
 
     @EntityGraph(attributePaths = "employee")
+    Page<Payroll> findAllByEmployeeIdAndEmployeeOrganizationId(
+            UUID employeeId,
+            UUID organizationId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "employee")
     Optional<Payroll> findByIdAndEmployeeOrganizationId(
             UUID payrollId,
             UUID organizationId
