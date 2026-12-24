@@ -59,6 +59,20 @@ public class AttendanceController {
         return attendanceService.checkOutForCurrentEmployee();
     }
 
+    @PostMapping("/mine/break/start")
+    @PreAuthorize("hasAnyRole('MANAGER','EMPLOYEE')")
+    @Operation(summary = "Start a break for the current employee")
+    public AttendanceResponse startBreakMine() {
+        return attendanceService.startBreakForCurrentEmployee();
+    }
+
+    @PostMapping("/mine/break/end")
+    @PreAuthorize("hasAnyRole('MANAGER','EMPLOYEE')")
+    @Operation(summary = "End a break for the current employee")
+    public AttendanceResponse endBreakMine() {
+        return attendanceService.endBreakForCurrentEmployee();
+    }
+
     @GetMapping("/mine")
     @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
     @Operation(summary = "Get current employee attendance records")
