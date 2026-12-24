@@ -54,7 +54,16 @@
 | P2 | Employee/leave frontend pages are placeholders. | Complete vertical feature slices. |
 | P2 | Frontend automated test tooling absent. | Add component and E2E tests. |
 
-## Latest development work\n- Manager leave approval/rejection is authorized at the controller and scoped in the service to direct reports.\n- Payroll controller and service access are restricted to `SUPER_ADMIN` and `ADMIN`; dedicated salary permission design is still required.\n- Attendance check-in/out uses authenticated employee ownership for `EMPLOYEE` and `MANAGER`, prevents multiple open sessions, supports overnight checkout, exposes identity-based `/api/v1/attendance/mine/check-in` and `/mine/check-out` endpoints, and limits manager history to direct reports.\n- Attendance UI is connected at `/attendance` for employee self-service, manager team visibility and administrator organization-wide visibility.\n- Fixed eight-hour overtime inference has been removed; overtime remains zero until effective schedules and approval workflows are implemented.\n- Shift template read access is available to authenticated organization roles; create/update/deactivate operations are restricted to administrators and managers.\n- Automated attendance tests cover ownership rejection and manager direct-report scoping. Backend CI for the latest code commit is pending; do not treat this snapshot as verified until it passes.\n\n## Existing test inventory
+## Latest development work
+- Manager leave approval/rejection is authorized at the controller and scoped in the service to direct reports.
+- Payroll controller and service access are restricted to `SUPER_ADMIN` and `ADMIN`; dedicated salary permission design is still required.
+- Attendance check-in/out uses authenticated employee ownership for `EMPLOYEE` and `MANAGER`, prevents multiple open sessions, supports overnight checkout, exposes identity-based `/api/v1/attendance/mine/check-in` and `/mine/check-out` endpoints, and limits manager history to direct reports.
+- Attendance UI is connected at `/attendance` for employee self-service, manager team visibility and administrator organization-wide visibility.
+- Fixed eight-hour overtime inference has been removed; overtime remains zero until effective schedules and approval workflows are implemented.
+- Shift template read access is available to authenticated organization roles; create/update/deactivate operations are restricted to administrators and managers.
+- Automated attendance tests cover ownership rejection and manager direct-report scoping. Backend CI for the latest code commit is pending; do not treat this snapshot as verified until it passes.
+
+## Existing test inventory
 Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports and roles. Presence does not establish coverage or security correctness.
 
 ## Do not infer
