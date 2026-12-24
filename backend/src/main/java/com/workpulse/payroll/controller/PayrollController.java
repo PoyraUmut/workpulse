@@ -3,6 +3,7 @@ package com.workpulse.payroll.controller;
 import com.workpulse.common.dto.PageResponse;
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.dto.response.PayrollResponse;
+import com.workpulse.payroll.dto.response.PayrollPeriodResponse;
 import com.workpulse.payroll.service.PayrollService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -62,6 +63,26 @@ public class PayrollController {
         return PageResponse.from(
                 payrollService.getAll(pageable)
         );
+    }
+
+    @GetMapping("/periods/{year}/{month}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Get payroll period status")
+    public PayrollPeriodResponse getPeriodStatus(
+            @PathVariable int year,
+            @PathVariable int month
+    ) {
+        return payrollService.getPeriodStatus(year, month);
+    }
+
+    @PostMapping("/periods/{year}/{month}/close")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Close a fully paid payroll period")
+    public PayrollPeriodResponse closePeriod(
+            @PathVariable int year,
+            @PathVariable int month
+    ) {
+        return payrollService.closePeriod(year, month);
     }
 
     @PostMapping("/{payrollId}/approve")
