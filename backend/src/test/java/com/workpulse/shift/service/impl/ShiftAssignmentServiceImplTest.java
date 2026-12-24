@@ -55,21 +55,21 @@ class ShiftAssignmentServiceImplTest {
         organizationId = UUID.randomUUID();
         employeeId = UUID.randomUUID();
         shiftId = UUID.randomUUID();
-        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        lenient().when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
         when(tenantService.getCurrentOrganization()).thenReturn(organization);
-        when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
+        lenient().when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
                 .thenReturn(java.util.Optional.of(employee));
-        when(employee.getId()).thenReturn(employeeId);
+        lenient().when(employee.getId()).thenReturn(employeeId);
         when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
         when(employee.getFullName()).thenReturn("Ada Lovelace");
-        when(shiftRepository.findByIdAndOrganization_Id(shiftId, organizationId))
+        lenient().when(shiftRepository.findByIdAndOrganization_Id(shiftId, organizationId))
                 .thenReturn(java.util.Optional.of(shift));
-        when(shift.getActive()).thenReturn(true);
+        lenient().when(shift.getActive()).thenReturn(true);
         when(shift.getId()).thenReturn(shiftId);
         when(shift.getName()).thenReturn("Morning");
         when(shift.getBreakMinutes()).thenReturn(30);
-        when(shiftAssignmentRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(shiftAssignmentRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
