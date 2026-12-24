@@ -162,3 +162,12 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - The first backend CI after adding payroll periods compiled successfully but two existing PayrollServiceImplTest cases failed because their Mockito fixture did not include the new PayrollPeriodRepository dependency.
 - Updated the test fixture to mock atomic period initialization and return an OPEN period. This is a test setup correction; payroll runtime code was not changed for this failure.
 - Frontend CI passed on commit `84efaf6`. Backend CI for the fixture correction is running; do not mark the payroll period feature fully verified until it succeeds.
+
+
+### Payroll calculation safeguards (2026-12-24)
+- Payroll monetary inputs are normalized to two decimal places using HALF_UP rounding before totals are calculated.
+- Gross salary is calculated from base salary + overtime payment + bonus; net salary is gross salary - deduction.
+- Payroll creation rejects deductions greater than gross salary, preventing negative net pay.
+- API request validation limits each monetary input to 10 integer digits and 2 fractional digits, matching the database precision.
+- Added focused service tests for excessive deductions and monetary rounding. Existing monthly duplicate test fixture now uses the normalized first day of the month.
+- CI for the latest commit `94c6071` is pending. Payroll remains a configurable gross/net calculation, not statutory Turkish payroll, tax, SGK or withholding calculation.
