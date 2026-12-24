@@ -135,7 +135,7 @@ class SubscriptionPaymentServiceImplTest {
         SubscriptionPayment payment = new SubscriptionPayment();
         payment.setOrganization(organization);
         payment.setStatus(PaymentStatus.PENDING);
-        when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByIdForUpdate(paymentId)).thenReturn(Optional.of(payment));
         when(tenantService.getUserId()).thenReturn(UUID.randomUUID());
         when(paymentRepository.save(payment)).thenReturn(payment);
 
