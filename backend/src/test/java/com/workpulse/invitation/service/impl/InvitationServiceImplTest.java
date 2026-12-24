@@ -135,4 +135,13 @@ class InvitationServiceImplTest {
         verify(invitationTokenRepository, never()).save(any());
         verifyNoInteractions(passwordEncoder);
     }
+    private String hashToken(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
 }
