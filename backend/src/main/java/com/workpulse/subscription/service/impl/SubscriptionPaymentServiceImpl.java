@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -46,7 +47,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found."));
         SubscriptionPayment payment = new SubscriptionPayment();
         payment.setOrganization(organization);
-        payment.setPlanCode(request.planCode().trim().toUpperCase());
+        payment.setPlanCode(request.planCode().trim().toUpperCase(Locale.ROOT));
         payment.setBillingPeriod(request.billingPeriod());
         payment.setAmount(request.amount());
         payment.setCurrency(organization.getCurrency());
