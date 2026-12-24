@@ -22,6 +22,8 @@ public final class PayrollMapper {
         payroll.setBaseSalary(request.getBaseSalary());
         payroll.setOvertimePayment(request.getOvertimePayment());
         payroll.setBonus(request.getBonus());
+        payroll.setMealAllowance(request.getMealAllowance());
+        payroll.setTransportAllowance(request.getTransportAllowance());
         payroll.setDeduction(request.getDeduction());
 
         payroll.setStatus(PayrollStatus.PENDING);
