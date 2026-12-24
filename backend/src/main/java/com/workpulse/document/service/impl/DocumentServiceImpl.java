@@ -3,6 +3,9 @@ package com.workpulse.document.service.impl;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.document.dto.request.UploadDocumentRequest;
@@ -20,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,30 +37,23 @@ public class DocumentServiceImpl implements DocumentService {
 
     private final DocumentRepository documentRepository;
     private final EmployeeRepository employeeRepository;
+    private final UserRepository userRepository;
     private final TenantService tenantService;
     private final FileStorageService fileStorageService;
     private final AuditLogService auditLogService;
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public DocumentResponse upload(
             MultipartFile file,
             UploadDocumentRequest request
     ) {
 
-        log.info(
-                "Uploading document for employee: {}",
-                request.employeeId()
-        );
-
-        Employee employee = getEmployee(request.employeeId());
-
+        Employee employee = getAccessibleEmployee(request.employeeId());
         Organization organization = tenantService.getCurrentOrganization();
-
         String storedFileName = fileStorageService.store(file);
 
         Document document = new Document();
-
         document.setFileName(file.getOriginalFilename());
         document.setStoredFileName(storedFileName);
         document.setFileType(file.getContentType());
@@ -75,48 +72,51 @@ public class DocumentServiceImpl implements DocumentService {
                 "Document uploaded: " + savedDocument.getFileName()
         );
 
-        log.info(
-                "Document uploaded successfully. Id: {}",
-                savedDocument.getId()
-        );
-
         return DocumentMapper.toResponse(savedDocument);
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public Page<DocumentResponse> findAll(Pageable pageable) {
 
-        log.info(
-                "Fetching documents. Page: {}, Size: {}",
-                pageable.getPageNumber(),
-                pageable.getPageSize()
-        );
+        UUID organizationId = tenantService.getOrganizationId();
 
-        return documentRepository
-                .findAllByOrganizationId(
-                        tenantService.getOrganizationId(),
-                        pageable
-                )
-                .map(DocumentMapper::toResponse);
+        return switch (tenantService.getRole()) {
+            case ADMIN -> documentRepository
+                    .findAllByOrganizationId(organizationId, pageable)
+                    .map(DocumentMapper::toResponse);
+            case MANAGER -> documentRepository
+                    .findAllByEmployee_Manager_IdAndOrganization_Id(
+                            getCurrentEmployee().getId(),
+                            organizationId,
+                            pageable
+                    )
+                    .map(DocumentMapper::toResponse);
+            case EMPLOYEE -> documentRepository
+                    .findAllByEmployeeIdAndOrganizationId(
+                            getCurrentEmployee().getId(),
+                            organizationId,
+                            pageable
+                    )
+                    .map(DocumentMapper::toResponse);
+            default -> throw new AccessDeniedException("Document access is not permitted.");
+        };
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public DocumentResponse findById(UUID id) {
-
-        log.info("Fetching document. Id: {}", id);
-
-        return DocumentMapper.toResponse(getDocument(id));
+        Document document = getDocument(id);
+        assertCanAccess(document.getEmployee());
+        return DocumentMapper.toResponse(document);
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public Resource download(UUID id) {
 
-        log.info("Downloading document. Id: {}", id);
-
         Document document = getDocument(id);
+        assertCanAccess(document.getEmployee());
 
         auditLogService.log(
                 AuditModule.DOCUMENT,
@@ -125,16 +125,12 @@ public class DocumentServiceImpl implements DocumentService {
                 "Document downloaded: " + document.getFileName()
         );
 
-        return fileStorageService.load(
-                document.getStoredFileName()
-        );
+        return fileStorageService.load(document.getStoredFileName());
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(UUID id) {
-
-        log.info("Deleting document. Id: {}", id);
 
         Document document = getDocument(id);
 
@@ -145,81 +141,78 @@ public class DocumentServiceImpl implements DocumentService {
                 "Document deleted: " + document.getFileName()
         );
 
-        fileStorageService.delete(
-                document.getStoredFileName()
-        );
-
+        fileStorageService.delete(document.getStoredFileName());
         documentRepository.delete(document);
-
-        log.info(
-                "Document deleted successfully. Id: {}",
-                id
-        );
     }
 
-    private Employee getEmployee(UUID employeeId) {
+    private Employee getAccessibleEmployee(UUID employeeId) {
 
-        UUID organizationId = tenantService.getOrganizationId();
+        Employee employee = employeeRepository
+                .findByIdAndOrganizationId(employeeId, tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found."));
 
-        return employeeRepository
-                .findByIdAndOrganizationId(
-                        employeeId,
-                        organizationId
+        assertCanAccess(employee);
+        return employee;
+    }
+
+    private Employee getCurrentEmployee() {
+
+        User user = userRepository
+                .findByIdAndOrganization_Id(
+                        tenantService.getUserId(),
+                        tenantService.getOrganizationId()
                 )
-                .orElseThrow(() -> {
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
-                    log.warn(
-                            "Employee not found. Id: {}, Organization: {}",
-                            employeeId,
-                            organizationId
-                    );
+        if (user.getEmployee() == null) {
+            throw new ResourceNotFoundException("Employee profile not found.");
+        }
 
-                    return new ResourceNotFoundException(
-                            "Employee not found."
-                    );
-                });
+        return user.getEmployee();
+    }
+
+    private void assertCanAccess(Employee employee) {
+
+        UserRole role = tenantService.getRole();
+
+        if (role == UserRole.ADMIN) {
+            return;
+        }
+
+        Employee currentEmployee = getCurrentEmployee();
+
+        if (role == UserRole.EMPLOYEE && employee.getId().equals(currentEmployee.getId())) {
+            return;
+        }
+
+        if (role == UserRole.MANAGER
+                && employee.getManager() != null
+                && employee.getManager().getId().equals(currentEmployee.getId())) {
+            return;
+        }
+
+        throw new AccessDeniedException("You are not allowed to access this employee's documents.");
     }
 
     private Document getDocument(UUID id) {
 
-        UUID organizationId = tenantService.getOrganizationId();
-
         return documentRepository
-                .findByIdAndOrganizationId(
-                        id,
-                        organizationId
-                )
-                .orElseThrow(() -> {
-
-                    log.warn(
-                            "Document not found. Id: {}, Organization: {}",
-                            id,
-                            organizationId
-                    );
-
-                    return new ResourceNotFoundException(
-                            "Document not found."
-                    );
-                });
+                .findByIdAndOrganizationId(id, tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Document not found."));
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public Page<DocumentResponse> findAllByEmployee(
             UUID employeeId,
             Pageable pageable
     ) {
 
-        log.info(
-                "Fetching documents for employee: {}",
-                employeeId
-        );
-
-        getEmployee(employeeId);
+        Employee employee = getAccessibleEmployee(employeeId);
 
         return documentRepository
                 .findAllByEmployeeIdAndOrganizationId(
-                        employeeId,
+                        employee.getId(),
                         tenantService.getOrganizationId(),
                         pageable
                 )
