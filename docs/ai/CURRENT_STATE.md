@@ -226,3 +226,13 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Employee account lookup is constrained by both employee ID and organization ID.
 - Added service tests for payroll approval and payment notification dispatch. Backend build/unit tests and frontend CI passed on branch head `23d55de9`.
 - Notification dispatch is currently synchronous in the same business transaction. A transactional outbox, retry/idempotency and notification delivery preferences remain future hardening work.
+
+
+### Subscription trial lifecycle (2026-12-25)
+- Added V17 subscription records with one subscription per organization. New workspaces receive a 30-day TRIALING subscription during onboarding; existing organizations receive a 30-day migration trial.
+- Added organization-admin endpoints: `GET /api/v1/subscriptions/me` and `POST /api/v1/subscriptions/cancellation`.
+- Added an admin subscription page showing status, trial end date, remaining days and period-end cancellation.
+- Added server-side access restriction after trial expiry. Expired/cancelled tenants can still access subscription endpoints; normal application APIs return HTTP 402 and tenant data is retained.
+- Added service tests for trial creation, expiry and cancellation scheduling.
+- Pricing tiers, billing amounts, manual transfer/payment review and paid subscription activation are intentionally not fabricated because product pricing is still an open decision.
+- Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected; export-only access and payment/support workflows are not yet implemented. Backend/frontend CI must pass on the latest branch head before this increment is verified.
