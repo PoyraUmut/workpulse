@@ -9,6 +9,7 @@ import {
   getMyTeam,
   updateEmployee,
   offboardEmployee,
+  resendEmployeeInvitation,
 } from "../api/employeeApi";
 
 export function useEmployees(enabled = true) {
@@ -75,4 +76,8 @@ export function useUpdateEmployee() {
 
 export function useMyTeam(enabled = true) {
   return useQuery({ queryKey: ["my-team"], queryFn: getMyTeam, enabled });
+}
+
+export function useResendEmployeeInvitation() {
+  return useMutation({ mutationFn: resendEmployeeInvitation });
 }
