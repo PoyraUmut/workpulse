@@ -11,6 +11,7 @@ import com.workpulse.common.security.TenantService;
 import com.workpulse.document.dto.request.UploadDocumentRequest;
 import com.workpulse.document.dto.response.DocumentResponse;
 import com.workpulse.document.entity.Document;
+import com.workpulse.document.enums.DocumentCategory;
 import com.workpulse.document.mapper.DocumentMapper;
 import com.workpulse.document.repository.DocumentRepository;
 import com.workpulse.document.service.DocumentService;
@@ -28,12 +29,16 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class DocumentServiceImpl implements DocumentService {
+
+    private static final List<DocumentCategory> MANAGER_RESTRICTED_CATEGORIES =
+            List.of(DocumentCategory.CONTRACT, DocumentCategory.IDENTITY);
 
     private final DocumentRepository documentRepository;
     private final EmployeeRepository employeeRepository;
@@ -50,6 +55,7 @@ public class DocumentServiceImpl implements DocumentService {
     ) {
 
         Employee employee = getAccessibleEmployee(request.employeeId());
+        assertCanAccessCategory(request.category());
         Organization organization = tenantService.getCurrentOrganization();
         String storedFileName = fileStorageService.store(file);
 
@@ -86,9 +92,10 @@ public class DocumentServiceImpl implements DocumentService {
                     .findAllByOrganizationId(organizationId, pageable)
                     .map(DocumentMapper::toResponse);
             case MANAGER -> documentRepository
-                    .findAllByEmployee_Manager_IdAndOrganization_Id(
+                    .findAllByEmployee_Manager_IdAndOrganization_IdAndCategoryNotIn(
                             getCurrentEmployee().getId(),
                             organizationId,
+                            MANAGER_RESTRICTED_CATEGORIES,
                             pageable
                     )
                     .map(DocumentMapper::toResponse);
@@ -108,6 +115,7 @@ public class DocumentServiceImpl implements DocumentService {
     public DocumentResponse findById(UUID id) {
         Document document = getDocument(id);
         assertCanAccess(document.getEmployee());
+        assertCanAccessCategory(document.getCategory());
         return DocumentMapper.toResponse(document);
     }
 
@@ -117,6 +125,7 @@ public class DocumentServiceImpl implements DocumentService {
 
         Document document = getDocument(id);
         assertCanAccess(document.getEmployee());
+        assertCanAccessCategory(document.getCategory());
 
         auditLogService.log(
                 AuditModule.DOCUMENT,
@@ -194,6 +203,13 @@ public class DocumentServiceImpl implements DocumentService {
         throw new AccessDeniedException("You are not allowed to access this employee's documents.");
     }
 
+    private void assertCanAccessCategory(DocumentCategory category) {
+
+        if (tenantService.getRole() == UserRole.MANAGER && !category.isManagerVisible()) {
+            throw new AccessDeniedException("You are not allowed to access this document category.");
+        }
+    }
+
     private Document getDocument(UUID id) {
 
         return documentRepository
@@ -209,6 +225,17 @@ public class DocumentServiceImpl implements DocumentService {
     ) {
 
         Employee employee = getAccessibleEmployee(employeeId);
+
+        if (tenantService.getRole() == UserRole.MANAGER) {
+            return documentRepository
+                    .findAllByEmployee_Manager_IdAndOrganization_IdAndCategoryNotIn(
+                            getCurrentEmployee().getId(),
+                            tenantService.getOrganizationId(),
+                            MANAGER_RESTRICTED_CATEGORIES,
+                            pageable
+                    )
+                    .map(DocumentMapper::toResponse);
+        }
 
         return documentRepository
                 .findAllByEmployeeIdAndOrganizationId(
