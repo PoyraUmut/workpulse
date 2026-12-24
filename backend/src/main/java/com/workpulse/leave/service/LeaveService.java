@@ -1,6 +1,7 @@
 package com.workpulse.leave.service;
 
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
+import com.workpulse.leave.dto.request.CreateOwnLeaveRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,10 @@ import java.util.UUID;
 public interface LeaveService {
 
     LeaveResponse create(CreateLeaveRequest request);
+
+    LeaveResponse createForCurrentEmployee(CreateOwnLeaveRequest request);
+
+    Page<LeaveResponse> findForCurrentEmployee(Pageable pageable);
 
     Page<LeaveResponse> findAll(Pageable pageable);
 
