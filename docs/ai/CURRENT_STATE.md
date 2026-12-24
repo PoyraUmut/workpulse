@@ -7,7 +7,7 @@
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V12.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V16.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -25,7 +25,7 @@
 - Providers, guest/protected route wrappers, login/register pages, auth session module and Axios interceptors exist.
 - Auth session uses browser `sessionStorage`; Axios attaches Bearer token, clears session/redirects on 401 and shows toast on 403.
 - Dashboard displays active employees, present today, pending leave, absent today, recent activity and quick links.
-- Employee, manager team, leave, branch, department and attendance feature pages exist. Shift planning now has a Turkish page for one-off and weekly recurring assignments, employee schedule views and manager team scoping. The payroll workflow now has administrator management and employee/manager self-service views; document workflows still need a complete employee-facing vertical slice and end-to-end validation.
+- Employee, manager team, leave, branch, department and attendance feature pages exist. Shift planning now has a Turkish page for one-off and weekly recurring assignments, employee schedule views and manager team scoping. The payroll workflow has administrator management and employee/manager self-service views. The document workspace is now connected at `/documents`: employees upload/view/download their own documents, managers handle direct reports excluding Contract/Identity, and administrators manage organization-wide documents. Full document E2E and operational storage validation remain outstanding.
 - Frontend has dev/build/lint/preview scripts but no dedicated Vitest/RTL/Playwright setup.
 - Frontend is not a Docker Compose service.
 
@@ -33,7 +33,7 @@
 - V1 is a PostgreSQL dump-style baseline; V2 adds employee owner flag, nullable user-to-employee relation and invitation token storage.
 - Hibernate validates schema; changes require new Flyway migrations.
 - Docker Compose starts PostgreSQL and backend. Inspect actual env_file and profile before relying on setup instructions.
-- File storage supports a local provider and an S3-compatible provider selected by `STORAGE_PROVIDER`. The S3 provider uses private bucket operations (no public ACL), AWS SDK credential-chain configuration, and validates UUID-based object keys. Docker Compose provisions MinIO and a private `workpulse-documents` bucket for local deployment. CI verification is pending. Existing local storage remains available; upload requests are limited to 10 MB files / 12 MB requests.
+- File storage supports a local provider and an S3-compatible provider selected by `STORAGE_PROVIDER`. The S3 provider uses private bucket operations (no public ACL), AWS SDK credential-chain configuration, and validates UUID-based object keys. Docker Compose provisions MinIO and a private `workpulse-documents` bucket for local deployment. Backend/frontend CI passed for the S3 implementation; real MinIO integration, production secret management, lifecycle/versioning, backup/restore and local-to-S3 migration remain outstanding. Existing local storage remains available; upload requests are limited to 10 MB files / 12 MB requests.
 - Development defaults and local CORS are present; never reuse development secrets/configuration in deployment.
 
 ## High-priority gaps
@@ -199,3 +199,14 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - CI for the allowance increment is pending.
 
 - Payroll workflow now supports tenant-scoped employee payroll creation, approved-overtime minute snapshots, manual gross earnings/deductions (base salary, overtime payment, bonus, meal allowance, transport allowance), normalized monetary calculations, itemized API components, employee self-service payslips, administrator approval/payment transitions, and period closure only after all records are paid. V15 provides organization-scoped monthly period lifecycle; V16 adds meal and transport allowance columns. These are configurable gross-pay components, not a statutory Turkish net-pay engine: income tax brackets, SGK/unemployment premiums, stamp tax, minimum-wage exemptions, and legally determined allowance treatment are not calculated. Do not present the resulting net amount as a legally certified payroll.
+
+
+### Documents vertical slice (2026-12-25)
+- Connected the React document workspace at `/documents` to the existing document API.
+- Employees can upload and view/download their own documents. For employee uploads, the backend derives the target employee from the authenticated user; a client-supplied different employee ID is rejected.
+- Administrators can upload for active employees, list and download organization documents, and delete documents.
+- Managers can upload for direct reports and list/download their documents. Contract and Identity categories remain restricted at the backend and are omitted from the manager upload choices.
+- UI includes loading, empty, error, upload validation, download and administrator deletion flows.
+- The existing API enforces organization scope, document category rules, file signature/extension validation and a 10 MB per-file limit. The UI is not an authorization boundary.
+- Added a backend regression test proving employee upload uses the authenticated employee when no employee ID is sent. CI for the latest branch head must pass before this increment is considered verified.
+- Remaining: browser-level end-to-end coverage, malware scanning, access-log review, retention/deletion lifecycle, real private-storage integration and production object-store operations.
