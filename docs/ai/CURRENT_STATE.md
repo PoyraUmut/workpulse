@@ -39,7 +39,7 @@
 ## High-priority gaps
 | Priority | Observation | Required direction |
 |---|---|---|
-| P0 | JWT filter trusts userId, organizationId and role claims without visibly reconciling current DB user state. | Bind identity/tenant/role to enabled DB user; reject mismatch/stale claims; cross-tenant tests. |
+| P0 | JWT filter now validates token signature/expiry and matches user ID, organization ID and role claims against the enabled database user. It builds Spring Security authorities from that same verified user record, avoiding a second user lookup after claim validation. | Add broader cross-tenant authorization tests for every module and server-side session revocation. |
 | P0 | Tenant isolation depends on individual service/repository queries. | Enforce organization ownership and branch/department scope on every read/write/export. |
 | P0 | Audit and sensitive payroll/document methods need complete authorization review. | Explicit permissions and negative tests. |
 | P1 | HTTP Basic remains enabled alongside JWT. | Disable unless required. |
@@ -75,6 +75,9 @@
 - A PostgreSQL-backed `@SpringBootTest` verifies that V11 installs the exclusion constraint and rejects an overlapping active assignment, and that V12 installs the payroll overtime snapshot column. The CI workflow provisions PostgreSQL 17 for these tests.
 - Automated shift tests cover overnight assignments, weekly recurrence, overlap rejection, the 24-hour duration limit, future assignment replacement, overlap rejection during edits and cancellation. A PostgreSQL-backed Spring Boot integration test runs Flyway migrations and proves that the database rejects overlapping active assignments. Attendance tests cover late and early shift matching, scheduled metrics, net working time, break lifecycle, active-break checkout blocking, overtime decisions, manager direct-report authorization, correction submission, interval validation, correction approval, manager scope and open-attendance recovery validation/calculation.
 - Payroll creation sums only completed attendance records with `overtimeApprovalStatus = APPROVED` and `workDate` within the payroll month. The sum query uses the JPA `Long` aggregate type and safely converts it to the persisted integer snapshot. The snapshot is returned by `PayrollResponse`; the manually entered `overtimePayment` continues to feed gross/net salary because no organization overtime rate/multiplier policy has been defined. Unit tests cover monthly boundaries and no-approved-overtime behavior; PostgreSQL integration coverage verifies that pending, rejected and out-of-period minutes are excluded. The administrator payroll page supports create, approve and mark-as-paid actions. Backend build and all 154 tests passed on `027f0ff`; frontend build and lint passed on `027f0ff`.
+
+
+- JWT authentication verifies the signed, unexpired token and compares its user ID, organization ID and role claims to the current enabled database user. `CustomUserDetailsService` can now build authorities from that already-loaded user, so the filter does not re-query by email between claim validation and authority construction. Regression coverage verifies authentication uses the verified database user; backend and frontend CI passed on commit `57dd2d89`.
 
 ## Existing test inventory
 Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports, roles and shift assignments. One PostgreSQL-backed integration test verifies Flyway startup and the shift overlap constraint. Presence does not establish full coverage or security correctness.
