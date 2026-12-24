@@ -78,6 +78,7 @@ function EmployeeForm({ employee, departments = [], onSubmit, isPending, onCance
       jobTitle: form.jobTitle,
       hireDate: form.hireDate,
       salary: Number(form.salary),
+      ...(employee ? {} : { departmentId: form.departmentId }),
     };
 
     onSubmit(payload, {
