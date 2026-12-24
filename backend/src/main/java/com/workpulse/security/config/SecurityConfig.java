@@ -2,6 +2,7 @@ package com.workpulse.security.config;
 
 import com.workpulse.security.filter.JwtAuthenticationFilter;
 import com.workpulse.subscription.filter.SubscriptionAccessFilter;
+import com.workpulse.subscription.repository.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -31,6 +32,11 @@ public class SecurityConfig {
 
     @Value("${app.cors.allowed-origins:http://localhost:5173}")
     private String allowedOrigins;
+
+    @Bean
+    public SubscriptionAccessFilter subscriptionAccessFilter(SubscriptionRepository subscriptionRepository) {
+        return new SubscriptionAccessFilter(subscriptionRepository);
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http)
