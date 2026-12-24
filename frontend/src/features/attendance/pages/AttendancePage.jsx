@@ -54,13 +54,15 @@ function AttendanceTable({ records, isLoading, error, title }) {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[680px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-5 py-3 font-semibold">Çalışan</th>
                 <th className="px-5 py-3 font-semibold">Tarih</th>
                 <th className="px-5 py-3 font-semibold">Giriş</th>
                 <th className="px-5 py-3 font-semibold">Çıkış</th>
+                <th className="px-5 py-3 font-semibold">Planlanan vardiya</th>
+                <th className="px-5 py-3 font-semibold">Gecikme</th>
                 <th className="px-5 py-3 font-semibold">Çalışma</th>
                 <th className="px-5 py-3 font-semibold">Fazla mesai</th>
                 <th className="px-5 py-3 font-semibold">Durum</th>
@@ -73,6 +75,8 @@ function AttendanceTable({ records, isLoading, error, title }) {
                   <td className="px-5 py-4 text-slate-600">{formatDate(record.workDate)}</td>
                   <td className="px-5 py-4 text-slate-600">{formatTime(record.checkIn)}</td>
                   <td className="px-5 py-4 text-slate-600">{formatTime(record.checkOut)}</td>
+                  <td className="px-5 py-4 text-slate-600">{record.scheduledStartAt && record.scheduledEndAt ? `${formatTime(record.scheduledStartAt)}–${formatTime(record.scheduledEndAt)}` : "Atama yok"}</td>
+                  <td className="px-5 py-4 text-slate-600">{record.lateMinutes ?? 0} dk</td>
                   <td className="px-5 py-4 text-slate-600">{record.workingMinutes ?? 0} dk</td>
                   <td className="px-5 py-4 text-slate-600">{record.overtimeMinutes ?? 0} dk</td>
                   <td className="px-5 py-4">
@@ -99,7 +103,7 @@ export default function AttendancePage() {
   const isEmployee = role === "EMPLOYEE";
   const isManager = role === "MANAGER";
   const canSelfRecord = isEmployee || isManager;
-  const canViewTeam = role === "ADMIN" || role === "SUPER_ADMIN" || isManager;
+  const canViewTeam = role === "ADMIN" || isManager;
 
   const ownQuery = useOwnAttendance(canSelfRecord);
   const teamQuery = useTeamAttendance(canViewTeam);
