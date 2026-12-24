@@ -28,3 +28,13 @@ export async function payPayroll(payrollId) {
   const response = await api.post(`/api/v1/payrolls/${payrollId}/pay`);
   return response.data;
 }
+
+export async function getPayrollPeriod(year, month) {
+  const response = await api.get(`/api/v1/payrolls/periods/${year}/${month}`);
+  return response.data;
+}
+
+export async function closePayrollPeriod(year, month) {
+  const response = await api.post(`/api/v1/payrolls/periods/${year}/${month}/close`);
+  return response.data;
+}
