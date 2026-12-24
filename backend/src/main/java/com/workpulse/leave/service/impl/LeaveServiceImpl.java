@@ -4,6 +4,7 @@ import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
@@ -139,12 +140,14 @@ public class LeaveServiceImpl implements LeaveService {
     @Transactional
     public Page<LeaveResponse> findAll(Pageable pageable) {
 
-        return leaveRepository
-                .findAllByEmployeeOrganizationId(
-                        tenantService.getOrganizationId(),
-                        pageable
-                )
-                .map(LeaveMapper::toResponse);
+        if (tenantService.getRole() == UserRole.MANAGER) {
+            Employee manager = getCurrentManager();
+            return leaveRepository.findAllByEmployee_Manager_IdAndEmployee_Organization_Id(
+                    manager.getId(), tenantService.getOrganizationId(), pageable)
+                    .map(LeaveMapper::toResponse);
+        }
+        return leaveRepository.findAllByEmployeeOrganizationId(
+                tenantService.getOrganizationId(), pageable).map(LeaveMapper::toResponse);
     }
 
     @Override
@@ -152,7 +155,7 @@ public class LeaveServiceImpl implements LeaveService {
     public LeaveResponse findById(UUID id) {
 
         LeaveRequest leave = getLeaveById(id);
-
+        assertManagerOwnsLeave(leave);
         return LeaveMapper.toResponse(leave);
     }
 
@@ -161,6 +164,7 @@ public class LeaveServiceImpl implements LeaveService {
     public LeaveResponse approve(UUID id) {
 
         LeaveRequest leave = getLeaveById(id);
+        assertManagerOwnsLeave(leave);
 
         if (leave.getStatus() != LeaveStatus.PENDING) {
             throw new BusinessException(
@@ -222,6 +226,26 @@ public class LeaveServiceImpl implements LeaveService {
         log.info("Leave request rejected: {}", updatedLeave.getId());
 
         return LeaveMapper.toResponse(updatedLeave);
+    }
+
+
+    private Employee getCurrentManager() {
+        User user = userRepository.findByIdAndOrganization_Id(tenantService.getUserId(), tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        Employee manager = user.getEmployee();
+        if (manager == null || !Boolean.TRUE.equals(manager.getIsManager())) {
+            throw new BusinessException("The current user is not assigned as a manager.");
+        }
+        return manager;
+    }
+
+    private void assertManagerOwnsLeave(LeaveRequest leave) {
+        if (tenantService.getRole() == UserRole.MANAGER) {
+            Employee manager = getCurrentManager();
+            if (leave.getEmployee().getManager() == null || !manager.getId().equals(leave.getEmployee().getManager().getId())) {
+                throw new ResourceNotFoundException("Leave request not found.");
+            }
+        }
     }
 
     private Employee getEmployeeById(UUID employeeId) {
