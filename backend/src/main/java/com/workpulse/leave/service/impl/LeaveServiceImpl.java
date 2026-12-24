@@ -22,6 +22,9 @@ import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.leave.mapper.LeaveMapper;
 import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.leave.service.LeaveService;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.service.NotificationService;
 import com.workpulse.holiday.entity.Holiday;
 import com.workpulse.holiday.repository.HolidayRepository;
 import jakarta.transaction.Transactional;
@@ -52,6 +55,7 @@ public class LeaveServiceImpl implements LeaveService {
     private final AuditLogService auditLogService;
     private final HolidayRepository holidayRepository;
     private final LeaveBalanceService leaveBalanceService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -218,6 +222,8 @@ public class LeaveServiceImpl implements LeaveService {
                 "Leave request approved."
         );
 
+        notifyEmployee(updatedLeave, "İzin talebiniz onaylandı", "İzin talebiniz " + updatedLeave.getStartDate() + " - " + updatedLeave.getEndDate() + " tarihleri için onaylandı.");
+
         log.info("Leave request approved: {}", updatedLeave.getId());
 
         return LeaveMapper.toResponse(updatedLeave);
@@ -246,6 +252,8 @@ public class LeaveServiceImpl implements LeaveService {
                 updatedLeave.getId(),
                 "Leave request rejected."
         );
+
+        notifyEmployee(updatedLeave, "İzin talebiniz reddedildi", "İzin talebiniz " + updatedLeave.getStartDate() + " - " + updatedLeave.getEndDate() + " tarihleri için reddedildi.");
 
         log.info("Leave request rejected: {}", updatedLeave.getId());
 
@@ -319,6 +327,15 @@ public class LeaveServiceImpl implements LeaveService {
                 "Annual leave balance adjusted by " + request.daysDelta() + " day(s)."
         );
         return balance;
+    }
+
+    private void notifyEmployee(LeaveRequest leave, String title, String message) {
+        userRepository.findByEmployee_IdAndOrganization_Id(
+                leave.getEmployee().getId(),
+                tenantService.getOrganizationId()
+        ).ifPresent(user -> notificationService.create(
+                new CreateNotificationRequest(title, message, NotificationType.LEAVE, user.getId())
+        ));
     }
 
     private int calculateChargeableDays(LocalDate startDate, LocalDate endDate) {
