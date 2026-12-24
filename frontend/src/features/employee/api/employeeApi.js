@@ -51,3 +51,7 @@ export async function getMyTeam() {
   });
   return response.data;
 }
+
+export async function resendEmployeeInvitation(id) {
+  await api.post(`/api/v1/invitations/employees/${id}/resend`);
+}
