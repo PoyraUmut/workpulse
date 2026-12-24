@@ -128,3 +128,13 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Migration V13 extends the leave status and audit action database constraints.
 - The employee leave page exposes cancellation for future requests and refreshes leave/dashboard data after success.
 - Backend and frontend CI passed on the prior working-day calculation commit `b27a313`; CI for cancellation and V13 is running.
+
+
+### Annual leave balance ledger (2026-12-24)
+- Added immutable-style ledger entries for annual allocation, carry-over, usage, reversal and manual adjustment.
+- V14 creates the ledger table and backfills current-year annual entitlements from organization settings plus approved current-year annual leave usage.
+- The employee endpoint `GET /api/v1/leaves/me/balance` returns entitlement, carry-over, adjustments, used days and remaining days.
+- Annual leave approval checks available balance and records a negative usage entry. Cancelling an approved future annual leave records a positive reversal. Other leave types do not consume annual leave balance.
+- Organization annual entitlement and carry-over settings drive the yearly allocation. Unused previous-year balance is capped by the configured carry-over limit when the next year's allocation is initialized.
+- MVP limitation: annual leave requests spanning calendar years are rejected; the current allocation uses the configured annual allowance as a calendar-year entitlement and does not yet implement statutory tenure-based Turkish Labor Law accrual. Historical backfill is limited to the current year. These policy/legal rules need explicit product/legal review before production.
+- Backend/frontend CI for the ledger implementation is pending.
