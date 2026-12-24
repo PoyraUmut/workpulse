@@ -32,3 +32,11 @@ export async function createShiftAssignments(assignment) {
   const response = await api.post("/api/v1/shift-assignments", assignment);
   return response.data;
 }
+export async function updateShiftAssignment(assignmentId, assignment) {
+  const response = await api.put("/api/v1/shift-assignments/" + assignmentId, assignment);
+  return response.data;
+}
+
+export async function cancelShiftAssignment(assignmentId) {
+  await api.delete("/api/v1/shift-assignments/" + assignmentId);
+}
