@@ -1,0 +1,124 @@
+package com.workpulse.leave.service.impl;
+
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.leave.entity.LeaveRequest;
+import com.workpulse.leave.enums.LeaveStatus;
+import com.workpulse.leave.enums.LeaveType;
+import com.workpulse.leave.repository.LeaveRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class LeaveServiceImplTest {
+
+    @Mock
+    private TenantService tenantService;
+
+    @Mock
+    private LeaveRepository leaveRepository;
+
+    @Mock
+    private EmployeeRepository employeeRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private AuditLogService auditLogService;
+
+    @InjectMocks
+    private LeaveServiceImpl leaveService;
+
+    @Test
+    void approve_shouldAllowManagerToApproveDirectReportLeave() {
+        UUID organizationId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID leaveId = UUID.randomUUID();
+        Employee manager = employee(UUID.randomUUID(), "Ada", "Lovelace");
+        Employee report = employee(UUID.randomUUID(), "Grace", "Hopper");
+        report.setManager(manager);
+        LeaveRequest leave = pendingLeave(leaveId, report);
+        User approver = mock(User.class);
+
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(leaveRepository.findByIdAndEmployeeOrganizationId(leaveId, organizationId)).thenReturn(Optional.of(leave));
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(approver));
+        when(approver.getEmployee()).thenReturn(manager);
+        when(leaveRepository.save(leave)).thenReturn(leave);
+
+        var response = leaveService.approve(leaveId);
+
+        assertEquals(LeaveStatus.APPROVED, response.status());
+        assertEquals(manager.getId(), response.approvedBy());
+        assertNotNull(response.approvedAt());
+        verify(leaveRepository).save(leave);
+        verify(auditLogService).log(AuditModule.LEAVE, AuditAction.APPROVE, leaveId, "Leave request approved.");
+    }
+
+    @Test
+    void approve_shouldHideLeaveOutsideManagersDirectReports() {
+        UUID organizationId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID leaveId = UUID.randomUUID();
+        Employee manager = employee(UUID.randomUUID(), "Ada", "Lovelace");
+        Employee otherManager = employee(UUID.randomUUID(), "Alan", "Turing");
+        Employee report = employee(UUID.randomUUID(), "Grace", "Hopper");
+        report.setManager(otherManager);
+        LeaveRequest leave = pendingLeave(leaveId, report);
+        User approver = mock(User.class);
+
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(leaveRepository.findByIdAndEmployeeOrganizationId(leaveId, organizationId)).thenReturn(Optional.of(leave));
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(approver));
+        when(approver.getEmployee()).thenReturn(manager);
+
+        assertThrows(ResourceNotFoundException.class, () -> leaveService.approve(leaveId));
+
+        verify(leaveRepository, never()).save(any());
+        verifyNoInteractions(auditLogService);
+    }
+
+    private Employee employee(UUID id, String firstName, String lastName) {
+        Employee employee = new Employee();
+        employee.setId(id);
+        employee.setFirstName(firstName);
+        employee.setLastName(lastName);
+        return employee;
+    }
+
+    private LeaveRequest pendingLeave(UUID id, Employee employee) {
+        LeaveRequest leave = new LeaveRequest();
+        leave.setId(id);
+        leave.setEmployee(employee);
+        leave.setLeaveType(LeaveType.ANNUAL);
+        leave.setStartDate(LocalDate.of(2026, 12, 28));
+        leave.setEndDate(LocalDate.of(2026, 12, 30));
+        leave.setTotalDays(3);
+        leave.setReason("Personal");
+        leave.setStatus(LeaveStatus.PENDING);
+        return leave;
+    }
+}
