@@ -1,6 +1,7 @@
 package com.workpulse.payroll.repository;
 
 import com.workpulse.payroll.entity.Payroll;
+import com.workpulse.payroll.enums.PayrollStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -16,6 +17,19 @@ import java.util.UUID;
 public interface PayrollRepository extends JpaRepository<Payroll, UUID> {
 
     long countByEmployeeOrganizationId(UUID organizationId);
+
+    long countByEmployee_Organization_IdAndPayrollPeriodBetween(
+            UUID organizationId,
+            LocalDate startDate,
+            LocalDate endDate
+    );
+
+    long countByEmployee_Organization_IdAndPayrollPeriodBetweenAndStatus(
+            UUID organizationId,
+            LocalDate startDate,
+            LocalDate endDate,
+            PayrollStatus status
+    );
     boolean existsByEmployeeIdAndPayrollPeriod(
             UUID employeeId,
             LocalDate payrollPeriod
