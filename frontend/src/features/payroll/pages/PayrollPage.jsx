@@ -8,6 +8,8 @@ import {
   usePayPayroll,
   usePayrolls,
   useMyPayrolls,
+  usePayrollPeriod,
+  useClosePayrollPeriod,
 } from "../hooks/usePayrolls";
 
 function readRoleFromToken(token) {
@@ -54,6 +56,9 @@ export default function PayrollPage() {
   const [overtimePayment, setOvertimePayment] = useState("0");
   const [bonus, setBonus] = useState("0");
   const [deduction, setDeduction] = useState("0");
+  const [periodYear, periodMonth] = payrollPeriod.split("-").map(Number);
+  const periodQuery = usePayrollPeriod(periodYear, periodMonth, isAdmin);
+  const closePeriod = useClosePayrollPeriod();
 
   const payrolls = payrollsQuery.data?.content ?? [];
   const employees = employeesQuery.data?.content ?? [];
@@ -141,8 +146,40 @@ export default function PayrollPage() {
         <p className="mt-1 text-sm text-slate-500">Aylık bordroları oluşturun, onaylayın ve ödeme durumlarını takip edin.</p>
       </header>
 
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div>
+          <h2 className="font-semibold text-slate-800">Dönem kapanışı · {formatPeriod(payrollPeriod)}</h2>
+          {periodQuery.isLoading ? (
+            <p className="mt-1 text-sm text-slate-500">Dönem durumu yükleniyor...</p>
+          ) : periodQuery.error ? (
+            <p role="alert" className="mt-1 text-sm text-red-700">{periodQuery.error.response?.data?.message ?? "Dönem durumu yüklenemedi."}</p>
+          ) : (
+            <p className="mt-1 text-sm text-slate-500">
+              {periodQuery.data?.status === "CLOSED" ? "Dönem kapatıldı" : "Açık dönem"} · {periodQuery.data?.paidCount ?? 0}/{periodQuery.data?.payrollCount ?? 0} bordro ödendi
+            </p>
+          )}
+          {periodQuery.data?.status === "CLOSED" && periodQuery.data?.closedAt ? (
+            <p className="mt-1 text-xs text-slate-400">Kapanış: {new Date(periodQuery.data.closedAt).toLocaleString("tr-TR")}</p>
+          ) : null}
+          {closePeriod.error ? <p role="alert" className="mt-2 text-sm text-red-700">{closePeriod.error.response?.data?.message ?? "Dönem kapatılamadı."}</p> : null}
+        </div>
+        {periodQuery.data?.status === "CLOSED" ? (
+          <span className="rounded-full bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">Kapalı</span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => closePeriod.mutate({ year: periodYear, month: periodMonth })}
+            disabled={closePeriod.isPending || !periodQuery.data?.payrollCount || periodQuery.data?.paidCount !== periodQuery.data?.payrollCount}
+            className="rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            {closePeriod.isPending ? "Kapatılıyor..." : "Dönemi kapat"}
+          </button>
+        )}
+      </section>
+
       <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-slate-800">Yeni bordro oluştur</h2>
+        {periodQuery.data?.status === "CLOSED" ? <p className="text-sm text-amber-700">Seçilen dönem kapalı. Bu döneme yeni bordro eklenemez.</p> : null}
         <div className="grid gap-4 md:grid-cols-3">
           <label className="space-y-1 text-sm text-slate-600">
             <span>Çalışan</span>
@@ -176,7 +213,7 @@ export default function PayrollPage() {
         </div>
         <p className="text-xs text-slate-500">Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Ödeme tutarı, kurumun mesai ücret politikası henüz tanımlanmadığı için yönetici tarafından girilir.</p>
         {createPayroll.error ? <p role="alert" className="text-sm text-red-700">{createPayroll.error.response?.data?.message ?? "Bordro oluşturulamadı."}</p> : null}
-        <button type="submit" disabled={createPayroll.isPending || !employeeId || !baseSalary} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+        <button type="submit" disabled={createPayroll.isPending || !employeeId || !baseSalary || periodQuery.data?.status === "CLOSED"} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
           {createPayroll.isPending ? "Oluşturuluyor..." : "Bordro oluştur"}
         </button>
       </form>
