@@ -3,6 +3,7 @@ package com.workpulse.leave.controller;
 import com.workpulse.common.dto.PageResponse;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
 import com.workpulse.leave.dto.request.CreateOwnLeaveRequest;
+import com.workpulse.leave.dto.request.AdjustLeaveBalanceRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
 import com.workpulse.leave.service.LeaveService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -55,6 +56,16 @@ public class LeaveController {
             @Valid @RequestBody CreateOwnLeaveRequest request
     ) {
         return leaveService.createForCurrentEmployee(request);
+    }
+
+    @PostMapping("/employees/{employeeId}/balance-adjustments")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Adjust an employee annual leave balance")
+    public com.workpulse.leave.dto.response.LeaveBalanceResponse adjustBalance(
+            @PathVariable UUID employeeId,
+            @Valid @RequestBody AdjustLeaveBalanceRequest request
+    ) {
+        return leaveService.adjustBalance(employeeId, request);
     }
 
     @GetMapping("/me/balance")
