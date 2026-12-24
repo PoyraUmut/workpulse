@@ -15,6 +15,7 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.mapper.EmployeeMapper;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.employee.service.EmployeeService;
+import com.workpulse.invitation.service.InvitationService;
 import com.workpulse.organization.entity.Organization;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import jakarta.transaction.Transactional;
 
 import java.util.UUID;
 
@@ -34,8 +36,10 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final AuditLogService auditLogService;
+    private final InvitationService invitationService;
 
     @Override
+    @Transactional
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public EmployeeResponse create(CreateEmployeeRequest request) {
 
@@ -71,6 +75,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         );
 
         Employee savedEmployee = employeeRepository.save(employee);
+
+        invitationService.createInvitation(savedEmployee, organization);
 
         auditLogService.log(
                 AuditModule.EMPLOYEE,
