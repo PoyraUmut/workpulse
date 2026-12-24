@@ -109,7 +109,7 @@ class ShiftAssignmentServiceImplTest {
         verify(shiftAssignmentRepository, times(4)).existsOverlappingAssignment(
                 eq(employeeId), eq(organizationId), any(), any()
         );
-        verify(shiftAssignmentRepository).saveAll(anyList());
+        verify(shiftAssignmentRepository).saveAllAndFlush(anyList());
     }
 
     @Test
