@@ -25,7 +25,7 @@ public class AttendanceController {
 
     @PostMapping("/check-in")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER','EMPLOYEE')")
     @Operation(summary = "Employee check-in")
     public AttendanceResponse checkIn(
             @Valid @RequestBody CheckInRequest request

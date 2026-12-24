@@ -7,6 +7,9 @@ import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.attendance.mapper.AttendanceMapper;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.attendance.service.AttendanceService;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
@@ -34,6 +37,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
+    private final UserRepository userRepository;
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
 
@@ -44,8 +48,10 @@ public class AttendanceServiceImpl implements AttendanceService {
         log.info("Employee check-in requested. Employee Id: {}", request.employeeId());
 
         Employee employee = getEmployeeById(request.employeeId());
+        assertCanRecordAttendance(employee);
+        assertCanRecordAttendance(employee);
 
-        if (attendanceRepository.existsByEmployeeAndWorkDate(employee, LocalDate.now())) {
+        if (attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)) {
 
             log.warn(
                     "Check-in failed. Employee already checked in today. Employee Id: {}",
@@ -83,7 +89,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         Employee employee = getEmployeeById(request.employeeId());
 
         Attendance attendance = attendanceRepository
-                .findByEmployeeAndWorkDate(employee, LocalDate.now())
+                .findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)
                 .orElseThrow(() -> {
 
                     log.warn(
@@ -153,6 +159,20 @@ public class AttendanceServiceImpl implements AttendanceService {
         return attendanceRepository
                 .findAllByEmployeeOrganizationId(organizationId, pageable)
                 .map(AttendanceMapper::toResponse);
+    }
+
+    private void assertCanRecordAttendance(Employee employee) {
+        UserRole role = tenantService.getRole();
+        if (role == UserRole.ADMIN || role == UserRole.SUPER_ADMIN) {
+            return;
+        }
+        User currentUser = userRepository.findByIdAndOrganization_Id(
+                tenantService.getUserId(),
+                tenantService.getOrganizationId()
+        ).orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        if (currentUser.getEmployee() == null || !currentUser.getEmployee().getId().equals(employee.getId())) {
+            throw new ResourceNotFoundException("Employee not found.");
+        }
     }
 
     private Employee getEmployeeById(UUID id) {

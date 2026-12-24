@@ -15,9 +15,9 @@ import java.util.UUID;
 
 public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
 
-    boolean existsByEmployeeAndWorkDate(Employee employee, LocalDate workDate);
+    boolean existsByEmployeeAndCheckOutIsNull(Employee employee);
 
-    Optional<Attendance> findByEmployeeAndWorkDate(Employee employee, LocalDate workDate);
+    Optional<Attendance> findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(Employee employee);
 
     @EntityGraph(attributePaths = "employee")
     Page<Attendance> findAllByEmployeeOrganizationId(
