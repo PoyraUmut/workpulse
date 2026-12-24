@@ -21,6 +21,8 @@ import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.shift.entity.Shift;
 import com.workpulse.shift.entity.ShiftAssignment;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
+import com.workpulse.leave.enums.LeaveStatus;
+import com.workpulse.leave.repository.LeaveRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -50,6 +52,7 @@ class AttendanceServiceImplTest {
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
     @Mock ShiftAssignmentRepository shiftAssignmentRepository;
+    @Mock LeaveRepository leaveRepository;
     @InjectMocks AttendanceServiceImpl attendanceService;
 
     @Test void checkIn_shouldSaveAuditAndReturnResponse_whenEmployeeHasNotCheckedIn() {
@@ -155,6 +158,23 @@ class AttendanceServiceImplTest {
         org.junit.jupiter.api.Assertions.assertTrue(overtimeCaptor.getValue() >= 44);
         org.junit.jupiter.api.Assertions.assertTrue(overtimeCaptor.getValue() <= 46);
         verify(attendance).setOvertimeApprovalStatus(OvertimeApprovalStatus.PENDING);
+    }
+
+    @Test void checkIn_shouldRejectEmployeeWithApprovedLeaveToday() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        LocalDate workDate=LocalDate.now();
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(leaveRepository.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                employeeId,List.of(LeaveStatus.APPROVED),workDate,workDate
+        )).thenReturn(true);
+
+        BusinessException exception=assertThrows(BusinessException.class,()->attendanceService.checkIn(new CheckInRequest(employeeId)));
+
+        assertEquals("Employee has approved leave for today.",exception.getMessage());
+        verify(attendanceRepository,never()).save(any());
+        verifyNoInteractions(auditLogService);
     }
 
     @Test void checkIn_shouldThrowBusinessException_whenEmployeeAlreadyCheckedIn() {
