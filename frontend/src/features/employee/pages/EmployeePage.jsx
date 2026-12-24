@@ -9,6 +9,7 @@ import {
   useBranches,
   useEmployees,
   useOffboardEmployee,
+  useResendEmployeeInvitation,
   useUpdateEmployee,
 } from "../hooks/useEmployees";
 
@@ -208,6 +209,7 @@ export default function EmployeePage() {
   const createMutation = useCreateEmployee();
   const updateMutation = useUpdateEmployee();
   const offboardMutation = useOffboardEmployee();
+  const resendInvitationMutation = useResendEmployeeInvitation();
   const [editingEmployee, setEditingEmployee] = useState(null);
   const employees = employeesQuery.data?.content ?? [];
   const departments = (departmentsQuery.data?.content ?? []).filter(
@@ -319,19 +321,35 @@ export default function EmployeePage() {
                           Düzenle
                         </button>
                         {employee.status !== "INACTIVE" ? (
-                          <button
-                            type="button"
-                            disabled={offboardMutation.isPending}
-                            onClick={() => {
-                              const confirmed = window.confirm(
-                                `${employee.firstName} ${employee.lastName} adlı çalışanı işten ayrılmış olarak işaretlemek istiyor musunuz? Hesap erişimi kapatılacak.`
-                              );
-                              if (confirmed) offboardMutation.mutate(employee.id);
-                            }}
-                            className="font-medium text-red-700 hover:text-red-900 disabled:opacity-50"
-                          >
-                            İşten ayrıldı
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              disabled={resendInvitationMutation.isPending}
+                              onClick={() => {
+                                const confirmed = window.confirm("Bu çalışana yeni bir hesap aktivasyon bağlantısı göndermek istiyor musunuz?");
+                                if (confirmed) resendInvitationMutation.mutate(employee.id, {
+                                  onSuccess: () => window.alert("Yeni aktivasyon bağlantısı gönderildi."),
+                                  onError: (error) => window.alert(error.response?.data?.message ?? "Davet gönderilemedi."),
+                                });
+                              }}
+                              className="font-medium text-indigo-700 hover:text-indigo-900 disabled:opacity-50"
+                            >
+                              Daveti yenile
+                            </button>
+                            <button
+                              type="button"
+                              disabled={offboardMutation.isPending}
+                              onClick={() => {
+                                const confirmed = window.confirm(
+                                  `${employee.firstName} ${employee.lastName} adlı çalışanı işten ayrılmış olarak işaretlemek istiyor musunuz? Hesap erişimi kapatılacak.`
+                                );
+                                if (confirmed) offboardMutation.mutate(employee.id);
+                              }}
+                              className="font-medium text-red-700 hover:text-red-900 disabled:opacity-50"
+                            >
+                              İşten ayrıldı
+                            </button>
+                          </>
                         ) : null}
                       </div>
                     </td>
