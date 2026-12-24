@@ -1,4 +1,11 @@
-import { useSubscription, useScheduleSubscriptionCancellation } from "../hooks/useSubscription";
+import { useState } from "react";
+
+import {
+  useMySubscriptionPayments,
+  useScheduleSubscriptionCancellation,
+  useSubmitSubscriptionPayment,
+  useSubscription,
+} from "../hooks/useSubscription";
 
 function formatDate(value) {
   if (!value) return "—";
@@ -6,6 +13,13 @@ function formatDate(value) {
     dateStyle: "long",
     timeStyle: "short",
   }).format(new Date(value));
+}
+
+function formatMoney(value, currency) {
+  return new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency: currency || "TRY",
+  }).format(Number(value));
 }
 
 const statusLabels = {
@@ -16,9 +30,22 @@ const statusLabels = {
   CANCELLED: "İptal edildi",
 };
 
+const paymentStatusLabels = {
+  PENDING: "İnceleniyor",
+  APPROVED: "Onaylandı",
+  REJECTED: "Reddedildi",
+};
+
 export default function SubscriptionPage() {
+  const [planCode, setPlanCode] = useState("");
+  const [billingPeriod, setBillingPeriod] = useState("MONTHLY");
+  const [amount, setAmount] = useState("");
+  const [transferReference, setTransferReference] = useState("");
+  const [note, setNote] = useState("");
   const subscriptionQuery = useSubscription();
+  const paymentsQuery = useMySubscriptionPayments();
   const cancelMutation = useScheduleSubscriptionCancellation();
+  const submitPaymentMutation = useSubmitSubscriptionPayment();
   const subscription = subscriptionQuery.data;
 
   if (subscriptionQuery.isLoading) {
@@ -33,11 +60,29 @@ export default function SubscriptionPage() {
     );
   }
 
+  const hasPendingPayment = paymentsQuery.data?.some((payment) => payment.status === "PENDING") ?? false;
+
+  function handlePaymentSubmit(event) {
+    event.preventDefault();
+    submitPaymentMutation.mutate({
+      planCode: planCode.trim(),
+      billingPeriod,
+      amount,
+      transferReference: transferReference.trim(),
+      note: note.trim() || null,
+    }, {
+      onSuccess: () => {
+        setTransferReference("");
+        setNote("");
+      },
+    });
+  }
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-slate-800">Abonelik ve Plan</h1>
-        <p className="mt-1 text-sm text-slate-500">WorkPulse abonelik durumunuzu ve deneme sürenizi yönetin.</p>
+        <p className="mt-1 text-sm text-slate-500">WorkPulse aboneliğinizi ve ödeme bildirimlerinizi yönetin.</p>
       </header>
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -96,10 +141,115 @@ export default function SubscriptionPage() {
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="font-semibold text-slate-800">Ödeme ve plan seçenekleri</h2>
+        <h2 className="font-semibold text-slate-800">Banka havalesi bildirimi</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500">
-          Aylık/yıllık paket fiyatları ve banka havalesiyle ödeme adımları henüz tanımlanmadı. Fiyatlandırma kesinleşmeden ödeme tutarı veya paket limiti gösterilmez.
+          Havale yaptıktan sonra ödeme bilgilerini iletin. Bildirim, WorkPulse platform yöneticisi tarafından kontrol edilir. Onay verilmeden ücretli abonelik etkinleşmez. Havale hesap bilgileri işletmeye ayrıca iletilir.
         </p>
+
+        {hasPendingPayment ? (
+          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            İncelenmekte olan bir ödeme bildiriminiz var. Yeni bildirim göndermek için mevcut incelemenin sonuçlanmasını bekleyin.
+          </p>
+        ) : (
+          <form onSubmit={handlePaymentSubmit} className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Paket kodu
+              <input
+                required
+                maxLength={30}
+                value={planCode}
+                onChange={(event) => setPlanCode(event.target.value)}
+                placeholder="Size iletilen paket kodu"
+                className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Dönem
+              <select
+                value={billingPeriod}
+                onChange={(event) => setBillingPeriod(event.target.value)}
+                className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
+              >
+                <option value="MONTHLY">Aylık</option>
+                <option value="YEARLY">Yıllık</option>
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Gönderilen tutar
+              <input
+                required
+                type="number"
+                min="0.01"
+                step="0.01"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                placeholder="0,00"
+                className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Havale / EFT referans numarası
+              <input
+                required
+                maxLength={100}
+                value={transferReference}
+                onChange={(event) => setTransferReference(event.target.value)}
+                className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
+              />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700 sm:col-span-2">
+              Açıklama (isteğe bağlı)
+              <textarea
+                maxLength={500}
+                rows={2}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                className="rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
+              />
+            </label>
+            {submitPaymentMutation.error ? (
+              <p role="alert" className="text-sm text-red-700 sm:col-span-2">
+                {submitPaymentMutation.error.response?.data?.message ?? "Ödeme bildirimi gönderilemedi."}
+              </p>
+            ) : null}
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={submitPaymentMutation.isPending || !planCode.trim() || !transferReference.trim()}
+                className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {submitPaymentMutation.isPending ? "Gönderiliyor..." : "Ödeme bildirimi gönder"}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 className="font-semibold text-slate-800">Ödeme geçmişi</h2>
+        {paymentsQuery.isLoading ? (
+          <p className="mt-4 text-sm text-slate-500">Ödemeler yükleniyor...</p>
+        ) : paymentsQuery.error ? (
+          <p role="alert" className="mt-4 text-sm text-red-700">Ödeme geçmişi yüklenemedi.</p>
+        ) : paymentsQuery.data?.length ? (
+          <div className="mt-4 divide-y divide-slate-100">
+            {paymentsQuery.data.map((payment) => (
+              <div key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+                <div>
+                  <p className="font-medium text-slate-800">{payment.planCode} · {payment.billingPeriod === "YEARLY" ? "Yıllık" : "Aylık"}</p>
+                  <p className="mt-1 text-xs text-slate-500">{formatDate(payment.createdAt)} · Referans: {payment.transferReference}</p>
+                  {payment.reviewNote ? <p className="mt-1 text-xs text-slate-500">{payment.reviewNote}</p> : null}
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold text-slate-800">{formatMoney(payment.amount, payment.currency)}</p>
+                  <p className="mt-1 text-xs text-slate-500">{paymentStatusLabels[payment.status] ?? payment.status}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-slate-500">Henüz ödeme bildirimi bulunmuyor.</p>
+        )}
       </section>
     </div>
   );
