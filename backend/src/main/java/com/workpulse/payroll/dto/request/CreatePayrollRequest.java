@@ -30,10 +30,12 @@ public class CreatePayrollRequest {
 
     @NotNull(message = "Bonus is required.")
     @DecimalMin(value = "0.00", message = "Bonus must be greater than or equal to 0.")
+    @Digits(integer = 10, fraction = 2, message = "Bonus must have at most 2 decimal places.")
     private BigDecimal bonus;
 
     @NotNull(message = "Deduction is required.")
     @DecimalMin(value = "0.00", message = "Deduction must be greater than or equal to 0.")
+    @Digits(integer = 10, fraction = 2, message = "Deduction must have at most 2 decimal places.")
     private BigDecimal deduction;
 
 }
