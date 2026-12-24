@@ -3,6 +3,7 @@ package com.workpulse.leave.service;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
 import com.workpulse.leave.dto.request.CreateOwnLeaveRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
+import com.workpulse.leave.dto.response.LeaveBalanceResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -25,5 +26,7 @@ public interface LeaveService {
     LeaveResponse reject(UUID id);
 
     LeaveResponse cancelOwn(UUID id);
+
+    LeaveBalanceResponse getCurrentBalance();
 
 }
