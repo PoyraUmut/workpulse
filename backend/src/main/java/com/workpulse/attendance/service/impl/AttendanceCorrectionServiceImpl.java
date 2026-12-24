@@ -58,7 +58,7 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
         if (!attendance.getWorkDate().equals(request.requestedCheckIn().toLocalDate())) {
             throw new BusinessException("The corrected check-in must remain on the original work date.");
         }
-        if (correctionRepository.existsByAttendanceIdAndStatus(
+        if (correctionRepository.existsByAttendanceAndStatus(
                 attendance.getId(), AttendanceCorrectionStatus.PENDING
         )) {
             throw new BusinessException("A pending correction request already exists for this attendance.");
