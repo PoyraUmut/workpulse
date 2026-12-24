@@ -143,8 +143,9 @@ export default function EmployeePage() {
   const session = useSelector((state) => state.auth.session);
   const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
   const canCreate = role === "ADMIN" || role === "SUPER_ADMIN";
-  const employeesQuery = useEmployees();
-  const departmentsQuery = useDepartments();
+  const canView = canCreate || role === "MANAGER";
+  const employeesQuery = useEmployees(canView);
+  const departmentsQuery = useDepartments(canCreate);
   const createMutation = useCreateEmployee();
   const employees = employeesQuery.data?.content ?? [];
   const departments = departmentsQuery.data?.content ?? [];
