@@ -13,6 +13,7 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
 import com.workpulse.leave.dto.request.CreateOwnLeaveRequest;
+import com.workpulse.leave.dto.request.AdjustLeaveBalanceRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
 import com.workpulse.leave.dto.response.LeaveBalanceResponse;
 import com.workpulse.leave.service.LeaveBalanceService;
@@ -300,6 +301,24 @@ public class LeaveServiceImpl implements LeaveService {
             throw new BusinessException("The current user is not linked to an employee record.");
         }
         return leaveBalanceService.getCurrentBalance(employee);
+    }
+
+    @Override
+    @Transactional
+    public LeaveBalanceResponse adjustBalance(UUID employeeId, AdjustLeaveBalanceRequest request) {
+        if (tenantService.getRole() != UserRole.ADMIN) {
+            throw new BusinessException("Only organization administrators can adjust leave balances.");
+        }
+        Employee employee = getEmployeeById(employeeId);
+        LeaveBalanceResponse balance = leaveBalanceService.adjustBalance(
+                employee, request.daysDelta(), request.reason());
+        auditLogService.log(
+                AuditModule.LEAVE,
+                AuditAction.UPDATE,
+                employee.getId(),
+                "Annual leave balance adjusted by " + request.daysDelta() + " day(s)."
+        );
+        return balance;
     }
 
     private int calculateChargeableDays(LocalDate startDate, LocalDate endDate) {
