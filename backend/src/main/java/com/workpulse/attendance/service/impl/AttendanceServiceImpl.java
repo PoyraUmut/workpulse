@@ -229,8 +229,8 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new BusinessException("Only pending overtime can be approved.");
         }
         attendance.setOvertimeApprovalStatus(OvertimeApprovalStatus.APPROVED);
-        attendance.setOvertimeApprovedByUserId(tenantService.getUserId());
-        attendance.setOvertimeApprovedAt(LocalDateTime.now());
+        attendance.setOvertimeDecidedByUserId(tenantService.getUserId());
+        attendance.setOvertimeDecidedAt(LocalDateTime.now());
         Attendance updated = attendanceRepository.save(attendance);
         auditLogService.log(
                 AuditModule.ATTENDANCE,
@@ -249,8 +249,8 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new BusinessException("Only pending overtime can be rejected.");
         }
         attendance.setOvertimeApprovalStatus(OvertimeApprovalStatus.REJECTED);
-        attendance.setOvertimeApprovedByUserId(tenantService.getUserId());
-        attendance.setOvertimeApprovedAt(LocalDateTime.now());
+        attendance.setOvertimeDecidedByUserId(tenantService.getUserId());
+        attendance.setOvertimeDecidedAt(LocalDateTime.now());
         Attendance updated = attendanceRepository.save(attendance);
         auditLogService.log(
                 AuditModule.ATTENDANCE,
