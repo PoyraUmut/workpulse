@@ -175,14 +175,24 @@ export default function LeavePage() {
   const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
   const isEmployee = role === "EMPLOYEE";
   const canDecide = role === "ADMIN" || role === "SUPER_ADMIN";
+  const canAccess = isEmployee || canDecide;
 
-  const requestsQuery = useLeaveRequests(isEmployee);
+  const requestsQuery = useLeaveRequests(isEmployee, canAccess);
   const createMutation = useCreateOwnLeaveRequest();
   const approveMutation = useApproveLeaveRequest();
   const rejectMutation = useRejectLeaveRequest();
 
   const requests = requestsQuery.data?.content ?? [];
   const pendingCount = requests.filter((request) => request.status === "PENDING").length;
+
+  if (!canAccess) {
+    return (
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
+        <h1 className="font-semibold text-amber-900">Bu sayfaya erişim yetkiniz yok</h1>
+        <p className="mt-2 text-sm text-amber-800">Kendi izin talepleriniz veya kurum izin yönetimi için hesabınıza uygun yetki bulunamadı.</p>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-6">
