@@ -79,6 +79,7 @@ class EmployeeServiceImplTest {
   Employee selectedManager=mock(Employee.class);
   when(employeeRepository.existsByEmail(request.email())).thenReturn(false);
   when(tenantService.getCurrentOrganization()).thenReturn(organization);
+  when(tenantService.getOrganizationId()).thenReturn(orgId);
   when(organization.getId()).thenReturn(orgId);
   when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(department));
   when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
@@ -97,6 +98,7 @@ class EmployeeServiceImplTest {
   Employee employee=mock(Employee.class);
   Branch branch=mock(Branch.class);
   when(tenantService.getOrganizationId()).thenReturn(orgId);
+  when(employee.getId()).thenReturn(employeeId);
   when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
   when(employee.getEmail()).thenReturn(request.email());
   when(employee.getIsManager()).thenReturn(true);
