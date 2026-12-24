@@ -58,12 +58,13 @@ public class DocumentServiceImpl implements DocumentService {
         Employee employee = getAccessibleEmployee(request.employeeId());
         assertCanAccessCategory(request.category());
         Organization organization = tenantService.getCurrentOrganization();
+        String contentType = DocumentFileValidator.detectContentType(file);
         String storedFileName = fileStorageService.store(file);
 
         Document document = new Document();
         document.setFileName(file.getOriginalFilename());
         document.setStoredFileName(storedFileName);
-        document.setFileType(DocumentFileValidator.detectContentType(file));
+        document.setFileType(contentType);
         document.setFileSize(file.getSize());
         document.setStoragePath("uploads/documents/" + storedFileName);
         document.setCategory(request.category());
