@@ -174,7 +174,7 @@ export default function LeavePage() {
   const session = useSelector((state) => state.auth.session);
   const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
   const isEmployee = role === "EMPLOYEE";
-  const canDecide = role === "ADMIN" || role === "SUPER_ADMIN";
+  const canDecide = role === "ADMIN" || role === "SUPER_ADMIN" || role === "MANAGER";
   const canAccess = isEmployee || canDecide;
 
   const requestsQuery = useLeaveRequests(isEmployee, canAccess);
@@ -240,8 +240,8 @@ export default function LeavePage() {
             isLoading={requestsQuery.isLoading}
             error={requestsQuery.error}
             canDecide={canDecide}
-            onApprove={(id) => approveMutation.mutate(id)}
-            onReject={(id) => rejectMutation.mutate(id)}
+            onOnayla={(id) => approveMutation.mutate(id)}
+            onReddet={(id) => rejectMutation.mutate(id)}
             isDeciding={approveMutation.isPending || rejectMutation.isPending}
           />
         </section>
