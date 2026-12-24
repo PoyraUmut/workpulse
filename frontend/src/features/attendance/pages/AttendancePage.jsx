@@ -10,6 +10,7 @@ import {
   useEndBreak,
   useApproveOvertime,
   useRejectOvertime,
+  useRecoverAttendance,
   useOwnAttendance,
   useTeamAttendance,
 } from "../hooks/useAttendance";
@@ -40,7 +41,7 @@ function formatTime(value) {
   }).format(new Date(value));
 }
 
-function AttendanceTable({ records, isLoading, error, title, canApproveOvertime = false, onApproveOvertime, onRejectOvertime }) {
+function AttendanceTable({ records, isLoading, error, title, canApproveOvertime = false, onApproveOvertime, onRejectOvertime, canRecover = false, onRecover }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
@@ -74,6 +75,7 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
                 <th className="px-5 py-3 font-semibold">Hesaplanan fazla mesai</th>
                 <th className="px-5 py-3 font-semibold">Durum</th>
                 <th className="px-5 py-3 font-semibold">Fazla mesai onayı</th>
+                {canRecover ? <th className="px-5 py-3 font-semibold">İşlem</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -106,6 +108,19 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
                       </span>
                     )}
                   </td>
+                  {canRecover ? (
+                    <td className="px-5 py-4">
+                      {!record.checkOut ? (
+                        <button
+                          type="button"
+                          onClick={() => onRecover(record)}
+                          className="rounded-md bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-200"
+                        >
+                          Kaydı tamamla
+                        </button>
+                      ) : <span className="text-xs text-slate-400">—</span>}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -135,6 +150,7 @@ export default function AttendancePage() {
   const endBreak = useEndBreak();
   const approveOvertime = useApproveOvertime();
   const rejectOvertime = useRejectOvertime();
+  const recoverAttendance = useRecoverAttendance();
 
   const ownRecords = ownQuery.data?.content ?? [];
   const teamRecords = teamQuery.data?.content ?? [];
@@ -147,6 +163,26 @@ export default function AttendancePage() {
       onError: (error) => {
         window.alert(error.response?.data?.message ?? "İşlem tamamlanamadı.");
       },
+    });
+  };
+
+  const handleRecoverAttendance = (record) => {
+    const checkOutAt = window.prompt(
+      "Gerçek çıkış tarih/saatini YYYY-AA-GGTHH:mm biçiminde girin."
+    );
+    if (!checkOutAt) return;
+
+    let breakEndedAt = null;
+    if (record.breakStartedAt) {
+      breakEndedAt = window.prompt(
+        "Açık molanın gerçek bitiş tarih/saatini YYYY-AA-GGTHH:mm biçiminde girin."
+      );
+      if (!breakEndedAt) return;
+    }
+
+    runAction(recoverAttendance, {
+      attendanceId: record.id,
+      recovery: { checkOutAt, breakEndedAt },
     });
   };
 
@@ -232,6 +268,8 @@ export default function AttendancePage() {
           isLoading={teamQuery.isLoading}
           error={teamQuery.error}
           canApproveOvertime
+          canRecover
+          onRecover={handleRecoverAttendance}
           onApproveOvertime={(attendanceId) => runAction(approveOvertime, attendanceId)}
           onRejectOvertime={(attendanceId) => runAction(rejectOvertime, attendanceId)}
         />
