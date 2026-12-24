@@ -59,6 +59,8 @@ public class SubscriptionAccessFilter extends OncePerRequestFilter {
             if (Boolean.TRUE.equals(subscription.getCancelAtPeriodEnd())) {
                 subscription.setStatus(SubscriptionStatus.CANCELLED);
                 subscription.setCancelledAt(now);
+            } else if (!now.isBefore(subscription.getCurrentPeriodEnd().plusDays(7))) {
+                subscription.setStatus(SubscriptionStatus.EXPIRED);
             } else {
                 subscription.setStatus(SubscriptionStatus.PAST_DUE);
             }
