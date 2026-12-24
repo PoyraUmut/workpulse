@@ -8,10 +8,11 @@ import {
   rejectLeaveRequest,
 } from "../api/leaveApi";
 
-export function useLeaveRequests(isEmployee) {
+export function useLeaveRequests(isEmployee, enabled = true) {
   return useQuery({
     queryKey: ["leave-requests", isEmployee ? "own" : "organization"],
     queryFn: isEmployee ? getOwnLeaveRequests : getOrganizationLeaveRequests,
+    enabled,
   });
 }
 
