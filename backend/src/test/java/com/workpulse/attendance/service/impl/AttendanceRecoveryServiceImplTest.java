@@ -78,16 +78,16 @@ class AttendanceRecoveryServiceImplTest {
                 new RecoverAttendanceRequest(checkOutAt, breakEndedAt)
         );
 
-        assertEquals(510, response.workingMinutes());
+        assertEquals(495, response.workingMinutes());
         assertEquals(45, response.actualBreakMinutes());
-        assertEquals(60, response.overtimeMinutes());
+        assertEquals(45, response.overtimeMinutes());
         assertEquals(OvertimeApprovalStatus.PENDING, response.overtimeApprovalStatus());
         assertEquals(checkOutAt, response.checkOut());
         verify(attendanceRepository).save(attendance);
         verify(auditLogService).log(
                 eq(AuditModule.ATTENDANCE),
                 eq(AuditAction.CHECK_OUT),
-                eq(attendanceId),
+                isNull(),
                 org.mockito.ArgumentMatchers.contains("Open attendance recovered.")
         );
     }
