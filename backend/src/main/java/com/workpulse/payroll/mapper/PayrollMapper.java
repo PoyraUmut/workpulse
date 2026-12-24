@@ -47,6 +47,8 @@ public final class PayrollMapper {
         response.setOvertimePayment(payroll.getOvertimePayment());
         response.setApprovedOvertimeMinutes(payroll.getApprovedOvertimeMinutes());
         response.setBonus(payroll.getBonus());
+        response.setMealAllowance(payroll.getMealAllowance());
+        response.setTransportAllowance(payroll.getTransportAllowance());
         response.setDeduction(payroll.getDeduction());
         response.setGrossSalary(payroll.getGrossSalary());
         response.setNetSalary(payroll.getNetSalary());
