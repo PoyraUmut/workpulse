@@ -4,20 +4,20 @@ import { useSelector } from "react-redux";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import {
-  useApproveLeaveRequest,
+  useOnaylaLeaveRequest,
   useCreateOwnLeaveRequest,
   useLeaveRequests,
-  useRejectLeaveRequest,
+  useReddetLeaveRequest,
 } from "../hooks/useLeaveRequests";
 
 const LEAVE_TYPES = [
-  ["ANNUAL", "Annual leave"],
-  ["SICK", "Sick leave"],
-  ["MATERNITY", "Maternity leave"],
-  ["PATERNITY", "Paternity leave"],
-  ["UNPAID", "Unpaid leave"],
-  ["BEREAVEMENT", "Bereavement leave"],
-  ["OTHER", "Other"],
+  ["ANNUAL", "Yıllık izin"],
+  ["SICK", "Hastalık izni"],
+  ["MATERNITY", "Doğum izni"],
+  ["PATERNITY", "Babalık izni"],
+  ["UNPAID", "Ücretsiz izin"],
+  ["BEREAVEMENT", "Vefat izni"],
+  ["OTHER", "Diğer"],
 ];
 
 function readRoleFromToken(token) {
@@ -39,9 +39,9 @@ function formatDate(value) {
 
 function statusLabel(status) {
   return {
-    PENDING: "Pending",
-    APPROVED: "Approved",
-    REJECTED: "Rejected",
+    PENDING: "Bekliyor",
+    APPROVED: "Onaylandı",
+    REJECTED: "Reddedildi",
   }[status] ?? status;
 }
 
@@ -59,7 +59,7 @@ function StatusBadge({ status }) {
   );
 }
 
-function LeaveRequestForm({ onSubmit, isPending }) {
+function LeaveRequestForm({ onSubmit, isBekliyor }) {
   const [leaveType, setLeaveType] = useState("ANNUAL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -71,12 +71,12 @@ function LeaveRequestForm({ onSubmit, isPending }) {
     setError("");
 
     if (!startDate || !endDate) {
-      setError("Select both the start and end dates.");
+      setError("Başlangıç ve bitiş tarihlerini seçin.");
       return;
     }
 
     if (endDate < startDate) {
-      setError("The end date cannot be before the start date.");
+      setError("Bitiş tarihi başlangıç tarihinden önce olamaz.");
       return;
     }
 
@@ -91,7 +91,7 @@ function LeaveRequestForm({ onSubmit, isPending }) {
         onError: (requestError) => {
           setError(
             requestError.response?.data?.message ??
-              "Your leave request could not be submitted."
+              "İzin talebiniz gönderilemedi."
           );
         },
       }
@@ -101,8 +101,8 @@ function LeaveRequestForm({ onSubmit, isPending }) {
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div>
-        <h2 className="font-semibold text-slate-800">Request leave</h2>
-        <p className="mt-1 text-sm text-slate-500">Submit a request for your manager or HR team.</p>
+        <h2 className="font-semibold text-slate-800">İzin talebi oluştur</h2>
+        <p className="mt-1 text-sm text-slate-500">Yöneticinize veya İK ekibine izin talebi gönderin.</p>
       </div>
 
       {error ? (
@@ -112,7 +112,7 @@ function LeaveRequestForm({ onSubmit, isPending }) {
       ) : null}
 
       <label className="block">
-        <span className="mb-1.5 block text-sm font-medium text-slate-700">Leave type</span>
+        <span className="mb-1.5 block text-sm font-medium text-slate-700">İzin türü</span>
         <select
           value={leaveType}
           onChange={(event) => setLeaveType(event.target.value)}
@@ -126,7 +126,7 @@ function LeaveRequestForm({ onSubmit, isPending }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Input
-          label="Start date"
+          label="Başlangıç tarihi"
           type="date"
           value={startDate}
           onChange={(event) => setStartDate(event.target.value)}
@@ -134,7 +134,7 @@ function LeaveRequestForm({ onSubmit, isPending }) {
           required
         />
         <Input
-          label="End date"
+          label="Bitiş tarihi"
           type="date"
           value={endDate}
           onChange={(event) => setEndDate(event.target.value)}
@@ -144,19 +144,19 @@ function LeaveRequestForm({ onSubmit, isPending }) {
       </div>
 
       <label className="block">
-        <span className="mb-1.5 block text-sm font-medium text-slate-700">Reason (optional)</span>
+        <span className="mb-1.5 block text-sm font-medium text-slate-700">Açıklama (isteğe bağlı)</span>
         <textarea
           value={reason}
           onChange={(event) => setReason(event.target.value)}
           maxLength={500}
           rows={3}
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600"
-          placeholder="Add a short note for your approver"
+          placeholder="Onaylayacak kişiye kısa bir not ekleyin"
         />
       </label>
 
-      <Button type="submit" disabled={isPending}>
-        {isPending ? "Submitting..." : "Submit request"}
+      <Button type="submit" disabled={isBekliyor}>
+        {isBekliyor ? "Gönderiliyor..." : "Talep gönder"}
       </Button>
     </form>
   );
@@ -170,8 +170,8 @@ export default function LeavePage() {
 
   const requestsQuery = useLeaveRequests(isEmployee);
   const createMutation = useCreateOwnLeaveRequest();
-  const approveMutation = useApproveLeaveRequest();
-  const rejectMutation = useRejectLeaveRequest();
+  const approveMutation = useOnaylaLeaveRequest();
+  const rejectMutation = useReddetLeaveRequest();
 
   const requests = requestsQuery.data?.content ?? [];
   const pendingCount = requests.filter((request) => request.status === "PENDING").length;
@@ -179,11 +179,11 @@ export default function LeavePage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-800">Leave management</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">İzin Yönetimi</h1>
         <p className="mt-1 text-sm text-slate-500">
           {isEmployee
-            ? "Submit leave requests and follow their status."
-            : "Review leave requests submitted by employees in your organization."}
+            ? "İzin taleplerinizi oluşturun ve durumlarını takip edin."
+            : "Şirket çalışanlarının izin taleplerini inceleyin."}
         </p>
       </header>
 
@@ -191,12 +191,12 @@ export default function LeavePage() {
         <div className="grid gap-6 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.5fr)]">
           <LeaveRequestForm
             onSubmit={(request, callbacks) => createMutation.mutate(request, callbacks)}
-            isPending={createMutation.isPending}
+            isBekliyor={createMutation.isBekliyor}
           />
           <section className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-slate-800">My requests</h2>
-              <span className="text-sm text-slate-500">{requests.length} total</span>
+              <h2 className="font-semibold text-slate-800">İzin taleplerim</h2>
+              <span className="text-sm text-slate-500">{requests.length} toplam</span>
             </div>
             <LeaveRequestList
               requests={requests}
@@ -209,11 +209,11 @@ export default function LeavePage() {
         <section className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-sm text-slate-500">Pending requests</p>
+              <p className="text-sm text-slate-500">Bekliyor requests</p>
               <p className="mt-2 text-3xl font-semibold text-slate-800">{pendingCount}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-sm text-slate-500">All requests</p>
+              <p className="text-sm text-slate-500">Tüm talepler</p>
               <p className="mt-2 text-3xl font-semibold text-slate-800">{requests.length}</p>
             </div>
           </div>
@@ -222,9 +222,9 @@ export default function LeavePage() {
             isLoading={requestsQuery.isLoading}
             error={requestsQuery.error}
             canDecide={canDecide}
-            onApprove={(id) => approveMutation.mutate(id)}
-            onReject={(id) => rejectMutation.mutate(id)}
-            isDeciding={approveMutation.isPending || rejectMutation.isPending}
+            onOnayla={(id) => approveMutation.mutate(id)}
+            onReddet={(id) => rejectMutation.mutate(id)}
+            isDeciding={approveMutation.isBekliyor || rejectMutation.isBekliyor}
           />
         </section>
       )}
@@ -237,8 +237,8 @@ function LeaveRequestList({
   isLoading,
   error,
   canDecide = false,
-  onApprove,
-  onReject,
+  onOnayla,
+  onReddet,
   isDeciding = false,
 }) {
   if (isLoading) {
@@ -248,7 +248,7 @@ function LeaveRequestList({
   if (error) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700" role="alert">
-        {error.response?.data?.message ?? "Leave requests could not be loaded."}
+        {error.response?.data?.message ?? "İzin talepleri yüklenemedi."}
       </div>
     );
   }
@@ -256,7 +256,7 @@ function LeaveRequestList({
   if (requests.length === 0) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        No leave requests found.
+        İzin talebi bulunamadı.
       </div>
     );
   }
@@ -280,7 +280,7 @@ function LeaveRequestList({
 
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
               <span>{formatDate(request.startDate)} – {formatDate(request.endDate)}</span>
-              <span>{request.totalDays} {request.totalDays === 1 ? "day" : "days"}</span>
+              <span>{request.toplamDays} {request.toplamDays === 1 ? "gün" : "güns"}</span>
             </div>
 
             {request.reason ? (
@@ -289,7 +289,7 @@ function LeaveRequestList({
 
             {request.approvedByName ? (
               <p className="text-xs text-slate-500">
-                {request.status === "APPROVED" ? "Approved" : "Reviewed"} by {request.approvedByName}
+                {request.status === "APPROVED" ? "Onaylandı" : "Reviewed"} by {request.approvedByName}
               </p>
             ) : null}
 
@@ -298,18 +298,18 @@ function LeaveRequestList({
                 <button
                   type="button"
                   disabled={isDeciding}
-                  onClick={() => onApprove(request.id)}
+                  onClick={() => onOnayla(request.id)}
                   className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  Approve
+                  Onayla
                 </button>
                 <button
                   type="button"
                   disabled={isDeciding}
-                  onClick={() => onReject(request.id)}
+                  onClick={() => onReddet(request.id)}
                   className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
                 >
-                  Reject
+                  Reddet
                 </button>
               </div>
             ) : null}
