@@ -169,4 +169,37 @@ class SubscriptionPaymentServiceImplTest {
         verify(subscriptionRepository, never()).save(any(Subscription.class));
     }
 
+
+    @Test
+    void approve_shouldStartRenewalAfterCurrentPaidPeriod() {
+        UUID paymentId = UUID.randomUUID();
+        UUID reviewerId = UUID.randomUUID();
+        Organization organization = new Organization();
+        organization.setName("WorkPulse Test");
+        SubscriptionPayment payment = new SubscriptionPayment();
+        payment.setOrganization(organization);
+        payment.setPlanCode("STARTER");
+        payment.setBillingPeriod(BillingPeriod.MONTHLY);
+        payment.setAmount(new BigDecimal("1250.00"));
+        payment.setStatus(PaymentStatus.PENDING);
+        Subscription subscription = new Subscription();
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneOffset.UTC);
+        LocalDateTime currentPeriodEnd = now.plusDays(10);
+        subscription.setOrganization(organization);
+        subscription.setStatus(SubscriptionStatus.ACTIVE);
+        subscription.setCurrentPeriodStart(now.minusDays(20));
+        subscription.setCurrentPeriodEnd(currentPeriodEnd);
+        when(paymentRepository.findByIdForUpdate(paymentId)).thenReturn(Optional.of(payment));
+        when(subscriptionRepository.findByOrganization_Id(any())).thenReturn(Optional.of(subscription));
+        when(tenantService.getUserId()).thenReturn(reviewerId);
+        when(paymentRepository.save(payment)).thenReturn(payment);
+        when(subscriptionRepository.save(subscription)).thenReturn(subscription);
+
+        paymentService.approve(paymentId,
+                new ReviewSubscriptionPaymentRequest(new BigDecimal("1250.00"), null));
+
+        assertEquals(currentPeriodEnd, subscription.getCurrentPeriodStart());
+        assertEquals(currentPeriodEnd.plusMonths(1), subscription.getCurrentPeriodEnd());
+    }
+
 }
