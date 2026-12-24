@@ -1,0 +1,146 @@
+package com.workpulse.shift.service.impl;
+
+import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.shift.dto.request.UpdateShiftAssignmentRequest;
+import com.workpulse.shift.entity.Shift;
+import com.workpulse.shift.entity.ShiftAssignment;
+import com.workpulse.shift.repository.ShiftAssignmentRepository;
+import com.workpulse.shift.repository.ShiftRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ShiftAssignmentMaintenanceServiceImplTest {
+    @Mock ShiftAssignmentRepository shiftAssignmentRepository;
+    @Mock ShiftRepository shiftRepository;
+    @Mock EmployeeRepository employeeRepository;
+    @Mock UserRepository userRepository;
+    @Mock TenantService tenantService;
+    @Mock AuditLogService auditLogService;
+    @Mock Employee employee;
+    @Mock Shift shift;
+    @Mock Organization organization;
+    @InjectMocks ShiftAssignmentServiceImpl shiftAssignmentService;
+
+    @Test
+    void update_shouldDeactivateOldRecordAndCreateReplacement() {
+        UUID organizationId = UUID.randomUUID();
+        UUID assignmentId = UUID.randomUUID();
+        UUID shiftId = UUID.randomUUID();
+        LocalDateTime originalStart = LocalDateTime.now().plusDays(2);
+        ShiftAssignment existing = assignment(originalStart);
+
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(shiftAssignmentRepository.findByIdAndOrganization_Id(assignmentId, organizationId))
+                .thenReturn(Optional.of(existing));
+        when(shiftRepository.findByIdAndOrganization_Id(shiftId, organizationId))
+                .thenReturn(Optional.of(shift));
+        when(shift.getActive()).thenReturn(true);
+        when(shift.getId()).thenReturn(shiftId);
+        when(shift.getName()).thenReturn("Updated");
+        when(shift.getBreakMinutes()).thenReturn(30);
+        when(employee.getId()).thenReturn(UUID.randomUUID());
+        when(employee.getFullName()).thenReturn("Ada Lovelace");
+        when(shiftAssignmentRepository.existsOverlappingAssignmentExcludingId(
+                assignmentId, employee.getId(), organizationId,
+                originalStart.plusHours(1), originalStart.plusHours(9)
+        )).thenReturn(false);
+        when(shiftAssignmentRepository.save(any(ShiftAssignment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = shiftAssignmentService.update(
+                assignmentId,
+                new UpdateShiftAssignmentRequest(shiftId, originalStart.plusHours(1), originalStart.plusHours(9))
+        );
+
+        assertFalse(existing.getActive());
+        assertEquals(originalStart.plusHours(1), response.startAt());
+        assertEquals(originalStart.plusHours(9), response.endAt());
+        assertEquals("Updated", response.shiftName());
+        verify(shiftAssignmentRepository, times(2)).save(any(ShiftAssignment.class));
+        verify(auditLogService, times(2)).log(any(), any(), any(), any());
+    }
+
+    @Test
+    void update_shouldRejectOverlappingReplacementWithoutChangingOriginal() {
+        UUID organizationId = UUID.randomUUID();
+        UUID assignmentId = UUID.randomUUID();
+        UUID shiftId = UUID.randomUUID();
+        LocalDateTime originalStart = LocalDateTime.now().plusDays(2);
+        ShiftAssignment existing = assignment(originalStart);
+
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(shiftAssignmentRepository.findByIdAndOrganization_Id(assignmentId, organizationId))
+                .thenReturn(Optional.of(existing));
+        when(shiftRepository.findByIdAndOrganization_Id(shiftId, organizationId))
+                .thenReturn(Optional.of(shift));
+        when(shift.getActive()).thenReturn(true);
+        when(employee.getId()).thenReturn(UUID.randomUUID());
+        when(shiftAssignmentRepository.existsOverlappingAssignmentExcludingId(
+                eq(assignmentId), any(), eq(organizationId), any(), any()
+        )).thenReturn(true);
+
+        assertThrows(
+                BusinessException.class,
+                () -> shiftAssignmentService.update(
+                        assignmentId,
+                        new UpdateShiftAssignmentRequest(shiftId, originalStart.plusHours(1), originalStart.plusHours(9))
+                )
+        );
+
+        assertEquals(true, existing.getActive());
+        verify(shiftAssignmentRepository, never()).save(any());
+    }
+
+    @Test
+    void cancel_shouldDeactivateFutureAssignmentAndKeepRecord() {
+        UUID organizationId = UUID.randomUUID();
+        UUID assignmentId = UUID.randomUUID();
+        ShiftAssignment existing = assignment(LocalDateTime.now().plusDays(1));
+
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(shiftAssignmentRepository.findByIdAndOrganization_Id(assignmentId, organizationId))
+                .thenReturn(Optional.of(existing));
+        when(shiftAssignmentRepository.save(existing)).thenReturn(existing);
+
+        shiftAssignmentService.cancel(assignmentId);
+
+        assertFalse(existing.getActive());
+        verify(shiftAssignmentRepository).save(existing);
+        verify(auditLogService).log(any(), any(), any(), eq("Future shift assignment cancelled."));
+    }
+
+    private ShiftAssignment assignment(LocalDateTime startAt) {
+        ShiftAssignment assignment = new ShiftAssignment();
+        assignment.setEmployee(employee);
+        assignment.setShift(shift);
+        assignment.setOrganization(organization);
+        assignment.setStartAt(startAt);
+        assignment.setEndAt(startAt.plusHours(8));
+        assignment.setActive(true);
+        return assignment;
+    }
+}
