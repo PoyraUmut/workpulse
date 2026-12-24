@@ -9,6 +9,7 @@ import LeavePage from "../../features/leave/pages/LeavePage";
 import AttendancePage from "../../features/attendance/pages/AttendancePage";
 import ShiftPage from "../../features/shift/pages/ShiftPage";
 import PayrollPage from "../../features/payroll/pages/PayrollPage";
+import DocumentPage from "../../features/document/pages/DocumentPage";
 import EmployeePage from "../../features/employee/pages/EmployeePage";
 import ManagerTeamPage from "../../features/employee/pages/ManagerTeamPage";
 import DepartmentPage from "../../features/department/pages/DepartmentPage";
@@ -81,6 +82,10 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.PAYROLL,
             element: <PayrollPage />,
+          },
+          {
+            path: ROUTES.DOCUMENTS,
+            element: <DocumentPage />,
           },
         ],
       },
