@@ -131,6 +131,7 @@ class AttendanceServiceImplTest {
 
         verify(attendance).setWorkingMinutes(480);
         verify(attendance).setOvertimeMinutes(30);
+        verify(attendance).setOvertimeApprovalStatus(OvertimeApprovalStatus.PENDING);
     }
 
     @Test void checkOut_shouldCalculateOvertimeAgainstScheduledEnd() {
@@ -153,6 +154,7 @@ class AttendanceServiceImplTest {
         verify(attendance).setOvertimeMinutes(overtimeCaptor.capture());
         org.junit.jupiter.api.Assertions.assertTrue(overtimeCaptor.getValue() >= 44);
         org.junit.jupiter.api.Assertions.assertTrue(overtimeCaptor.getValue() <= 46);
+        verify(attendance).setOvertimeApprovalStatus(OvertimeApprovalStatus.PENDING);
     }
 
     @Test void checkIn_shouldThrowBusinessException_whenEmployeeAlreadyCheckedIn() {
