@@ -20,6 +20,8 @@ import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.leave.enums.LeaveStatus;
+import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.shift.entity.ShiftAssignment;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.List;
 
 @Service
 @Transactional
@@ -47,6 +50,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
     private final ShiftAssignmentRepository shiftAssignmentRepository;
+    private final LeaveRepository leaveRepository;
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
@@ -56,6 +60,14 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         Employee employee = getEmployeeById(request.employeeId());
         assertCanRecordAttendance(employee);
+
+        LocalDate workDate = LocalDate.now();
+        boolean onApprovedLeave = leaveRepository.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                employee.getId(), List.of(LeaveStatus.APPROVED), workDate, workDate
+        );
+        if (onApprovedLeave) {
+            throw new BusinessException("Employee has approved leave for today.");
+        }
 
         if (attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)) {
 
