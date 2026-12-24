@@ -69,4 +69,44 @@ class EmployeeServiceImplTest {
  @Test void delete_shouldDeleteAndAudit_whenFound() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); Employee e=mock(Employee.class); when(e.getId()).thenReturn(id); when(e.getFirstName()).thenReturn("Ada"); when(e.getLastName()).thenReturn("Lovelace"); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); employeeService.delete(id); verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.DELETE,id,"Employee deleted: Ada Lovelace"); verify(employeeRepository).delete(e); }
  @Test void delete_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.delete(id)); verifyNoInteractions(auditLogService,departmentRepository); }
  private CreateEmployeeRequest createRequest(UUID d, UUID b){return new CreateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,d,b,null,false);} private UpdateEmployeeRequest updateRequest(){return new UpdateEmployeeRequest("Grace","Hopper","grace@test.com","2","Admiral",LocalDate.of(2025,2,1),BigDecimal.ONE,UUID.randomUUID(),null,false);} private Employee employee(UUID id,Organization o,Department d,Branch b,String f,String l,String mail){Employee e=mock(Employee.class); when(e.getId()).thenReturn(id); when(e.getOrganization()).thenReturn(o); when(e.getDepartment()).thenReturn(d); when(e.getBranch()).thenReturn(b); when(e.getFirstName()).thenReturn(f); when(e.getLastName()).thenReturn(l); when(e.getEmail()).thenReturn(mail); when(e.getPhone()).thenReturn("1"); when(e.getJobTitle()).thenReturn("Engineer"); when(e.getHireDate()).thenReturn(LocalDate.of(2025,1,1)); when(e.getSalary()).thenReturn(BigDecimal.TEN); when(e.getStatus()).thenReturn(EmployeeStatus.ACTIVE); return e;}
+
+ @Test void create_shouldRejectManagerAssignment_whenSelectedEmployeeIsNotDesignatedAsManager() {
+  UUID orgId=UUID.randomUUID(),depId=UUID.randomUUID(),branchId=UUID.randomUUID(),managerId=UUID.randomUUID();
+  CreateEmployeeRequest request=new CreateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,depId,branchId,managerId,false);
+  Organization organization=mock(Organization.class);
+  Department department=mock(Department.class);
+  Branch branch=mock(Branch.class);
+  Employee selectedManager=mock(Employee.class);
+  when(employeeRepository.existsByEmail(request.email())).thenReturn(false);
+  when(tenantService.getCurrentOrganization()).thenReturn(organization);
+  when(organization.getId()).thenReturn(orgId);
+  when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(department));
+  when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
+  when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE);
+  when(employeeRepository.findByIdAndOrganizationId(managerId,orgId)).thenReturn(Optional.of(selectedManager));
+  when(selectedManager.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+  when(selectedManager.getIsManager()).thenReturn(false);
+  BusinessException exception=assertThrows(BusinessException.class,()->employeeService.create(request));
+  assertEquals("The selected employee is not designated as a manager.",exception.getMessage());
+  verify(employeeRepository,never()).save(any(Employee.class));
+  verifyNoInteractions(invitationService,auditLogService);
+ }
+ @Test void update_shouldRejectManagerDemotion_whenDirectReportsExist() {
+  UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID(),branchId=UUID.randomUUID();
+  UpdateEmployeeRequest request=new UpdateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,branchId,null,false);
+  Employee employee=mock(Employee.class);
+  Branch branch=mock(Branch.class);
+  when(tenantService.getOrganizationId()).thenReturn(orgId);
+  when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
+  when(employee.getEmail()).thenReturn(request.email());
+  when(employee.getIsManager()).thenReturn(true);
+  when(employeeRepository.existsByEmailAndIdNot(request.email(),employeeId)).thenReturn(false);
+  when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
+  when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE);
+  when(employeeRepository.existsByManager_Id(employeeId)).thenReturn(true);
+  BusinessException exception=assertThrows(BusinessException.class,()->employeeService.update(employeeId,request));
+  assertEquals("Reassign direct reports before removing this manager designation.",exception.getMessage());
+  verify(employeeRepository,never()).save(any(Employee.class));
+  verifyNoInteractions(auditLogService);
+ }
 }
