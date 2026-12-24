@@ -133,6 +133,10 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         Employee employee = getEmployeeById(id);
 
+        if (!employee.getEmail().equalsIgnoreCase(request.email())) {
+            throw new BusinessException("Employee email cannot be changed after creation.");
+        }
+
         if (employeeRepository.existsByEmailAndIdNot(request.email(), id)) {
 
             log.warn(
