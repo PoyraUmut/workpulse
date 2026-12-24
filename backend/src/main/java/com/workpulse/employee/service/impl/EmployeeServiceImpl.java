@@ -94,7 +94,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public Page<EmployeeResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -112,7 +112,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public EmployeeResponse findById(UUID id) {
 
         log.info("Fetching employee. Id: {}", id);
