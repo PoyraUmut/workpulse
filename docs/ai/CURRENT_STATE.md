@@ -171,3 +171,11 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - API request validation limits each monetary input to 10 integer digits and 2 fractional digits, matching the database precision.
 - Added focused service tests for excessive deductions and monetary rounding. Existing monthly duplicate test fixture now uses the normalized first day of the month.
 - CI for the latest commit `94c6071` is pending. Payroll remains a configurable gross/net calculation, not statutory Turkish payroll, tax, SGK or withholding calculation.
+
+
+### Payroll calculation preview and validation completion (2026-12-24)
+- All four monetary inputs (base salary, overtime payment, bonus, deduction) now enforce database-compatible precision: up to 10 integer digits and 2 fractional digits.
+- Admin payroll creation form displays a live gross / deductions / estimated net preview.
+- The form blocks submission when a value is invalid, has more than two decimal places, or deductions exceed gross earnings; backend remains authoritative.
+- Focused payroll test fixture was corrected so the deduction-rejection path does not fail on unrelated Mockito stubs.
+- Latest backend/frontend CI status must be checked on the branch before treating this increment as verified.
