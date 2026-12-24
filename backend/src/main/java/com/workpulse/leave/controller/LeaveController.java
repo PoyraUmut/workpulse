@@ -57,6 +57,13 @@ public class LeaveController {
         return leaveService.createForCurrentEmployee(request);
     }
 
+    @GetMapping("/me/balance")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    @Operation(summary = "Get current annual leave balance")
+    public com.workpulse.leave.dto.response.LeaveBalanceResponse getCurrentBalance() {
+        return leaveService.getCurrentBalance();
+    }
+
     @GetMapping("/me")
     @PreAuthorize("hasRole('EMPLOYEE')")
     @Operation(summary = "Get own leave requests")
