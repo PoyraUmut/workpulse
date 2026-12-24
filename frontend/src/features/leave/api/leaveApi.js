@@ -33,3 +33,8 @@ export async function rejectLeaveRequest(id) {
 
   return response.data;
 }
+
+export async function cancelOwnLeaveRequest(id) {
+  const response = await api.put(`/api/v1/leaves/${id}/cancel`);
+  return response.data;
+}
