@@ -27,7 +27,7 @@ public class S3StorageConfiguration {
             @Value("${app.storage.s3.region}") String region,
             @Value("${app.storage.s3.endpoint:}") String endpoint
     ) {
-        S3Client.Builder builder = S3Client.builder()
+        var builder = S3Client.builder()
                 .region(Region.of(region))
                 .credentialsProvider(credentialsProvider)
                 .serviceConfiguration(S3Configuration.builder()
