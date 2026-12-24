@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createEmployee,
   getDepartments,
+  getBranches,
   getEmployee,
   getEmployees,
   updateEmployee,
@@ -23,6 +24,10 @@ export function useEmployee(id, enabled = true) {
     queryFn: () => getEmployee(id),
     enabled: enabled && Boolean(id),
   });
+}
+
+export function useBranches(enabled = true) {
+  return useQuery({ queryKey: ["branches"], queryFn: getBranches, enabled });
 }
 
 export function useDepartments(enabled = true) {
