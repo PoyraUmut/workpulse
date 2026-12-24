@@ -18,5 +18,7 @@ public interface EmployeeService {
 
     EmployeeResponse update(UUID id, UpdateEmployeeRequest request);
 
+    void offboard(UUID id);
+
     void delete(UUID id);
 }
