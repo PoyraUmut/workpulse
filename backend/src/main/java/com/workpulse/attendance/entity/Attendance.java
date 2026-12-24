@@ -69,9 +69,9 @@ public class Attendance extends AuditableEntity {
     @Column(nullable = false, length = 30)
     private OvertimeApprovalStatus overtimeApprovalStatus = OvertimeApprovalStatus.NOT_APPLICABLE;
 
-    private UUID overtimeApprovedByUserId;
+    private UUID overtimeDecidedByUserId;
 
-    private LocalDateTime overtimeApprovedAt;
+    private LocalDateTime overtimeDecidedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
