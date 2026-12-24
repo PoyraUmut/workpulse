@@ -7,7 +7,6 @@ ALTER TABLE attendances
     ADD CONSTRAINT chk_attendance_late_minutes_nonnegative CHECK (late_minutes >= 0),
     ADD CONSTRAINT chk_attendance_overtime_minutes_nonnegative CHECK (overtime_minutes >= 0),
     ADD CONSTRAINT chk_attendance_scheduled_interval CHECK (
-        scheduled_start_at IS NULL
-        OR scheduled_end_at IS NULL
-        OR scheduled_end_at > scheduled_start_at
+        (scheduled_start_at IS NULL AND scheduled_end_at IS NULL)
+        OR (scheduled_start_at IS NOT NULL AND scheduled_end_at IS NOT NULL AND scheduled_end_at > scheduled_start_at)
     );
