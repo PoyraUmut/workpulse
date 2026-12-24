@@ -1,13 +1,13 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, commit `2f9c1bdf7383fbe04aecbed67338e6d67492206b` (2026-12-24). This is an active development snapshot, not a production release. Shift planning, schedule-aware attendance, break tracking and overtime approval are implemented; backend and frontend CI passed on this code commit.
+**Snapshot:** GitHub `development/workpulse-mvp`, commit `672a730faa09aaee9ba477960d6eeaceefc5817e` (2026-12-24). This is an active development snapshot, not a production release. Shift planning, schedule-aware attendance, break tracking, overtime decisions and attendance correction requests are implemented; backend and frontend CI passed on this code commit.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V9.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V10.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -46,7 +46,7 @@
 | P1 | CORS permits only local Vite origin. | Externalize and restrict per environment. |
 | P1 | Invitation token stored raw; no complete activation flow. | Hash, single use, expiry, resend/revoke and activation endpoint. |
 | P1 | No refresh/session lifecycle, MFA or server-side revocation. | Implement before production. |
-| P1 | Attendance snapshots assigned shift times, calculates lateness and candidate overtime against net scheduled minutes, records actual breaks, and supports manager/admin overtime decisions. | Add break correction/recovery, audited attendance corrections and stronger integration tests. |
+| P1 | Attendance snapshots assigned shift times, calculates lateness and candidate overtime against net scheduled minutes, records actual breaks, supports overtime decisions and audited correction requests. | Add break correction/recovery, correction withdrawal/history refinements and stronger persistence integration tests. |
 | P1 | Shift assignments now support employee-specific date/time intervals, overnight shifts, weekly weekday recurrence (maximum 90 days), tenant scoping and overlap rejection. | Add concurrency-safe overlap enforcement, assignment editing/cancellation, effective-dated schedule history and migration upgrade tests. |
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
 | P1 | Payroll API access is now restricted to organization administrators; employee self-pay view and explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
@@ -62,13 +62,14 @@
 - Attendance snapshots matching shift start/end and planned break minutes at check-in; matching supports employees arriving up to four hours before a scheduled shift. Late minutes are calculated against the scheduled start.
 - Employees can start/end breaks through `/api/v1/attendance/mine/break/start` and `/mine/break/end`. Actual break minutes are accumulated, checkout is blocked while a break is active, and net working minutes exclude recorded breaks.
 - Candidate overtime is calculated as net recorded work minutes above scheduled net minutes (shift duration minus planned break). Candidate overtime starts in `PENDING`; tenant admins can decide organization-wide and managers can decide only for direct reports. Decisions are audit logged and stored with decision time/user. This approval state is not yet integrated into payable payroll calculations.
+- Employees and managers can submit attendance correction requests for their own completed records. Only one pending request per attendance is allowed; requested intervals must remain on the original work date, be no longer than 24 hours and end in the past. Admins can review organization-wide; managers are limited to direct reports. Approval updates the attendance record and recalculates net work, lateness and candidate overtime; rejection preserves the original record. All decisions are audited.
 - Attendance UI is connected at `/attendance` for employee self-service, manager team visibility and administrator organization-wide visibility.
 - Fixed eight-hour overtime inference has been removed. Schedule-aware overtime is now calculated where a shift assignment matches, but remains an unapproved candidate pending the approval workflow.
 - Shift template read access is available to authenticated organization roles; create/update/deactivate operations are restricted to administrators and managers.
 - Shift assignment API and UI support one-off and weekly recurring assignments, overnight intervals, employee self-service schedules, manager direct-report scoping, administrator organization-wide visibility and overlap rejection.
-- Migration V6 creates tenant-scoped shift assignment storage and indexes. V7 adds scheduled attendance snapshots and lateness; V8 adds planned/actual break tracking; V9 adds overtime approval state and decision metadata.
-- Automated shift tests cover overnight assignments, weekly recurrence, overlap rejection and the 24-hour duration limit. Attendance tests cover late and early shift matching, scheduled metrics, net working time, break lifecycle, active-break checkout blocking, overtime decisions and manager direct-report authorization.
-- Backend build/unit tests and frontend build/lint passed on code commit `2f9c1bd`. Migration upgrade tests against an existing production-like database and full persistence integration tests have not yet been added.
+- Migration V6 creates tenant-scoped shift assignment storage and indexes. V7 adds scheduled attendance snapshots and lateness; V8 adds planned/actual break tracking; V9 adds overtime approval state and decision metadata; V10 adds tenant-scoped attendance correction requests with a partial unique index for one pending request per attendance.
+- Automated shift tests cover overnight assignments, weekly recurrence, overlap rejection and the 24-hour duration limit. Attendance tests cover late and early shift matching, scheduled metrics, net working time, break lifecycle, active-break checkout blocking, overtime decisions, manager direct-report authorization, correction submission, interval validation, correction approval and manager scope.
+- Backend build/unit tests and frontend build/lint passed on code commit `672a730`. Migration upgrade tests against an existing production-like database and full persistence integration tests have not yet been added.
 
 ## Existing test inventory
 Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports, roles and shift assignments. Presence does not establish coverage or security correctness.
