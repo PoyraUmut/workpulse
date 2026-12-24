@@ -187,3 +187,13 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Existing payroll columns remain the source of truth; the breakdown does not duplicate monetary state or introduce a second editable ledger.
 - Added focused service assertions for component count, stable codes and earning/deduction classification.
 - CI for this increment is running. This itemization is a presentation/API foundation; it does not yet calculate Turkish income tax, SGK premiums, stamp tax, exemptions or statutory overtime rates.
+
+
+### Payroll allowances and component CI correction (2026-12-24)
+- Added V16 migration for persisted meal and transport allowances with non-null zero defaults, preserving existing payroll records.
+- Payroll creation accepts validated meal and transport amounts; gross and net totals include both allowances.
+- Payroll component responses and employee itemized statements include separate meal and transport entries.
+- Admin payroll form includes both amounts in its live calculation preview and request validation.
+- Backend CI for the earlier component response commit exposed a missing `java.util.List` import in the mapper. The import was restored; this correction is included before validating the allowance increment.
+- Added focused service coverage for allowance totals and component classifications. Allowance treatment is currently gross configurable earnings; no Turkish tax/SGK exemption is inferred or applied.
+- CI for the allowance increment is pending.
