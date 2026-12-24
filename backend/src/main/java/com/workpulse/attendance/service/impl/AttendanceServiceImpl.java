@@ -4,6 +4,7 @@ import com.workpulse.attendance.dto.request.CheckInRequest;
 import com.workpulse.attendance.dto.request.CheckOutRequest;
 import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.entity.Attendance;
+import com.workpulse.attendance.enums.OvertimeApprovalStatus;
 import com.workpulse.attendance.mapper.AttendanceMapper;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.attendance.service.AttendanceService;
@@ -201,6 +202,7 @@ public class AttendanceServiceImpl implements AttendanceService {
             overtimeMinutes = (int) Math.max(0, workingMinutes - scheduledMinutes);
         }
         attendance.setOvertimeMinutes(overtimeMinutes);
+        attendance.setOvertimeApprovalStatus(overtimeMinutes > 0 ? OvertimeApprovalStatus.PENDING : OvertimeApprovalStatus.NOT_APPLICABLE);
 
         Attendance updatedAttendance = attendanceRepository.save(attendance);
 
@@ -217,6 +219,46 @@ public class AttendanceServiceImpl implements AttendanceService {
         );
 
         return AttendanceMapper.toResponse(updatedAttendance);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public AttendanceResponse approveOvertime(UUID attendanceId) {
+        Attendance attendance = getAttendanceForOvertimeDecision(attendanceId);
+        if (attendance.getOvertimeApprovalStatus() != OvertimeApprovalStatus.PENDING) {
+            throw new BusinessException("Only pending overtime can be approved.");
+        }
+        attendance.setOvertimeApprovalStatus(OvertimeApprovalStatus.APPROVED);
+        attendance.setOvertimeApprovedByUserId(tenantService.getUserId());
+        attendance.setOvertimeApprovedAt(LocalDateTime.now());
+        Attendance updated = attendanceRepository.save(attendance);
+        auditLogService.log(
+                AuditModule.ATTENDANCE,
+                AuditAction.APPROVE,
+                updated.getId(),
+                "Overtime approved for attendance."
+        );
+        return AttendanceMapper.toResponse(updated);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public AttendanceResponse rejectOvertime(UUID attendanceId) {
+        Attendance attendance = getAttendanceForOvertimeDecision(attendanceId);
+        if (attendance.getOvertimeApprovalStatus() != OvertimeApprovalStatus.PENDING) {
+            throw new BusinessException("Only pending overtime can be rejected.");
+        }
+        attendance.setOvertimeApprovalStatus(OvertimeApprovalStatus.REJECTED);
+        attendance.setOvertimeApprovedByUserId(tenantService.getUserId());
+        attendance.setOvertimeApprovedAt(LocalDateTime.now());
+        Attendance updated = attendanceRepository.save(attendance);
+        auditLogService.log(
+                AuditModule.ATTENDANCE,
+                AuditAction.REJECT,
+                updated.getId(),
+                "Overtime rejected for attendance."
+        );
+        return AttendanceMapper.toResponse(updated);
     }
 
     @Override
@@ -247,6 +289,20 @@ public class AttendanceServiceImpl implements AttendanceService {
         return attendanceRepository.findAllByEmployeeIdAndEmployeeOrganizationId(
                 employee.getId(), tenantService.getOrganizationId(), pageable
         ).map(AttendanceMapper::toResponse);
+    }
+
+    private Attendance getAttendanceForOvertimeDecision(UUID attendanceId) {
+        Attendance attendance = attendanceRepository.findByIdAndEmployeeOrganizationId(
+                attendanceId, tenantService.getOrganizationId()
+        ).orElseThrow(() -> new ResourceNotFoundException("Attendance record not found."));
+        if (tenantService.getRole() == UserRole.MANAGER) {
+            Employee manager = getCurrentManager();
+            Employee employee = attendance.getEmployee();
+            if (employee.getManager() == null || !manager.getId().equals(employee.getManager().getId())) {
+                throw new ResourceNotFoundException("Attendance record not found.");
+            }
+        }
+        return attendance;
     }
 
     private Attendance getOpenAttendance(Employee employee) {
