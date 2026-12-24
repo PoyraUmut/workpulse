@@ -86,7 +86,7 @@ class ShiftAssignmentServiceImplTest {
         assertEquals(1, result.size());
         assertEquals(start, result.get(0).startAt());
         assertEquals(end, result.get(0).endAt());
-        verify(shiftAssignmentRepository).saveAll(anyList());
+        verify(shiftAssignmentRepository).saveAllAndFlush(anyList());
     }
 
     @Test
@@ -123,7 +123,7 @@ class ShiftAssignmentServiceImplTest {
                 new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
         ));
 
-        verify(shiftAssignmentRepository, never()).saveAll(anyList());
+        verify(shiftAssignmentRepository, never()).saveAllAndFlush(anyList());
         verifyNoInteractions(auditLogService);
     }
 
