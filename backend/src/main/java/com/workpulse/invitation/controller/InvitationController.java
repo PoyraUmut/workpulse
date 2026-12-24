@@ -8,6 +8,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/invitations")
@@ -16,6 +19,15 @@ import org.springframework.web.bind.annotation.*;
 public class InvitationController {
 
     private final InvitationService invitationService;
+
+
+    @PostMapping("/employees/{employeeId}/resend")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @Operation(summary = "Resend an employee account invitation")
+    public void resend(@PathVariable UUID employeeId) {
+        invitationService.resendInvitation(employeeId);
+    }
 
     @PostMapping("/activate")
     @ResponseStatus(HttpStatus.NO_CONTENT)
