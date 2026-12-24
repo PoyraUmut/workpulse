@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell } from "lucide-react";
+import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell, CreditCard } from "lucide-react";
 import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 
@@ -68,7 +68,7 @@ export default function Sidebar() {
     role = null;
   }
   const visibleItems = role === "ADMIN"
-    ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet }]
+    ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet }, { to: ROUTES.SUBSCRIPTION, label: "Abonelik", icon: CreditCard }]
     : role === "EMPLOYEE" || role === "MANAGER"
       ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordrom", icon: Wallet }]
       : navigationItems;
