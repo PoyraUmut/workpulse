@@ -12,6 +12,7 @@ import PayrollPage from "../../features/payroll/pages/PayrollPage";
 import DocumentPage from "../../features/document/pages/DocumentPage";
 import NotificationPage from "../../features/notification/pages/NotificationPage";
 import SubscriptionPage from "../../features/subscription/pages/SubscriptionPage";
+import PlatformPaymentReviewPage from "../../features/subscription/pages/PlatformPaymentReviewPage";
 import EmployeePage from "../../features/employee/pages/EmployeePage";
 import ManagerTeamPage from "../../features/employee/pages/ManagerTeamPage";
 import DepartmentPage from "../../features/department/pages/DepartmentPage";
@@ -96,6 +97,10 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.SUBSCRIPTION,
             element: <SubscriptionPage />,
+          },
+          {
+            path: ROUTES.PLATFORM_PAYMENTS,
+            element: <PlatformPaymentReviewPage />,
           },
         ],
       },
