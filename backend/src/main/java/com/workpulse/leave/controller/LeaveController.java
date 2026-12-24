@@ -2,6 +2,7 @@ package com.workpulse.leave.controller;
 
 import com.workpulse.common.dto.PageResponse;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
+import com.workpulse.leave.dto.request.CreateOwnLeaveRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
 import com.workpulse.leave.service.LeaveService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +44,27 @@ public class LeaveController {
 
         return PageResponse.from(
                 leaveService.findAll(pageable)
+        );
+    }
+
+    @PostMapping("/me")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    @Operation(summary = "Submit own leave request")
+    public LeaveResponse createForCurrentEmployee(
+            @Valid @RequestBody CreateOwnLeaveRequest request
+    ) {
+        return leaveService.createForCurrentEmployee(request);
+    }
+
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    @Operation(summary = "Get own leave requests")
+    public PageResponse<LeaveResponse> findForCurrentEmployee(
+            @ParameterObject Pageable pageable
+    ) {
+        return PageResponse.from(
+                leaveService.findForCurrentEmployee(pageable)
         );
     }
 
