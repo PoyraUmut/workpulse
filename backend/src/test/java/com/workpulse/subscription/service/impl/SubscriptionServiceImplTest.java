@@ -95,4 +95,51 @@ class SubscriptionServiceImplTest {
         assertEquals(true, response.cancelAtPeriodEnd());
         verify(subscriptionRepository).save(subscription);
     }
+
+    @Test
+    void getCurrent_shouldMoveExpiredPaidPeriodIntoGracePeriod() {
+        UUID organizationId = UUID.randomUUID();
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        Subscription subscription = new Subscription();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        subscription.setPlanCode("STARTER");
+        subscription.setStatus(SubscriptionStatus.ACTIVE);
+        subscription.setTrialStartedAt(now.minusDays(60));
+        subscription.setTrialEndsAt(now.minusDays(30));
+        subscription.setCurrentPeriodStart(now.minusMonths(1));
+        subscription.setCurrentPeriodEnd(now.minusHours(1));
+        subscription.setCancelAtPeriodEnd(false);
+        when(subscriptionRepository.findByOrganization_Id(organizationId))
+                .thenReturn(Optional.of(subscription));
+        when(subscriptionRepository.save(subscription)).thenReturn(subscription);
+
+        var response = subscriptionService.getCurrent();
+
+        assertEquals(SubscriptionStatus.PAST_DUE, response.status());
+        verify(subscriptionRepository).save(subscription);
+    }
+
+    @Test
+    void getCurrent_shouldExpirePaidSubscriptionAfterSevenDayGracePeriod() {
+        UUID organizationId = UUID.randomUUID();
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        Subscription subscription = new Subscription();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        subscription.setPlanCode("STARTER");
+        subscription.setStatus(SubscriptionStatus.PAST_DUE);
+        subscription.setTrialStartedAt(now.minusDays(60));
+        subscription.setTrialEndsAt(now.minusDays(30));
+        subscription.setCurrentPeriodStart(now.minusMonths(2));
+        subscription.setCurrentPeriodEnd(now.minusDays(8));
+        subscription.setCancelAtPeriodEnd(false);
+        when(subscriptionRepository.findByOrganization_Id(organizationId))
+                .thenReturn(Optional.of(subscription));
+        when(subscriptionRepository.save(subscription)).thenReturn(subscription);
+
+        var response = subscriptionService.getCurrent();
+
+        assertEquals(SubscriptionStatus.EXPIRED, response.status());
+        verify(subscriptionRepository).save(subscription);
+    }
+
 }
