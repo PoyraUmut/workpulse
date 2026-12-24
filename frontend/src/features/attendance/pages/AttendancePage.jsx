@@ -5,6 +5,8 @@ import Button from "../../../components/ui/Button";
 import {
   useCheckIn,
   useCheckOut,
+  useStartBreak,
+  useEndBreak,
   useOwnAttendance,
   useTeamAttendance,
 } from "../hooks/useAttendance";
@@ -63,6 +65,7 @@ function AttendanceTable({ records, isLoading, error, title }) {
                 <th className="px-5 py-3 font-semibold">Çıkış</th>
                 <th className="px-5 py-3 font-semibold">Planlanan vardiya</th>
                 <th className="px-5 py-3 font-semibold">Gecikme</th>
+                <th className="px-5 py-3 font-semibold">Mola</th>
                 <th className="px-5 py-3 font-semibold">Çalışma</th>
                 <th className="px-5 py-3 font-semibold">Fazla mesai</th>
                 <th className="px-5 py-3 font-semibold">Durum</th>
@@ -77,6 +80,7 @@ function AttendanceTable({ records, isLoading, error, title }) {
                   <td className="px-5 py-4 text-slate-600">{formatTime(record.checkOut)}</td>
                   <td className="px-5 py-4 text-slate-600">{record.scheduledStartAt && record.scheduledEndAt ? `${formatTime(record.scheduledStartAt)}–${formatTime(record.scheduledEndAt)}` : "Atama yok"}</td>
                   <td className="px-5 py-4 text-slate-600">{record.lateMinutes ?? 0} dk</td>
+                  <td className="px-5 py-4 text-slate-600">{record.actualBreakMinutes ?? 0} dk</td>
                   <td className="px-5 py-4 text-slate-600">{record.workingMinutes ?? 0} dk</td>
                   <td className="px-5 py-4 text-slate-600">{record.overtimeMinutes ?? 0} dk</td>
                   <td className="px-5 py-4">
@@ -109,10 +113,14 @@ export default function AttendancePage() {
   const teamQuery = useTeamAttendance(canViewTeam);
   const checkIn = useCheckIn();
   const checkOut = useCheckOut();
+  const startBreak = useStartBreak();
+  const endBreak = useEndBreak();
 
   const ownRecords = ownQuery.data?.content ?? [];
   const teamRecords = teamQuery.data?.content ?? [];
-  const hasOpenSession = ownRecords.some((record) => !record.checkOut);
+  const openSession = ownRecords.find((record) => !record.checkOut);
+  const hasOpenSession = Boolean(openSession);
+  const isOnBreak = Boolean(openSession?.breakStartedAt);
 
   const runAction = (mutation) => {
     mutation.mutate(undefined, {
@@ -139,9 +147,11 @@ export default function AttendancePage() {
               <p className="mt-1 text-sm text-slate-500">
                 {ownQuery.isLoading
                   ? "Durum kontrol ediliyor..."
-                  : hasOpenSession
-                    ? "Açık bir mesai kaydınız var. İşiniz bittiğinde çıkış yapın."
-                    : "Açık mesai kaydınız yok. İşe başladığınızda giriş yapın."}
+                  : isOnBreak
+                    ? "Molanız devam ediyor. İşe döndüğünüzde mola bitir seçeneğini kullanın."
+                    : hasOpenSession
+                      ? "Mesai kaydınız açık. Mola başlatabilir veya işiniz bittiğinde çıkış yapabilirsiniz."
+                      : "Açık mesai kaydınız yok. İşe başladığınızda giriş yapın."}
               </p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -154,11 +164,27 @@ export default function AttendancePage() {
               </Button>
               <Button
                 type="button"
-                disabled={ownQuery.isLoading || !hasOpenSession || checkOut.isPending}
+                disabled={ownQuery.isLoading || !hasOpenSession || isOnBreak || checkOut.isPending}
                 onClick={() => runAction(checkOut)}
                 className="bg-slate-700 hover:bg-slate-800"
               >
                 {checkOut.isPending ? "Kaydediliyor..." : "İşten çıkış yap"}
+              </Button>
+              <Button
+                type="button"
+                disabled={ownQuery.isLoading || !hasOpenSession || isOnBreak || startBreak.isPending}
+                onClick={() => runAction(startBreak)}
+                className="bg-amber-600 hover:bg-amber-700"
+              >
+                {startBreak.isPending ? "Kaydediliyor..." : "Mola başlat"}
+              </Button>
+              <Button
+                type="button"
+                disabled={ownQuery.isLoading || !isOnBreak || endBreak.isPending}
+                onClick={() => runAction(endBreak)}
+                className="bg-emerald-700 hover:bg-emerald-800"
+              >
+                {endBreak.isPending ? "Kaydediliyor..." : "Molayı bitir"}
               </Button>
             </div>
           </div>
