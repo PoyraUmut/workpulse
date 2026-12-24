@@ -16,6 +16,7 @@ import com.workpulse.leave.entity.LeaveRequest;
 import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.leave.enums.LeaveType;
 import com.workpulse.leave.repository.LeaveRepository;
+import com.workpulse.leave.service.LeaveBalanceService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -50,6 +51,9 @@ class LeaveServiceImplTest {
 
     @Mock
     private HolidayRepository holidayRepository;
+
+    @Mock
+    private LeaveBalanceService leaveBalanceService;
 
     @InjectMocks
     private LeaveServiceImpl leaveService;
