@@ -5,6 +5,7 @@ import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import {
   useBranches,
+  useActivateBranch,
   useCreateBranch,
   useDeactivateBranch,
   useUpdateBranch,
@@ -79,6 +80,7 @@ export default function BranchPage() {
   const createMutation = useCreateBranch();
   const updateMutation = useUpdateBranch();
   const deactivateMutation = useDeactivateBranch();
+  const activateMutation = useActivateBranch();
   const [editingBranch, setEditingBranch] = useState(null);
   const branches = query.data?.content ?? [];
   const activeCount = branches.filter((branch) => branch.status === "ACTIVE").length;
@@ -154,6 +156,11 @@ export default function BranchPage() {
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <button type="button" onClick={() => setEditingBranch(branch)} className="font-medium text-blue-700 hover:text-blue-900">Düzenle</button>
+                          {branch.status === "PASSIVE" ? (
+                            <button type="button" disabled={activateMutation.isPending} onClick={() => activateMutation.mutate(branch.id)} className="font-medium text-emerald-700 hover:text-emerald-900 disabled:opacity-50">
+                              Yeniden etkinleştir
+                            </button>
+                          ) : null}
                           {branch.status === "ACTIVE" ? (
                             <button
                               type="button"
