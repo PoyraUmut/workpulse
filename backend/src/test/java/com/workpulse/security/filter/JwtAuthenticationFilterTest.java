@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -134,6 +135,28 @@ class JwtAuthenticationFilterTest {
         assertNull(authenticationDuringRequest[0]);
         verify(jwtService, never()).isTokenValid(anyString(), anyString());
         verifyNoInteractions(userDetailsService);
+    }
+
+    @Test
+    void doesNotInvokeFilterChainAgainWhenDownstreamThrowsIllegalArgumentException() {
+        when(jwtService.extractUsername("empty-token")).thenReturn(null);
+
+        AtomicInteger invocations = new AtomicInteger();
+        FilterChain chain = (servletRequest, servletResponse) -> {
+            invocations.incrementAndGet();
+            throw new IllegalArgumentException("Downstream failure");
+        };
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> filter.apply(
+                        request("Bearer empty-token"),
+                        new MockHttpServletResponse(),
+                        chain
+                )
+        );
+
+        assertEquals(1, invocations.get());
     }
 
     private User createUser(UUID userId, UUID organizationId, boolean enabled) {
