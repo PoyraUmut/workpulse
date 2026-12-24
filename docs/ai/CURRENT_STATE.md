@@ -179,3 +179,11 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - The form blocks submission when a value is invalid, has more than two decimal places, or deductions exceed gross earnings; backend remains authoritative.
 - Focused payroll test fixture was corrected so the deduction-rejection path does not fail on unrelated Mockito stubs.
 - Latest backend/frontend CI status must be checked on the branch before treating this increment as verified.
+
+
+### Payroll component breakdown (2026-12-24)
+- Payroll API responses now include categorized component snapshots derived from the persisted payroll amounts: base salary, overtime, bonus and deduction.
+- Each component exposes a stable code, Turkish display label, earning/deduction type and amount. The employee payroll view renders these components as an itemized statement and separately shows approved overtime minutes, gross earnings and payment date.
+- Existing payroll columns remain the source of truth; the breakdown does not duplicate monetary state or introduce a second editable ledger.
+- Added focused service assertions for component count, stable codes and earning/deduction classification.
+- CI for this increment is running. This itemization is a presentation/API foundation; it does not yet calculate Turkish income tax, SGK premiums, stamp tax, exemptions or statutory overtime rates.
