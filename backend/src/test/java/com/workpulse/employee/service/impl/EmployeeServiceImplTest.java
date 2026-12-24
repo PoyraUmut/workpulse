@@ -2,6 +2,8 @@ package com.workpulse.employee.service.impl;
 
 import com.workpulse.audit.enums.*;
 import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.*;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.department.entity.Department;
@@ -27,7 +29,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceImplTest {
- @Mock TenantService tenantService; @Mock EmployeeRepository employeeRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @Mock InvitationService invitationService; @InjectMocks EmployeeServiceImpl employeeService;
+ @Mock TenantService tenantService; @Mock EmployeeRepository employeeRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @Mock InvitationService invitationService; @Mock UserRepository userRepository; @InjectMocks EmployeeServiceImpl employeeService;
  @Test void create_shouldSaveAuditAndReturnResponse_whenRequestIsValid() {
   // Arrange
   UUID orgId=UUID.randomUUID(), depId=UUID.randomUUID(), empId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId); Organization org=mock(Organization.class); Department dep=mock(Department.class); Employee saved=employee(empId,org,dep,r.firstName(),r.lastName(),r.email()); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(depId); when(tenantService.getCurrentOrganization()).thenReturn(org); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(dep)); when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
@@ -43,6 +45,24 @@ class EmployeeServiceImplTest {
  @Test void findById_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.findById(id)); verifyNoInteractions(auditLogService,departmentRepository); }
  @Test void update_shouldThrowBusinessException_whenEmailExists() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); UpdateEmployeeRequest r=updateRequest(); Employee e=mock(Employee.class); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); when(employeeRepository.existsByEmailAndIdNot(r.email(),id)).thenReturn(true); assertThrows(BusinessException.class,()->employeeService.update(id,r)); verify(employeeRepository,never()).save(any()); verifyNoInteractions(auditLogService,departmentRepository); }
  @Test void update_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.update(id,updateRequest())); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void offboard_shouldMarkEmployeeInactiveAndDisableLinkedUser() {
+  UUID orgId=UUID.randomUUID(), id=UUID.randomUUID();
+  Employee employee=mock(Employee.class);
+  User user=mock(User.class);
+  when(employee.getId()).thenReturn(id);
+  when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+  when(employee.getFirstName()).thenReturn("Ada");
+  when(employee.getLastName()).thenReturn("Lovelace");
+  when(tenantService.getOrganizationId()).thenReturn(orgId);
+  when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(employee));
+  when(userRepository.findByEmployee_Id(id)).thenReturn(Optional.of(user));
+  employeeService.offboard(id);
+  verify(employee).setStatus(EmployeeStatus.INACTIVE);
+  verify(employeeRepository).save(employee);
+  verify(user).setEnabled(false);
+  verify(userRepository).save(user);
+  verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.UPDATE,id,"Employee offboarded: Ada Lovelace");
+ }
  @Test void delete_shouldDeleteAndAudit_whenFound() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); Employee e=mock(Employee.class); when(e.getId()).thenReturn(id); when(e.getFirstName()).thenReturn("Ada"); when(e.getLastName()).thenReturn("Lovelace"); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); employeeService.delete(id); verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.DELETE,id,"Employee deleted: Ada Lovelace"); verify(employeeRepository).delete(e); }
  @Test void delete_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.delete(id)); verifyNoInteractions(auditLogService,departmentRepository); }
  private CreateEmployeeRequest createRequest(UUID d){return new CreateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,d);} private UpdateEmployeeRequest updateRequest(){return new UpdateEmployeeRequest("Grace","Hopper","grace@test.com","2","Admiral",LocalDate.of(2025,2,1),BigDecimal.ONE);} private Employee employee(UUID id,Organization o,Department d,String f,String l,String mail){Employee e=mock(Employee.class); when(e.getId()).thenReturn(id); when(e.getOrganization()).thenReturn(o); when(e.getDepartment()).thenReturn(d); when(e.getFirstName()).thenReturn(f); when(e.getLastName()).thenReturn(l); when(e.getEmail()).thenReturn(mail); when(e.getPhone()).thenReturn("1"); when(e.getJobTitle()).thenReturn("Engineer"); when(e.getHireDate()).thenReturn(LocalDate.of(2025,1,1)); when(e.getSalary()).thenReturn(BigDecimal.TEN); when(e.getStatus()).thenReturn(EmployeeStatus.ACTIVE); return e;}
