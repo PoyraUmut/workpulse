@@ -38,6 +38,9 @@ public final class AttendanceMapper {
                 attendance.getCheckOut(),
                 attendance.getWorkingMinutes(),
                 attendance.getOvertimeMinutes(),
+                attendance.getScheduledStartAt(),
+                attendance.getScheduledEndAt(),
+                attendance.getLateMinutes(),
                 attendance.getStatus(),
                 attendance.getNotes()
         );
