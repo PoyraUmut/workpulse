@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, commit `07b9d0862860b81a048a7dad4056512254bece8b` (2026-12-24). This is an active development snapshot, not a production release. Shift planning, future assignment editing/cancellation, database-enforced non-overlapping active assignments, schedule-aware attendance, break tracking, overtime decisions, attendance correction requests, authorized recovery of open attendance records, approved-overtime minute snapshots, administrator payroll management and employee/manager payroll self-service are implemented. Backend build and all 157 tests passed on this exact code commit; frontend build and lint also passed.
+**Snapshot:** GitHub `development/workpulse-mvp`, commit `8ecaf3226cbf7ae7d9b19c0571b9f20554163842` (2026-12-24). Backend build and unit tests passed; frontend build and lint passed on this snapshot. This is an active development snapshot, not a production release. Shift planning, future assignment editing/cancellation, database-enforced non-overlapping active assignments, schedule-aware attendance, break tracking, overtime decisions, attendance correction requests, authorized recovery of open attendance records, approved-overtime minute snapshots, administrator payroll management and employee/manager payroll self-service are implemented. Backend build and all 157 tests passed on this exact code commit; frontend build and lint also passed.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -33,7 +33,7 @@
 - V1 is a PostgreSQL dump-style baseline; V2 adds employee owner flag, nullable user-to-employee relation and invitation token storage.
 - Hibernate validates schema; changes require new Flyway migrations.
 - Docker Compose starts PostgreSQL and backend. Inspect actual env_file and profile before relying on setup instructions.
-- File storage uses local `uploads/documents`; private object storage is target, not current implementation.
+- File storage uses local `uploads/documents`; stored filenames are generated UUIDs, path traversal and symlink reads are rejected, and upload requests are limited to 10 MB files / 12 MB requests. Private object storage remains the target, not current implementation.
 - Development defaults and local CORS are present; never reuse development secrets/configuration in deployment.
 
 ## High-priority gaps
@@ -42,17 +42,17 @@
 | P0 | JWT filter now validates token signature/expiry and matches user ID, organization ID and role claims against the enabled database user. It builds Spring Security authorities from that same verified user record, avoiding a second user lookup after claim validation. | Add broader cross-tenant authorization tests for every module and server-side session revocation. |
 | P0 | Tenant isolation depends on individual service/repository queries. | Enforce organization ownership and branch/department scope on every read/write/export. |
 | P0 | Audit and sensitive payroll/document methods need complete authorization review. | Explicit permissions and negative tests. |
-| P1 | HTTP Basic remains enabled alongside JWT. | Disable unless required. |
+| P1 | HTTP Basic has been removed from the stateless JWT security chain. | Keep stateless authentication and session lifecycle under review. |
 | P1 | CORS permits only local Vite origin. | Externalize and restrict per environment. |
-| P1 | Invitation token stored raw; no complete activation flow. | Hash, single use, expiry, resend/revoke and activation endpoint. |
+| P1 | Invitation activation, token hashing/expiry and renewal endpoints are implemented. | Complete SMTP delivery and invitation lifecycle E2E; add explicit revoke flow if required. |
 | P1 | No refresh/session lifecycle, MFA or server-side revocation. | Implement before production. |
 | P1 | Attendance snapshots assigned shift times, calculates lateness and candidate overtime against net scheduled minutes, records actual breaks, supports overtime decisions and audited correction requests. | Add correction withdrawal/history refinements and stronger persistence integration tests. |
 | P1 | Shift assignments support employee-specific date/time intervals, overnight shifts, weekly weekday recurrence (maximum 90 days), tenant scoping and overlap rejection. | Add effective-dated schedule history and migration upgrade tests. Future assignment edits deactivate the old row and create a replacement to preserve history; cancellation deactivates the future row. |
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
 | P1 | Payroll API access is restricted to organization administrators for management actions; employees and managers can view only their own payroll. Explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
-| P1 | Local file storage lacks private object-storage lifecycle. | Validate uploads, authorize downloads, private storage and access audit. |
+| P1 | Local file storage is path-hardened and upload-size limited, but does not yet provide private object-storage lifecycle or complete per-document visibility rules. | Validate actual file content, enforce document visibility and download scopes, move to private storage and retain access audit. |
 | P2 | Notifications are primarily CRUD; outbox incomplete. | Transactional outbox, idempotency and retries. |
-| P2 | Employee/leave frontend pages are placeholders. | Complete vertical feature slices. |
+| P2 | Employee, leave, attendance, shift and payroll screens exist, but several employee-facing workflows and full E2E journeys remain incomplete. | Complete remaining vertical slices and remove any residual placeholder flows. |
 | P2 | Frontend automated test tooling absent. | Add component and E2E tests. |
 
 ## Latest development work
@@ -78,6 +78,8 @@
 
 
 - JWT authentication verifies the signed, unexpired token and compares its user ID, organization ID and role claims to the current enabled database user. `CustomUserDetailsService` can now build authorities from that already-loaded user, so the filter does not re-query by email between claim validation and authority construction. Regression coverage verifies authentication uses the verified database user; backend and frontend CI passed on commit `57dd2d89`.
+
+- Document storage now rejects empty files, generates UUID-based stored names with sanitized extensions, validates stored names before every load/delete, resolves paths beneath the normalized storage root, rejects symbolic-link targets, and limits multipart uploads to 10 MB per file / 12 MB per request in development and production profiles. Added regression tests for path traversal and empty-file rejection. Backend build and all unit tests passed; frontend build and lint passed on commit `8ecaf322`.
 
 ## Existing test inventory
 Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports, roles and shift assignments. One PostgreSQL-backed integration test verifies Flyway startup and the shift overlap constraint. Presence does not establish full coverage or security correctness.
