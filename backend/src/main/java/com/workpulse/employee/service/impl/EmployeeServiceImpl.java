@@ -88,6 +88,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         );
 
         employee.setManager(resolveManager(request.managerId(), null));
+        employee.setIsManager(Boolean.TRUE.equals(request.isManager()));
         Employee savedEmployee = employeeRepository.save(employee);
 
         invitationService.createInvitation(savedEmployee, organization);
@@ -173,6 +174,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
         employee.setBranch(branch);
         employee.setManager(resolveManager(request.managerId(), employee.getId()));
+        employee.setIsManager(Boolean.TRUE.equals(request.isManager()));
+        userRepository.findByEmployee_Id(employee.getId()).ifPresent(user -> { user.setRole(employee.getIsManager() ? UserRole.MANAGER : UserRole.EMPLOYEE); userRepository.save(user); });
 
         Employee updatedEmployee = employeeRepository.save(employee);
 
@@ -256,13 +259,12 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new BusinessException("An employee cannot be their own manager.");
         }
 
-        UserRole managerRole = userRepository.findByEmployee_Id(managerId)
-                .filter(user -> Boolean.TRUE.equals(user.getEnabled()))
-                .map(user -> user.getRole())
-                .orElseThrow(() -> new BusinessException("The selected manager must have an active user account."));
-        if (managerRole != UserRole.MANAGER) {
-            throw new BusinessException("The selected employee does not have the manager role.");
+        if (!Boolean.TRUE.equals(manager.getIsManager())) {
+            throw new BusinessException("The selected employee is not designated as a manager.");
         }
+        userRepository.findByEmployee_Id(managerId)
+                .filter(user -> Boolean.TRUE.equals(user.getEnabled()))
+                .orElseThrow(() -> new BusinessException("The selected manager must have an active user account."));
 
         Employee current = manager;
         while (current != null) {
