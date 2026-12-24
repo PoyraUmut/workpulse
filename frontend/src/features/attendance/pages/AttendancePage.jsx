@@ -72,7 +72,7 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
                 <th className="px-5 py-3 font-semibold">Net çalışma</th>
                 <th className="px-5 py-3 font-semibold">Hesaplanan fazla mesai</th>
                 <th className="px-5 py-3 font-semibold">Durum</th>
-                {canApproveOvertime ? <th className="px-5 py-3 font-semibold">Mesai onayı</th> : null}
+                <th className="px-5 py-3 font-semibold">Fazla mesai onayı</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -93,20 +93,18 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
                       {record.checkOut ? "Tamamlandı" : "Devam ediyor"}
                     </span>
                   </td>
-                  {canApproveOvertime ? (
-                    <td className="px-5 py-4">
-                      {record.overtimeApprovalStatus === "PENDING" ? (
-                        <div className="flex gap-2">
-                          <button type="button" onClick={() => onApproveOvertime(record.id)} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Onayla</button>
-                          <button type="button" onClick={() => onRejectOvertime(record.id)} className="rounded-md bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-300">Reddet</button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-600">
-                          {record.overtimeApprovalStatus === "APPROVED" ? "Onaylandı" : record.overtimeApprovalStatus === "REJECTED" ? "Reddedildi" : "—"}
-                        </span>
-                      )}
-                    </td>
-                  ) : null}
+                  <td className="px-5 py-4">
+                    {record.overtimeApprovalStatus === "PENDING" && canApproveOvertime ? (
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => onApproveOvertime(record.id)} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Onayla</button>
+                        <button type="button" onClick={() => onRejectOvertime(record.id)} className="rounded-md bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-300">Reddet</button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-600">
+                        {record.overtimeApprovalStatus === "APPROVED" ? "Onaylandı" : record.overtimeApprovalStatus === "REJECTED" ? "Reddedildi" : record.overtimeApprovalStatus === "PENDING" ? "Onay bekliyor" : "Gerek yok"}
+                      </span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
