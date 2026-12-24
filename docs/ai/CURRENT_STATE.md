@@ -41,7 +41,7 @@
 |---|---|---|
 | P0 | JWT filter now validates token signature/expiry and matches user ID, organization ID and role claims against the enabled database user. It builds Spring Security authorities from that same verified user record, avoiding a second user lookup after claim validation. | Add broader cross-tenant authorization tests for every module and server-side session revocation. |
 | P0 | Tenant isolation depends on individual service/repository queries. | Enforce organization ownership and branch/department scope on every read/write/export. |
-| P0 | Payroll and document access require complete authorization review. Document reads are restricted to Admin (organization-wide), Manager (direct reports) and Employee (own documents); Super Admin has no document access. Upload follows the same employee scope; deletion is Admin-only. Negative tests cover employee and manager cross-scope upload denial. Manager category visibility for CONTRACT and IDENTITY is enforced at query and detail/download/upload layers; content validation and full E2E coverage remain open. | Add actual file-content validation, private object storage, negative cross-tenant tests, and complete authorization review for audit/payroll/export. |
+| P0 | Payroll and document access require complete authorization review. Document reads are restricted to Admin (organization-wide), Manager (direct reports) and Employee (own documents); Super Admin has no document access. Upload follows the same employee scope; deletion is Admin-only. Negative tests cover employee and manager cross-scope upload denial. Manager category visibility for CONTRACT and IDENTITY is enforced at query and detail/download/upload layers; content validation and full E2E coverage remain open. | Add private object storage, negative cross-tenant tests, and complete authorization review for audit/payroll/export. |
 | P1 | HTTP Basic has been removed from the stateless JWT security chain. | Keep stateless authentication and session lifecycle under review. |
 | P1 | CORS permits only local Vite origin. | Externalize and restrict per environment. |
 | P1 | Invitation activation, token hashing/expiry and renewal endpoints are implemented. | Complete SMTP delivery and invitation lifecycle E2E; add explicit revoke flow if required. |
@@ -50,7 +50,7 @@
 | P1 | Shift assignments support employee-specific date/time intervals, overnight shifts, weekly weekday recurrence (maximum 90 days), tenant scoping and overlap rejection. | Add effective-dated schedule history and migration upgrade tests. Future assignment edits deactivate the old row and create a replacement to preserve history; cancellation deactivates the future row. |
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
 | P1 | Payroll API access is restricted to organization administrators for management actions; employees and managers can view only their own payroll. Explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
-| P1 | Local file storage is path-hardened and upload-size limited; manager visibility restrictions for CONTRACT and IDENTITY are enforced, but actual file-content validation and private object-storage lifecycle remain open. | Validate actual file content, enforce document visibility and download scopes, move to private storage and retain access audit. |
+| P1 | Local file storage is path-hardened and upload-size limited; manager visibility restrictions for CONTRACT and IDENTITY are enforced, but private object-storage lifecycle remains open; upload content signatures are now checked against supported file extensions. | Validate actual file content, enforce document visibility and download scopes, move to private storage and retain access audit. |
 | P2 | Notifications are primarily CRUD; outbox incomplete. | Transactional outbox, idempotency and retries. |
 | P2 | Employee, leave, attendance, shift and payroll screens exist, but several employee-facing workflows and full E2E journeys remain incomplete. | Complete remaining vertical slices and remove any residual placeholder flows. |
 | P2 | Frontend automated test tooling absent. | Add component and E2E tests. |
@@ -92,3 +92,12 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Manager document lists exclude restricted categories at repository-query level, rather than filtering after pagination. The employee-specific manager endpoint retains its selected employee filter.
 - Manager uploads of restricted categories and manager detail/download access to restricted documents are denied. Employee self-service access to their own identity and contract documents remains available.
 - Added regression tests for restricted-category upload and detail access. Backend build and all 164 tests passed; frontend build and lint passed on code commit `66d046b`.
+
+
+### Document upload content validation (2026-12-24)
+- Uploads now accept only files whose detected content signature matches their filename extension: PDF, PNG, JPEG, DOCX, XLSX and PPTX. Unsupported formats, empty files and extension/content mismatches are rejected before the file is stored.
+- The persisted document MIME type is derived from detected content, not the client-provided multipart Content-Type header.
+- The existing 10 MB per-file / 12 MB per-request multipart limits remain in force.
+- Added regression tests for invalid signatures, extension/content mismatches and I/O failures.
+- Backend build and all 166 tests passed; frontend build and lint passed on code commit `c48b3e0`.
+- Private object storage, full document E2E, malware scanning and retention/deletion lifecycle remain outstanding. Signature checks are file-type validation, not antivirus or a guarantee that a file is safe to open.
