@@ -31,6 +31,8 @@ public record EmployeeResponse(
 
         UUID departmentId,
 
+        UUID branchId,
+
         LocalDateTime createdAt,
 
         LocalDateTime updatedAt
