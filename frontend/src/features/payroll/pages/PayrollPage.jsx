@@ -7,6 +7,7 @@ import {
   useCreatePayroll,
   usePayPayroll,
   usePayrolls,
+  useMyPayrolls,
 } from "../hooks/usePayrolls";
 
 function readRoleFromToken(token) {
@@ -38,7 +39,10 @@ export default function PayrollPage() {
   const session = useSelector((state) => state.auth.session);
   const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
   const isAdmin = role === "ADMIN";
-  const payrollsQuery = usePayrolls(isAdmin);
+  const isEmployee = role === "EMPLOYEE" || role === "MANAGER";
+  const adminPayrollsQuery = usePayrolls(isAdmin);
+  const myPayrollsQuery = useMyPayrolls(isEmployee);
+  const payrollsQuery = isAdmin ? adminPayrollsQuery : myPayrollsQuery;
   const employeesQuery = useEmployees(isAdmin);
   const createPayroll = useCreatePayroll();
   const approvePayroll = useApprovePayroll();
@@ -77,11 +81,55 @@ export default function PayrollPage() {
     );
   };
 
+  if (!isAdmin && isEmployee) {
+    return (
+      <div className="space-y-6">
+        <header>
+          <h1 className="text-2xl font-semibold text-slate-800">Bordrom</h1>
+          <p className="mt-1 text-sm text-slate-500">Yalnızca size ait bordro ve ödeme bilgileri.</p>
+        </header>
+        {payrollsQuery.isLoading ? (
+          <div className="h-36 animate-pulse rounded-xl border border-slate-200 bg-white" />
+        ) : payrollsQuery.error ? (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">{payrollsQuery.error.response?.data?.message ?? "Bordrolar yüklenemedi."}</div>
+        ) : payrolls.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Henüz adınıza oluşturulmuş bir bordro bulunmuyor.</div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {payrolls.map((payroll) => (
+              <article key={payroll.id} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-semibold text-slate-800">{formatPeriod(payroll.payrollPeriod)}</h2>
+                    <p className="mt-1 text-xs text-slate-500">Bordro dönemi</p>
+                  </div>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${payroll.status === "PAID" ? "bg-emerald-50 text-emerald-700" : payroll.status === "APPROVED" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{payroll.status === "PAID" ? "Ödendi" : payroll.status === "APPROVED" ? "Onaylandı" : "Onay bekliyor"}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div><p className="text-slate-500">Temel ücret</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.baseSalary)}</p></div>
+                  <div><p className="text-slate-500">Fazla mesai</p><p className="mt-1 font-medium text-slate-800">{payroll.approvedOvertimeMinutes ?? 0} dk · {formatMoney(payroll.overtimePayment)}</p></div>
+                  <div><p className="text-slate-500">Prim / bonus</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.bonus)}</p></div>
+                  <div><p className="text-slate-500">Kesinti</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.deduction)}</p></div>
+                  <div><p className="text-slate-500">Brüt ücret</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.grossSalary)}</p></div>
+                  <div><p className="text-slate-500">Ödeme tarihi</p><p className="mt-1 font-medium text-slate-800">{payroll.paymentDate ?? "Henüz ödenmedi"}</p></div>
+                </div>
+                <div className="border-t border-slate-100 pt-4">
+                  <p className="text-sm text-slate-500">Net ücret</p>
+                  <p className="mt-1 text-2xl font-bold text-slate-900">{formatMoney(payroll.netSalary)}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   if (!isAdmin) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
         <h1 className="text-xl font-semibold text-slate-800">Bordro erişimi kısıtlı</h1>
-        <p className="mt-2 text-sm text-slate-500">Maaş ve bordro bilgilerine yalnızca organizasyon yöneticileri erişebilir.</p>
+        <p className="mt-2 text-sm text-slate-500">Bu alana erişim yetkiniz bulunmuyor.</p>
       </div>
     );
   }
