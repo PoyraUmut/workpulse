@@ -156,7 +156,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         UUID organizationId = tenantService.getOrganizationId();
         if (tenantService.getRole() == UserRole.MANAGER) {
-            Employee manager = getCurrentEmployee();
+            Employee manager = getCurrentManager();
             return attendanceRepository.findAllByEmployeeManagerIdAndEmployeeOrganizationId(
                     manager.getId(), organizationId, pageable
             ).map(AttendanceMapper::toResponse);
@@ -182,6 +182,14 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new BusinessException("The current user is not linked to an employee record.");
         }
         return currentUser.getEmployee();
+    }
+
+    private Employee getCurrentManager() {
+        Employee employee = getCurrentEmployee();
+        if (!Boolean.TRUE.equals(employee.getIsManager())) {
+            throw new BusinessException("The current user is not assigned as a manager.");
+        }
+        return employee;
     }
 
     private void assertCanRecordAttendance(Employee employee) {
