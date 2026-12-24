@@ -186,10 +186,12 @@ function EmployeeForm({ employee, departments = [], branches = [], employees = [
   );
 }
 
-function CreateEmployeeForm({ departments, onSubmit, isPending }) {
+function CreateEmployeeForm({ departments, branches, employees, onSubmit, isPending }) {
   return (
     <EmployeeForm
       departments={departments}
+      branches={branches}
+      employees={employees}
       onSubmit={onSubmit}
       isPending={isPending}
     />
@@ -237,6 +239,7 @@ export default function EmployeePage() {
           employee={editingEmployee}
           departments={departments}
           branches={branches}
+          employees={employees}
           onSubmit={(employee, callbacks) => updateMutation.mutate(
             { id: editingEmployee.id, employee },
             { ...callbacks, onSuccess: (updated) => {
@@ -261,6 +264,7 @@ export default function EmployeePage() {
         <CreateEmployeeForm
           departments={departments}
           branches={branches}
+          employees={employees}
           onSubmit={(employee, callbacks) => createMutation.mutate(employee, callbacks)}
           isPending={createMutation.isPending}
         />
