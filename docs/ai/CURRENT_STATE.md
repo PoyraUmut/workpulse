@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, updated 2026-12-24. This is an active development snapshot, not a production release. Shift assignment and planning workflows have been added; CI verification is running for the current branch head.
+**Snapshot:** GitHub `development/workpulse-mvp`, commit `237f8c7629f45ebd1530c1fedd5f34c4bdc57259` (2026-12-24). This is an active development snapshot, not a production release. Shift assignment and planning workflows have been added; backend and frontend CI both passed on this code commit.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -64,10 +64,10 @@
 - Shift template read access is available to authenticated organization roles; create/update/deactivate operations are restricted to administrators and managers.
 - Shift assignment API and UI support one-off and weekly recurring assignments, overnight intervals, employee self-service schedules, manager direct-report scoping, administrator organization-wide visibility and overlap rejection.
 - Migration V6 creates tenant-scoped shift assignment storage and indexes.
-- Automated shift tests cover overnight assignments, weekly recurrence, overlap rejection and the 24-hour duration limit. Backend and frontend CI are running for the current branch head; do not treat this snapshot as verified until both pass.
+- Automated shift tests cover overnight assignments, weekly recurrence, overlap rejection and the 24-hour duration limit. Backend build and unit tests and frontend build/lint passed on code commit `237f8c7`. Migration upgrade tests against an existing production-like database have not yet been added.
 
 ## Existing test inventory
-Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports and roles. Presence does not establish coverage or security correctness.
+Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports, roles and shift assignments. Presence does not establish coverage or security correctness.
 
 ## Do not infer
 Backend CRUD is not a complete user feature. JWT claims do not prove tenant isolation. Permission tables do not prove enforcement. Migration/entity pairs do not prove production migration. Dashboard metrics do not prove absence calculations. Historical changelog completion markers are not acceptance evidence.
