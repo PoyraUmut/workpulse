@@ -6,8 +6,17 @@ import {
   createOwnLeaveRequest,
   getOrganizationLeaveRequests,
   getOwnLeaveRequests,
+  getOwnLeaveBalance,
   rejectLeaveRequest,
 } from "../api/leaveApi";
+
+export function useOwnLeaveBalance(enabled = true) {
+  return useQuery({
+    queryKey: ["leave-balance", "own"],
+    queryFn: getOwnLeaveBalance,
+    enabled,
+  });
+}
 
 export function useLeaveRequests(isEmployee, enabled = true) {
   return useQuery({
@@ -24,6 +33,7 @@ export function useCreateOwnLeaveRequest() {
     mutationFn: createOwnLeaveRequest,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["leave-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["leave-balance"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
