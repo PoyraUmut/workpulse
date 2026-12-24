@@ -6,6 +6,7 @@ import Input from "../../../components/ui/Input";
 import {
   useCreateEmployee,
   useDepartments,
+  useBranches,
   useEmployees,
   useOffboardEmployee,
   useUpdateEmployee,
@@ -47,7 +48,7 @@ function EmployeeStatus({ status }) {
   );
 }
 
-function EmployeeForm({ employee, departments = [], onSubmit, isPending, onCancel }) {
+function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isPending, onCancel }) {
   const [form, setForm] = useState({
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
@@ -57,6 +58,7 @@ function EmployeeForm({ employee, departments = [], onSubmit, isPending, onCance
     hireDate: employee?.hireDate ?? "",
     salary: employee?.salary?.toString() ?? "",
     departmentId: employee?.departmentId ?? "",
+    branchId: employee?.branchId ?? "",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -78,7 +80,8 @@ function EmployeeForm({ employee, departments = [], onSubmit, isPending, onCance
       jobTitle: form.jobTitle,
       hireDate: form.hireDate,
       salary: Number(form.salary),
-      ...(employee ? {} : { departmentId: form.departmentId }),
+      departmentId: form.departmentId,
+      branchId: form.branchId,
     };
 
     onSubmit(payload, {
@@ -173,6 +176,7 @@ export default function EmployeePage() {
   const canManage = role === "ADMIN" || role === "SUPER_ADMIN";
   const employeesQuery = useEmployees(canManage);
   const departmentsQuery = useDepartments(canManage);
+  const branchesQuery = useBranches(canManage);
   const createMutation = useCreateEmployee();
   const updateMutation = useUpdateEmployee();
   const offboardMutation = useOffboardEmployee();
