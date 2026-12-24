@@ -5,6 +5,8 @@ import {
   checkOutCurrentEmployee,
   startCurrentEmployeeBreak,
   endCurrentEmployeeBreak,
+  approveAttendanceOvertime,
+  rejectAttendanceOvertime,
   getOwnAttendance,
   getTeamAttendance,
 } from "../api/attendanceApi";
@@ -51,4 +53,12 @@ export function useStartBreak() {
 
 export function useEndBreak() {
   return useAttendanceMutation(endCurrentEmployeeBreak);
+}
+
+export function useApproveOvertime() {
+  return useAttendanceMutation(approveAttendanceOvertime);
+}
+
+export function useRejectOvertime() {
+  return useAttendanceMutation(rejectAttendanceOvertime);
 }
