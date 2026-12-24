@@ -150,7 +150,7 @@ class SubscriptionPaymentServiceImplTest {
         UUID paymentId = UUID.randomUUID();
         SubscriptionPayment payment = new SubscriptionPayment();
         payment.setStatus(PaymentStatus.REJECTED);
-        when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByIdForUpdate(paymentId)).thenReturn(Optional.of(payment));
 
         assertThrows(BusinessException.class, () -> paymentService.approve(paymentId,
                 new ReviewSubscriptionPaymentRequest(new BigDecimal("1000.00"), null)));
