@@ -52,20 +52,21 @@ class JwtAuthenticationFilterTest {
     void authenticatesOnlyWhenTokenClaimsMatchEnabledDatabaseUser() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID organizationId = UUID.randomUUID();
+        String email = "admin@workpulse.test";
         User user = createUser(userId, organizationId, true);
         var userDetails = org.springframework.security.core.userdetails.User
-                .withUsername(user.getEmail())
+                .withUsername(email)
                 .password("encoded")
                 .authorities("ROLE_ADMIN")
                 .build();
 
-        when(jwtService.extractUsername("valid-token")).thenReturn(user.getEmail());
-        when(jwtService.isTokenValid("valid-token", user.getEmail())).thenReturn(true);
+        when(jwtService.extractUsername("valid-token")).thenReturn(email);
+        when(jwtService.isTokenValid("valid-token", email)).thenReturn(true);
         when(jwtService.extractUserId("valid-token")).thenReturn(userId);
         when(jwtService.extractOrganizationId("valid-token")).thenReturn(organizationId);
         when(jwtService.extractRole("valid-token")).thenReturn(UserRole.ADMIN);
-        when(userRepository.findByEmail(user.getEmail())).thenReturn(java.util.Optional.of(user));
-        when(userDetailsService.loadUserByUsername(user.getEmail())).thenReturn(userDetails);
+        when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
+        when(userDetailsService.loadUserByUsername(email)).thenReturn(userDetails);
 
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -78,8 +79,8 @@ class JwtAuthenticationFilterTest {
         filter.apply(request, response, chain);
 
         assertNotNull(authenticationDuringRequest[0]);
-        assertEquals(user.getEmail(), authenticationDuringRequest[0].getName());
-        verify(userDetailsService).loadUserByUsername(user.getEmail());
+        assertEquals(email, authenticationDuringRequest[0].getName());
+        verify(userDetailsService).loadUserByUsername(email);
     }
 
     @Test
@@ -88,12 +89,12 @@ class JwtAuthenticationFilterTest {
         UUID organizationId = UUID.randomUUID();
         User user = createUser(userId, organizationId, true);
 
-        when(jwtService.extractUsername("stale-token")).thenReturn(user.getEmail());
-        when(jwtService.isTokenValid("stale-token", user.getEmail())).thenReturn(true);
+        when(jwtService.extractUsername("stale-token")).thenReturn(email);
+        when(jwtService.isTokenValid("stale-token", email)).thenReturn(true);
         when(jwtService.extractUserId("stale-token")).thenReturn(userId);
         when(jwtService.extractOrganizationId("stale-token")).thenReturn(UUID.randomUUID());
         when(jwtService.extractRole("stale-token")).thenReturn(UserRole.ADMIN);
-        when(userRepository.findByEmail(user.getEmail())).thenReturn(java.util.Optional.of(user));
+        when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
 
         MockHttpServletRequest request = request("Bearer stale-token");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -113,10 +114,11 @@ class JwtAuthenticationFilterTest {
     void rejectsDisabledDatabaseUser() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID organizationId = UUID.randomUUID();
+        String email = "admin@workpulse.test";
         User user = createUser(userId, organizationId, false);
 
-        when(jwtService.extractUsername("disabled-token")).thenReturn(user.getEmail());
-        when(userRepository.findByEmail(user.getEmail())).thenReturn(java.util.Optional.of(user));
+        when(jwtService.extractUsername("disabled-token")).thenReturn(email);
+        when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
 
         MockHttpServletRequest request = request("Bearer disabled-token");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -139,7 +141,7 @@ class JwtAuthenticationFilterTest {
 
         User user = mock(User.class);
         when(user.getId()).thenReturn(userId);
-        when(user.getEmail()).thenReturn("admin@workpulse.test");
+        when(email).thenReturn("admin@workpulse.test");
         when(user.getRole()).thenReturn(UserRole.ADMIN);
         when(user.getEnabled()).thenReturn(enabled);
         when(user.getOrganization()).thenReturn(organization);
