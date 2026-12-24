@@ -18,7 +18,7 @@ Base path `/api/v1`; JSON REST; UUID IDs; Bearer JWT. Jakarta validation applies
 | Payroll | `/payroll`, `/payroll/{id}`, `/payroll/{id}/approve`, `/payroll/{id}/pay` |
 | Performance | `/performance-reviews` workflow |
 | Shift templates | `/shifts` CRUD |
-| Documents | `/documents`, `/documents/{id}`, `/documents/{id}/download`, `/documents/employee/{employeeId}` |
+| Documents | `/documents`, `/documents/{id}`, `/documents/{id}/download`, `/documents/employee/{employeeId}`. Admin can access organization documents; Manager is restricted to direct reports; Employee is restricted to their own documents. Upload follows the same scope and deletion is Admin-only. Super Admin has no tenant document access. |
 | Notifications | `/notifications`, `/notifications/{id}`, `/notifications/{id}/read`, `/notifications/unread-count` |
 | Dashboard/reports | `/dashboard`, `/reports/**` |
 | Audit | `/audit-logs`, `/audit-logs/{id}` |
