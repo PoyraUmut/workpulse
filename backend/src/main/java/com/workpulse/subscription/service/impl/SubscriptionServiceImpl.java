@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
+import java.time.Duration;
 
 @Service
 @RequiredArgsConstructor
@@ -42,7 +42,6 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public SubscriptionResponse getCurrent() {
         Subscription subscription = findCurrent();
         expireTrialIfNecessary(subscription);
@@ -77,7 +76,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private SubscriptionResponse toResponse(Subscription subscription) {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         long daysRemaining = subscription.getStatus() == SubscriptionStatus.TRIALING
-                ? Math.max(0, ChronoUnit.DAYS.between(now, subscription.getTrialEndsAt()))
+                ? Math.max(0, (Duration.between(now, subscription.getTrialEndsAt()).getSeconds() + 86399) / 86400)
                 : 0;
         return new SubscriptionResponse(
                 subscription.getId(),
