@@ -16,6 +16,8 @@ export const ROUTES = {
 
   LEAVES: "/leaves",
 
+  SHIFTS: "/shifts",
+
   PAYROLL: "/payroll",
 
   PERFORMANCE: "/performance",
