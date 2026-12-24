@@ -193,6 +193,9 @@ export default function EmployeePage() {
   const departments = (departmentsQuery.data?.content ?? []).filter(
     (department) => department.status === "ACTIVE"
   );
+  const branches = (branchesQuery.data?.content ?? []).filter(
+    (branch) => branch.status === "ACTIVE"
+  );
 
   if (!canManage) {
     return (
