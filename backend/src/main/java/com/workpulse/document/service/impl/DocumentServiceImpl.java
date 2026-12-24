@@ -228,7 +228,8 @@ public class DocumentServiceImpl implements DocumentService {
 
         if (tenantService.getRole() == UserRole.MANAGER) {
             return documentRepository
-                    .findAllByEmployee_Manager_IdAndOrganization_IdAndCategoryNotIn(
+                    .findAllByEmployeeIdAndEmployee_Manager_IdAndOrganization_IdAndCategoryNotIn(
+                            employee.getId(),
                             getCurrentEmployee().getId(),
                             tenantService.getOrganizationId(),
                             MANAGER_RESTRICTED_CATEGORIES,
