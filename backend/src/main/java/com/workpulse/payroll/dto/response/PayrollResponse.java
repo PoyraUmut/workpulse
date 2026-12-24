@@ -29,6 +29,10 @@ public class PayrollResponse {
 
     private BigDecimal bonus;
 
+    private BigDecimal mealAllowance;
+
+    private BigDecimal transportAllowance;
+
     private BigDecimal deduction;
 
     private BigDecimal grossSalary;
