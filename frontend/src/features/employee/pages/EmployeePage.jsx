@@ -46,7 +46,7 @@ function EmployeeStatus({ status }) {
   );
 }
 
-function EmployeeForm({ employee, onSubmit, isPending, onCancel }) {
+function EmployeeForm({ employee, departments = [], onSubmit, isPending, onCancel }) {
   const [form, setForm] = useState({
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
@@ -136,7 +136,7 @@ function EmployeeForm({ employee, onSubmit, isPending, onCancel }) {
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600"
             >
               <option value="">Departman seçin</option>
-              {employee?.departments?.map((department) => (
+              {departments.map((department) => (
                 <option key={department.id} value={department.id}>{department.name}</option>
               ))}
             </select>
@@ -155,24 +155,12 @@ function EmployeeForm({ employee, onSubmit, isPending, onCancel }) {
 }
 
 function CreateEmployeeForm({ departments, onSubmit, isPending }) {
-  const [departmentId, setDepartmentId] = useState("");
-  const [formKey, setFormKey] = useState(0);
-
   return (
     <EmployeeForm
-      key={formKey}
-      onSubmit={(employee, callbacks) => onSubmit({ ...employee, departmentId }, {
-        ...callbacks,
-        onSuccess: () => {
-          callbacks.onSuccess();
-          setDepartmentId("");
-          setFormKey((current) => current + 1);
-        },
-      })}
+      departments={departments}
+      onSubmit={onSubmit}
       isPending={isPending}
-    >
-      {departments}
-    </EmployeeForm>
+    />
   );
 }
 
