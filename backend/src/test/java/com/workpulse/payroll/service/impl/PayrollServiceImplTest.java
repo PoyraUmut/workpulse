@@ -78,7 +78,7 @@ class PayrollServiceImplTest {
                 LocalDate.of(2026, 12, 1),
                 LocalDate.of(2026, 12, 31),
                 OvertimeApprovalStatus.APPROVED
-        )).thenReturn(125);
+        )).thenReturn(125L);
 
         var response = payrollService.create(createRequest());
 
