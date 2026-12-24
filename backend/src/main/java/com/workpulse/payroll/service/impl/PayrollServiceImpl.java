@@ -59,16 +59,11 @@ public class PayrollServiceImpl implements PayrollService {
 
         YearMonth payrollMonth = YearMonth.from(request.getPayrollPeriod());
         LocalDate normalizedPeriod = payrollMonth.atDay(1);
+        payrollPeriodRepository.ensurePeriodExists(
+                organizationId, payrollMonth.getYear(), payrollMonth.getMonthValue());
         PayrollPeriod payrollPeriod = payrollPeriodRepository
-                .findByOrganization_IdAndYearAndMonth(organizationId, payrollMonth.getYear(), payrollMonth.getMonthValue())
-                .orElseGet(() -> {
-                    PayrollPeriod newPeriod = new PayrollPeriod();
-                    newPeriod.setOrganization(tenantService.getCurrentOrganization());
-                    newPeriod.setYear(payrollMonth.getYear());
-                    newPeriod.setMonth(payrollMonth.getMonthValue());
-                    newPeriod.setStatus(PayrollPeriodStatus.OPEN);
-                    return payrollPeriodRepository.save(newPeriod);
-                });
+                .findForUpdate(organizationId, payrollMonth.getYear(), payrollMonth.getMonthValue())
+                .orElseThrow(() -> new BusinessException("Payroll period could not be initialized."));
         if (payrollPeriod.getStatus() == PayrollPeriodStatus.CLOSED) {
             throw new BusinessException("The payroll period is closed and cannot accept new payrolls.");
         }
