@@ -7,6 +7,13 @@ export async function getPayrolls() {
   return response.data;
 }
 
+export async function getMyPayrolls() {
+  const response = await api.get("/api/v1/payrolls/mine", {
+    params: { page: 0, size: 100, sort: "payrollPeriod,desc" },
+  });
+  return response.data;
+}
+
 export async function createPayroll(payroll) {
   const response = await api.post("/api/v1/payrolls", payroll);
   return response.data;
