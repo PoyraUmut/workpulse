@@ -132,7 +132,11 @@ class PayrollServiceImplTest {
         assertEquals(new BigDecimal("31150.56"), response.getNetSalary());
         assertEquals(new BigDecimal("1250.56"), response.getOvertimePayment());
         assertEquals(new BigDecimal("500.01"), response.getBonus());
+        assertEquals(new BigDecimal("300.00"), response.getMealAllowance());
+        assertEquals(new BigDecimal("100.00"), response.getTransportAllowance());
         assertEquals(new BigDecimal("1000.01"), response.getDeduction());
+        assertEquals(new BigDecimal("300.00"), response.getComponents().get(3).getAmount());
+        assertEquals(new BigDecimal("100.00"), response.getComponents().get(4).getAmount());
         assertEquals(6, response.getComponents().size());
         assertEquals("BASE_SALARY", response.getComponents().get(0).getCode());
         assertEquals("EARNING", response.getComponents().get(0).getType());
