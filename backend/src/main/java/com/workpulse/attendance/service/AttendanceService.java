@@ -6,6 +6,8 @@ import com.workpulse.attendance.dto.response.AttendanceResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.UUID;
+
 public interface AttendanceService {
 
     AttendanceResponse checkIn(CheckInRequest request);
@@ -19,6 +21,10 @@ public interface AttendanceService {
     AttendanceResponse startBreakForCurrentEmployee();
 
     AttendanceResponse endBreakForCurrentEmployee();
+
+    AttendanceResponse approveOvertime(UUID attendanceId);
+
+    AttendanceResponse rejectOvertime(UUID attendanceId);
 
     Page<AttendanceResponse> findAll(Pageable pageable);
 
