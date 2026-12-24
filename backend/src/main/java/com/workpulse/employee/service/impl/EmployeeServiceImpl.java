@@ -7,6 +7,7 @@ import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
