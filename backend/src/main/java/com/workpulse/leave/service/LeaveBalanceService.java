@@ -11,4 +11,6 @@ public interface LeaveBalanceService {
     void recordUsage(LeaveRequest leave);
 
     void reverseUsage(LeaveRequest leave);
+
+    LeaveBalanceResponse adjustBalance(Employee employee, int daysDelta, String reason);
 }
