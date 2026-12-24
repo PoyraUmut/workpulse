@@ -104,6 +104,23 @@ class ShiftAssignmentMigrationIntegrationTest {
         )).isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test
+    void shouldInstallApprovedOvertimeMinutesOnPayrolls() {
+        Integer columnCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from information_schema.columns
+                where table_schema = 'public'
+                  and table_name = 'payrolls'
+                  and column_name = 'approved_overtime_minutes'
+                  and is_nullable = 'NO'
+                """,
+                Integer.class
+        );
+
+        assertThat(columnCount).isEqualTo(1);
+    }
+
     private void insertAssignment(
             UUID assignmentId,
             UUID employeeId,
