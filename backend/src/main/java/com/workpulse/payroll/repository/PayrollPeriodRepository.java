@@ -3,6 +3,7 @@ package com.workpulse.payroll.repository;
 import com.workpulse.payroll.entity.PayrollPeriod;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +14,20 @@ import java.util.UUID;
 public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, UUID> {
 
     Optional<PayrollPeriod> findByOrganization_IdAndYearAndMonth(UUID organizationId, Integer year, Integer month);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO payroll_periods (
+                id, organization_id, period_year, period_month, status, created_at, updated_at
+            )
+            VALUES (gen_random_uuid(), :organizationId, :year, :month, 'OPEN', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            ON CONFLICT (organization_id, period_year, period_month) DO NOTHING
+            """, nativeQuery = true)
+    int ensurePeriodExists(
+            @Param("organizationId") UUID organizationId,
+            @Param("year") Integer year,
+            @Param("month") Integer month
+    );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
