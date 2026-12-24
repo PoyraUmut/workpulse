@@ -196,7 +196,7 @@ class PayrollServiceImplTest {
         when(employee.getFirstName()).thenReturn("Ada");
         when(employee.getLastName()).thenReturn("Lovelace");
         when(payrollRepository.existsByEmployeeIdAndPayrollPeriod(
-                employeeId, LocalDate.of(2026, 12, 15)
+                employeeId, LocalDate.of(2026, 12, 1)
         )).thenReturn(false);
         when(payrollRepository.save(any(Payroll.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
