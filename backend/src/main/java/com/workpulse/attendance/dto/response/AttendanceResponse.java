@@ -30,6 +30,12 @@ public record AttendanceResponse(
 
         Integer lateMinutes,
 
+        Integer scheduledBreakMinutes,
+
+        Integer actualBreakMinutes,
+
+        LocalDateTime breakStartedAt,
+
         AttendanceStatus status,
 
         String notes
