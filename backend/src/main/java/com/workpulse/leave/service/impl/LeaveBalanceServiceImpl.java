@@ -92,9 +92,11 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
         allocation.setEmployee(employee);
         allocation.setLeaveYear(year);
         allocation.setEntryType(LeaveLedgerEntryType.ALLOCATION);
-        allocation.setDaysDelta(settings.getAnnualLeaveDays());
-        allocation.setDescription("Annual entitlement based on organization leave settings.");
-        entryRepository.save(allocation);
+        if (settings.getAnnualLeaveDays() > 0) {
+            allocation.setDaysDelta(settings.getAnnualLeaveDays());
+            allocation.setDescription("Annual entitlement based on organization leave settings.");
+            entryRepository.save(allocation);
+        }
 
         if (Boolean.TRUE.equals(settings.getCarryOverLeave()) && year > employee.getHireDate().getYear()) {
             int previousBalance = entryRepository
