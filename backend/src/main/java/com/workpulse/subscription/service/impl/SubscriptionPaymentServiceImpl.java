@@ -1,0 +1,135 @@
+package com.workpulse.subscription.service.impl;
+
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.organization.repository.OrganizationRepository;
+import com.workpulse.subscription.dto.request.ReviewSubscriptionPaymentRequest;
+import com.workpulse.subscription.dto.request.SubmitSubscriptionPaymentRequest;
+import com.workpulse.subscription.dto.response.SubscriptionPaymentResponse;
+import com.workpulse.subscription.entity.Subscription;
+import com.workpulse.subscription.entity.SubscriptionPayment;
+import com.workpulse.subscription.enums.BillingPeriod;
+import com.workpulse.subscription.enums.PaymentStatus;
+import com.workpulse.subscription.enums.SubscriptionStatus;
+import com.workpulse.subscription.repository.SubscriptionPaymentRepository;
+import com.workpulse.subscription.repository.SubscriptionRepository;
+import com.workpulse.subscription.service.SubscriptionPaymentService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentService {
+
+    private final SubscriptionPaymentRepository paymentRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final OrganizationRepository organizationRepository;
+    private final TenantService tenantService;
+
+    @Override
+    public SubscriptionPaymentResponse submit(SubmitSubscriptionPaymentRequest request) {
+        UUID organizationId = tenantService.getOrganizationId();
+        if (paymentRepository.existsByOrganization_IdAndStatus(organizationId, PaymentStatus.PENDING)) {
+            throw new BusinessException("İncelenmekte olan bir ödeme bildiriminiz zaten bulunuyor.");
+        }
+
+        Organization organization = organizationRepository.findById(organizationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Organization not found."));
+        SubscriptionPayment payment = new SubscriptionPayment();
+        payment.setOrganization(organization);
+        payment.setPlanCode(request.planCode().trim().toUpperCase());
+        payment.setBillingPeriod(request.billingPeriod());
+        payment.setAmount(request.amount());
+        payment.setCurrency(organization.getCurrency());
+        payment.setTransferReference(request.transferReference().trim());
+        payment.setNote(request.note() == null ? null : request.note().trim());
+        payment.setStatus(PaymentStatus.PENDING);
+        return toResponse(paymentRepository.save(payment));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SubscriptionPaymentResponse> findMine() {
+        return paymentRepository.findAllByOrganization_IdOrderByCreatedAtDesc(tenantService.getOrganizationId())
+                .stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<SubscriptionPaymentResponse> findPending() {
+        return paymentRepository.findAllByStatusOrderByCreatedAtAsc(PaymentStatus.PENDING)
+                .stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    public SubscriptionPaymentResponse approve(UUID paymentId, ReviewSubscriptionPaymentRequest request) {
+        SubscriptionPayment payment = findPendingPayment(paymentId);
+        Subscription subscription = subscriptionRepository.findByOrganization_Id(payment.getOrganization().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Subscription not found."));
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime periodEnd = payment.getBillingPeriod() == BillingPeriod.MONTHLY
+                ? now.plusMonths(1) : now.plusYears(1);
+
+        payment.setStatus(PaymentStatus.APPROVED);
+        payment.setVerifiedAmount(request.verifiedAmount());
+        payment.setReviewNote(request.reviewNote());
+        payment.setReviewedBy(tenantService.getUserId());
+        payment.setReviewedAt(now);
+
+        subscription.setPlanCode(payment.getPlanCode());
+        subscription.setStatus(SubscriptionStatus.ACTIVE);
+        subscription.setCurrentPeriodStart(now);
+        subscription.setCurrentPeriodEnd(periodEnd);
+        subscription.setCancelAtPeriodEnd(false);
+        subscription.setCancelledAt(null);
+
+        subscriptionRepository.save(subscription);
+        return toResponse(paymentRepository.save(payment));
+    }
+
+    @Override
+    public SubscriptionPaymentResponse reject(UUID paymentId, String reviewNote) {
+        SubscriptionPayment payment = findPendingPayment(paymentId);
+        payment.setStatus(PaymentStatus.REJECTED);
+        payment.setReviewNote(reviewNote);
+        payment.setReviewedBy(tenantService.getUserId());
+        payment.setReviewedAt(LocalDateTime.now(ZoneOffset.UTC));
+        return toResponse(paymentRepository.save(payment));
+    }
+
+    private SubscriptionPayment findPendingPayment(UUID paymentId) {
+        SubscriptionPayment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found."));
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw new BusinessException("Bu ödeme bildirimi daha önce değerlendirilmiş.");
+        }
+        return payment;
+    }
+
+    private SubscriptionPaymentResponse toResponse(SubscriptionPayment payment) {
+        return new SubscriptionPaymentResponse(
+                payment.getId(),
+                payment.getOrganization().getName(),
+                payment.getBillingPeriod(),
+                payment.getPlanCode(),
+                payment.getAmount(),
+                payment.getCurrency(),
+                payment.getTransferReference(),
+                payment.getNote(),
+                payment.getStatus(),
+                payment.getVerifiedAmount(),
+                payment.getReviewNote(),
+                payment.getReviewedAt(),
+                payment.getCreatedAt()
+        );
+    }
+}
