@@ -24,7 +24,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +49,7 @@ class AttendanceServiceImplTest {
     }
 
     @Test void checkIn_shouldThrowBusinessException_whenEmployeeAlreadyCheckedIn() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndWorkDate(employee,LocalDate.now())).thenReturn(true);
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(true);
         BusinessException exception=assertThrows(BusinessException.class,()->attendanceService.checkIn(new CheckInRequest(employeeId)));
         assertEquals("Employee has already checked in today.",exception.getMessage()); verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
     }
@@ -67,7 +66,7 @@ class AttendanceServiceImplTest {
     }
 
     @Test void checkOut_shouldThrowResourceNotFoundException_whenAttendanceMissing() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.findByEmployeeAndWorkDate(employee,LocalDate.now())).thenReturn(Optional.empty());
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class,()->attendanceService.checkOut(new CheckOutRequest(employeeId))); verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
     }
 
