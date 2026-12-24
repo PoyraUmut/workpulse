@@ -48,6 +48,23 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
     @Query("""
             select a
             from ShiftAssignment a
+            where a.employee.id = :employeeId
+              and a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt > :checkIn
+              and a.startAt <= :latestStart
+            order by a.startAt asc
+            """)
+    Optional<ShiftAssignment> findUpcomingAssignment(
+            @Param("employeeId") UUID employeeId,
+            @Param("organizationId") UUID organizationId,
+            @Param("checkIn") LocalDateTime checkIn,
+            @Param("latestStart") LocalDateTime latestStart
+    );
+
+    @Query("""
+            select a
+            from ShiftAssignment a
             join fetch a.employee
             join fetch a.shift
             where a.employee.id = :employeeId
