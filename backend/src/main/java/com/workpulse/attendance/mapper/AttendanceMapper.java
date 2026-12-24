@@ -41,6 +41,9 @@ public final class AttendanceMapper {
                 attendance.getScheduledStartAt(),
                 attendance.getScheduledEndAt(),
                 attendance.getLateMinutes(),
+                attendance.getScheduledBreakMinutes(),
+                attendance.getActualBreakMinutes(),
+                attendance.getBreakStartedAt(),
                 attendance.getStatus(),
                 attendance.getNotes()
         );
