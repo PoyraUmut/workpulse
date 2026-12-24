@@ -55,6 +55,8 @@ export default function PayrollPage() {
   const [baseSalary, setBaseSalary] = useState("");
   const [overtimePayment, setOvertimePayment] = useState("0");
   const [bonus, setBonus] = useState("0");
+  const [mealAllowance, setMealAllowance] = useState("0");
+  const [transportAllowance, setTransportAllowance] = useState("0");
   const [deduction, setDeduction] = useState("0");
   const [periodYear, periodMonth] = payrollPeriod.split("-").map(Number);
   const periodQuery = usePayrollPeriod(periodYear, periodMonth, isAdmin);
@@ -66,11 +68,13 @@ export default function PayrollPage() {
     base: Number(baseSalary || 0),
     overtime: Number(overtimePayment || 0),
     bonus: Number(bonus || 0),
+    mealAllowance: Number(mealAllowance || 0),
+    transportAllowance: Number(transportAllowance || 0),
     deduction: Number(deduction || 0),
   };
-  const grossPreview = payrollAmounts.base + payrollAmounts.overtime + payrollAmounts.bonus;
+  const grossPreview = payrollAmounts.base + payrollAmounts.overtime + payrollAmounts.bonus + payrollAmounts.mealAllowance + payrollAmounts.transportAllowance;
   const netPreview = grossPreview - payrollAmounts.deduction;
-  const hasInvalidPrecision = [baseSalary, overtimePayment, bonus, deduction]
+  const hasInvalidPrecision = [baseSalary, overtimePayment, bonus, mealAllowance, transportAllowance, deduction]
     .some((value) => (value.split(".")[1] ?? "").length > 2);
   const invalidPayrollAmounts = Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0)
     || hasInvalidPrecision
@@ -93,6 +97,8 @@ export default function PayrollPage() {
           setBaseSalary("");
           setOvertimePayment("0");
           setBonus("0");
+          setMealAllowance("0");
+          setTransportAllowance("0");
           setDeduction("0");
         },
       }
@@ -235,11 +241,19 @@ export default function PayrollPage() {
             <input required min="0" step="0.01" type="number" value={bonus} onChange={(event) => setBonus(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
           <label className="space-y-1 text-sm text-slate-600">
+            <span>Yemek yardımı (₺)</span>
+            <input required min="0" step="0.01" type="number" value={mealAllowance} onChange={(event) => setMealAllowance(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+          </label>
+          <label className="space-y-1 text-sm text-slate-600">
+            <span>Yol yardımı (₺)</span>
+            <input required min="0" step="0.01" type="number" value={transportAllowance} onChange={(event) => setTransportAllowance(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+          </label>
+          <label className="space-y-1 text-sm text-slate-600">
             <span>Kesinti (₺)</span>
             <input required min="0" step="0.01" type="number" value={deduction} onChange={(event) => setDeduction(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
         </div>
-        <p className="text-xs text-slate-500">Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Ödeme tutarı, kurumun mesai ücret politikası henüz tanımlanmadığı için yönetici tarafından girilir.</p>
+        <p className="text-xs text-slate-500">Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Mesai, yemek ve yol ödemeleri kurum politikasına göre yönetici tarafından girilir. Bu tutarlar vergi istisnası veya yasal bordro hesabı olarak yorumlanmaz.</p>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
           <h3 className="text-sm font-semibold text-slate-800">Hesaplama önizlemesi</h3>
           <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
