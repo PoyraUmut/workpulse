@@ -1,13 +1,13 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds a personal notification inbox, unread count in the app header, admin-only notification creation, leave decision notifications, and employee alerts when payroll is approved or marked paid. Backend build/unit tests and frontend CI passed on branch head `23d55de9`. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds tenant payment submissions, platform Super Admin payment review, paid subscription activation, period-end cancellation and a 7-day grace lifecycle. Frontend CI passed on branch head `71370875`; backend CI is running for the latest lifecycle refinements. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V16.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V18.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -236,3 +236,16 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Added service tests for trial creation, expiry and cancellation scheduling.
 - Pricing tiers, billing amounts, manual transfer/payment review and paid subscription activation are intentionally not fabricated because product pricing is still an open decision.
 - Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected; export-only access and payment/support workflows are not yet implemented. Paid plan activation, payment processing and end-of-period cancellation for paid subscriptions are not available yet. Backend build/unit tests and frontend CI passed on branch head `b7500b5e`.
+
+
+### Manual subscription payments and paid lifecycle (2026-12-25)
+- V18 creates tenant-scoped subscription payment records, review metadata, status constraints and a partial unique index allowing one pending payment per organization.
+- Organization admins can submit monthly/yearly payment notices with a paid plan code, reported amount, transfer reference and optional note. They can view their organization's payment history only.
+- Platform Super Admin can view pending payments across organizations and approve/reject them through a separate review screen/API. The review lookup uses a pessimistic write lock to prevent concurrent duplicate decisions.
+- A payment is approved and the subscription activated in the same transaction. Activation requires the bank-verified amount to exactly match the submitted amount. The reviewer ID and timestamp are retained.
+- Early renewals begin after the existing paid period, preserving unused time. Expired subscriptions begin a new paid period at approval time.
+- Paid subscriptions enter PAST_DUE at period end, keep application access during a 7-day grace period, then become EXPIRED. Period-end cancellation becomes CANCELLED and access is restricted.
+- Trial cancellation is finalized as CANCELLED at the trial end. The backend handles late first access after the grace period without granting an extra grace window.
+- Backend tests cover payment submission, duplicate pending requests, approval/rejection, amount mismatch, early renewal, trial cancellation, paid expiry and grace-period transitions.
+- Frontend CI passed on branch head `71370875`. Backend build and tests passed on earlier branch head `2a7716b6`; later trial/grace edge-case refinements are still awaiting the latest CI result.
+- Pricing catalog/limits, bank account instructions, payment proof upload and export-only expired access remain unimplemented. No package prices or bank details are fabricated.
