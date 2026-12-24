@@ -1,6 +1,9 @@
 package com.workpulse.employee.service.impl;
 
 import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.branch.entity.Branch;
+import com.workpulse.branch.enums.BranchStatus;
+import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.repository.UserRepository;
@@ -37,6 +40,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final TenantService tenantService;
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
+    private final BranchRepository branchRepository;
     private final AuditLogService auditLogService;
     private final InvitationService invitationService;
     private final UserRepository userRepository;
@@ -71,10 +75,15 @@ public class EmployeeServiceImpl implements EmployeeService {
                     return new ResourceNotFoundException("Department not found.");
                 });
 
+        Branch branch = branchRepository.findByIdAndOrganizationId(request.branchId(), organizationId)
+                .filter(value -> value.getStatus() == BranchStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
+
         Employee employee = EmployeeMapper.toEntity(
                 request,
                 organization,
-                department
+                department,
+                branch
         );
 
         Employee savedEmployee = employeeRepository.save(employee);
@@ -154,6 +163,12 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setJobTitle(request.jobTitle());
         employee.setHireDate(request.hireDate());
         employee.setSalary(request.salary());
+
+        Branch branch = branchRepository.findByIdAndOrganizationId(
+                        request.branchId(), tenantService.getOrganizationId())
+                .filter(value -> value.getStatus() == BranchStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
+        employee.setBranch(branch);
 
         Employee updatedEmployee = employeeRepository.save(employee);
 
