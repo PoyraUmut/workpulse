@@ -21,6 +21,13 @@ public interface LeaveRepository extends JpaRepository<LeaveRequest, UUID> {
     );
 
     @EntityGraph(attributePaths = "employee")
+    Page<LeaveRequest> findAllByEmployee_IdAndEmployee_Organization_Id(
+            UUID employeeId,
+            UUID organizationId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "employee")
     Optional<LeaveRequest> findByIdAndEmployeeOrganizationId(
             UUID id,
             UUID organizationId
