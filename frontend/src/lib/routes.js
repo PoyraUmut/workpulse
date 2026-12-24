@@ -26,6 +26,8 @@ export const ROUTES = {
 
   NOTIFICATIONS: "/notifications",
 
+  SUBSCRIPTION: "/subscription",
+
   REPORTS: "/reports",
 
   SETTINGS: "/settings",
