@@ -22,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -47,8 +48,9 @@ public class LeaveServiceImpl implements LeaveService {
         Employee employee = getEmployeeById(request.employeeId());
 
         boolean hasOverlappingLeave =
-                leaveRepository.existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                leaveRepository.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
                         employee.getId(),
+                        List.of(LeaveStatus.PENDING, LeaveStatus.APPROVED),
                         request.endDate(),
                         request.startDate()
                 );
