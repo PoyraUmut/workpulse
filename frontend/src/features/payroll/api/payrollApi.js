@@ -1,0 +1,23 @@
+import { api } from "../../../lib/axios";
+
+export async function getPayrolls() {
+  const response = await api.get("/api/v1/payrolls", {
+    params: { page: 0, size: 100, sort: "payrollPeriod,desc" },
+  });
+  return response.data;
+}
+
+export async function createPayroll(payroll) {
+  const response = await api.post("/api/v1/payrolls", payroll);
+  return response.data;
+}
+
+export async function approvePayroll(payrollId) {
+  const response = await api.post(`/api/v1/payrolls/${payrollId}/approve`);
+  return response.data;
+}
+
+export async function payPayroll(payrollId) {
+  const response = await api.post(`/api/v1/payrolls/${payrollId}/pay`);
+  return response.data;
+}
