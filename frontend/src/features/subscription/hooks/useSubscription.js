@@ -63,11 +63,10 @@ export function useReviewSubscriptionPayment() {
 
 export function useRejectSubscriptionPayment() {
   const queryClient = useQueryClient();
-  const queryClient2 = queryClient;
   return useMutation({
     mutationFn: ({ paymentId, reviewNote }) => rejectSubscriptionPayment(paymentId, reviewNote),
     onSuccess: () => {
-      queryClient2.invalidateQueries({ queryKey: ["subscription-payments", "pending"] });
+      queryClient.invalidateQueries({ queryKey: ["subscription-payments", "pending"] });
     },
   });
 }
