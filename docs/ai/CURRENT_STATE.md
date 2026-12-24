@@ -86,3 +86,9 @@ Service tests exist for attendance, audit, auth, dashboard, department, document
 
 ## Do not infer
 Backend CRUD is not a complete user feature. JWT claims do not prove tenant isolation. Permission tables do not prove enforcement. Migration/entity pairs do not prove production migration. Dashboard metrics do not prove absence calculations. Historical changelog completion markers are not acceptance evidence.
+
+### Document category privacy (2026-12-24)
+- Document category access is now enforced independently from employee reporting scope. Tenant Admin can access all categories; Employees can access their own documents; Managers can access documents for direct reports except `CONTRACT` and `IDENTITY`.
+- Manager document lists exclude restricted categories at repository-query level, rather than filtering after pagination. The employee-specific manager endpoint retains its selected employee filter.
+- Manager uploads of restricted categories and manager detail/download access to restricted documents are denied. Employee self-service access to their own identity and contract documents remains available.
+- Added regression tests for restricted-category upload and detail access. Backend CI is running; do not treat this increment as verified until it completes.
