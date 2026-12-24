@@ -271,6 +271,7 @@ export default function EmployeePage() {
                 <tr>
                   <th className="px-5 py-3 font-semibold">Çalışan</th>
                   <th className="px-5 py-3 font-semibold">Pozisyon</th>
+                  <th className="px-5 py-3 font-semibold">Şube</th>
                   <th className="px-5 py-3 font-semibold">E-posta</th>
                   <th className="px-5 py-3 font-semibold">İşe giriş</th>
                   <th className="px-5 py-3 font-semibold">Durum</th>
@@ -282,6 +283,7 @@ export default function EmployeePage() {
                   <tr key={employee.id}>
                     <td className="px-5 py-4 font-medium text-slate-800">{employee.firstName} {employee.lastName}</td>
                     <td className="px-5 py-4 text-slate-600">{employee.jobTitle}</td>
+                    <td className="px-5 py-4 text-slate-600">{branchesQuery.data?.content?.find((branch) => branch.id === employee.branchId)?.name ?? "—"}</td>
                     <td className="px-5 py-4 text-slate-600">{employee.email}</td>
                     <td className="px-5 py-4 text-slate-600">{formatDate(employee.hireDate)}</td>
                     <td className="px-5 py-4"><EmployeeStatus status={employee.status} /></td>
