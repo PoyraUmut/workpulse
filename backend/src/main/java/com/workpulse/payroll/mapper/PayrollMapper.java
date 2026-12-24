@@ -53,8 +53,10 @@ public final class PayrollMapper {
         response.setComponents(List.of(
                 new PayrollComponentResponse("BASE_SALARY", "Temel ücret", "EARNING", payroll.getBaseSalary()),
                 new PayrollComponentResponse("OVERTIME", "Fazla mesai", "EARNING", payroll.getOvertimePayment()),
-                new com.workpulse.payroll.dto.response.PayrollComponentResponse("BONUS", "Prim / bonus", "EARNING", payroll.getBonus()),
-                new com.workpulse.payroll.dto.response.PayrollComponentResponse("DEDUCTION", "Kesinti", "DEDUCTION", payroll.getDeduction())
+                new PayrollComponentResponse("BONUS", "Prim / bonus", "EARNING", payroll.getBonus()),
+                new PayrollComponentResponse("MEAL_ALLOWANCE", "Yemek yardımı", "EARNING", payroll.getMealAllowance()),
+                new PayrollComponentResponse("TRANSPORT_ALLOWANCE", "Yol yardımı", "EARNING", payroll.getTransportAllowance()),
+                new PayrollComponentResponse("DEDUCTION", "Kesinti", "DEDUCTION", payroll.getDeduction())
         ));
         response.setStatus(payroll.getStatus());
         response.setPaymentDate(payroll.getPaymentDate());
