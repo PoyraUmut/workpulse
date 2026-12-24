@@ -34,6 +34,15 @@ public class PayrollController {
         return payrollService.create(request);
     }
 
+    @GetMapping("/mine")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
+    @Operation(summary = "Get current employee payrolls")
+    public PageResponse<PayrollResponse> getMine(
+            @ParameterObject Pageable pageable
+    ) {
+        return PageResponse.from(payrollService.getMine(pageable));
+    }
+
     @GetMapping("/{payrollId}")
     @PreAuthorize("hasAnyRole('ADMIN')")
     @Operation(summary = "Get payroll by id")
