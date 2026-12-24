@@ -70,9 +70,12 @@ public class AttendanceServiceImpl implements AttendanceService {
         attendance.setCheckIn(checkIn);
         attendance.setWorkDate(checkIn.toLocalDate());
 
+        UUID organizationId = tenantService.getOrganizationId();
         shiftAssignmentRepository.findMatchingAssignment(
-                employee.getId(), tenantService.getOrganizationId(), checkIn
-        ).ifPresent(assignment -> applyScheduledShift(attendance, assignment, checkIn));
+                employee.getId(), organizationId, checkIn
+        ).or(() -> shiftAssignmentRepository.findUpcomingAssignment(
+                employee.getId(), organizationId, checkIn, checkIn.plusHours(4)
+        )).ifPresent(assignment -> applyScheduledShift(attendance, assignment, checkIn));
 
         Attendance savedAttendance = attendanceRepository.save(attendance);
 
