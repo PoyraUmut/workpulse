@@ -80,6 +80,18 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('MANAGER', 'EMPLOYEE')")
+    public AttendanceResponse checkInForCurrentEmployee() {
+        return checkIn(new CheckInRequest(getCurrentEmployee().getId()));
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('MANAGER', 'EMPLOYEE')")
+    public AttendanceResponse checkOutForCurrentEmployee() {
+        return checkOut(new CheckOutRequest(getCurrentEmployee().getId()));
+    }
+
+    @Override
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
     public AttendanceResponse checkOut(CheckOutRequest request) {
 

@@ -44,6 +44,21 @@ public class AttendanceController {
         return attendanceService.checkOut(request);
     }
 
+    @PostMapping("/mine/check-in")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('MANAGER','EMPLOYEE')")
+    @Operation(summary = "Check in the current employee")
+    public AttendanceResponse checkInMine() {
+        return attendanceService.checkInForCurrentEmployee();
+    }
+
+    @PostMapping("/mine/check-out")
+    @PreAuthorize("hasAnyRole('MANAGER','EMPLOYEE')")
+    @Operation(summary = "Check out the current employee")
+    public AttendanceResponse checkOutMine() {
+        return attendanceService.checkOutForCurrentEmployee();
+    }
+
     @GetMapping("/mine")
     @PreAuthorize("hasRole('EMPLOYEE')")
     @Operation(summary = "Get current employee attendance records")
