@@ -2,6 +2,7 @@ package com.workpulse.shift.controller;
 
 import com.workpulse.common.dto.PageResponse;
 import com.workpulse.shift.dto.request.CreateShiftAssignmentRequest;
+import com.workpulse.shift.dto.request.UpdateShiftAssignmentRequest;
 import com.workpulse.shift.dto.response.ShiftAssignmentResponse;
 import com.workpulse.shift.service.ShiftAssignmentService;
 import jakarta.validation.Valid;
@@ -10,6 +11,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -27,6 +29,22 @@ public class ShiftAssignmentController {
             @Valid @RequestBody CreateShiftAssignmentRequest request
     ) {
         return shiftAssignmentService.assign(request);
+    }
+
+    @PutMapping("/{assignmentId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ShiftAssignmentResponse update(
+            @PathVariable UUID assignmentId,
+            @Valid @RequestBody UpdateShiftAssignmentRequest request
+    ) {
+        return shiftAssignmentService.update(assignmentId, request);
+    }
+
+    @DeleteMapping("/{assignmentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public void cancel(@PathVariable UUID assignmentId) {
+        shiftAssignmentService.cancel(assignmentId);
     }
 
     @GetMapping("/mine")
