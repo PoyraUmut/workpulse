@@ -130,7 +130,8 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new BusinessException("There is no active break to end.");
         }
         long breakMinutes = Duration.between(breakStartedAt, LocalDateTime.now()).toMinutes();
-        attendance.setActualBreakMinutes(attendance.getActualBreakMinutes() + (int) Math.max(0, breakMinutes));
+        int recordedBreakMinutes = attendance.getActualBreakMinutes() == null ? 0 : attendance.getActualBreakMinutes();
+        attendance.setActualBreakMinutes(recordedBreakMinutes + (int) Math.max(0, breakMinutes));
         attendance.setBreakStartedAt(null);
         Attendance updated = attendanceRepository.save(attendance);
         auditLogService.log(
@@ -185,7 +186,8 @@ public class AttendanceServiceImpl implements AttendanceService {
         attendance.checkOut(checkOut);
 
         long elapsedMinutes = Duration.between(attendance.getCheckIn(), checkOut).toMinutes();
-        int workingMinutes = (int) Math.max(0, elapsedMinutes - attendance.getActualBreakMinutes());
+        int recordedBreakMinutes = attendance.getActualBreakMinutes() == null ? 0 : attendance.getActualBreakMinutes();
+        int workingMinutes = (int) Math.max(0, elapsedMinutes - recordedBreakMinutes);
         attendance.setWorkingMinutes(workingMinutes);
 
         int overtimeMinutes = 0;
