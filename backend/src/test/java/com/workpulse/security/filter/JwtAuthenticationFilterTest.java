@@ -67,7 +67,7 @@ class JwtAuthenticationFilterTest {
         when(jwtService.extractOrganizationId("valid-token")).thenReturn(organizationId);
         when(jwtService.extractRole("valid-token")).thenReturn(UserRole.ADMIN);
         when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
-        when(userDetailsService.loadUserByUser(user)).thenReturn(userDetails);
+        when(userDetailsService.loadUserByUser(any(User.class))).thenReturn(userDetails);
 
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();
