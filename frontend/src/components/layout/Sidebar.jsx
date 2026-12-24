@@ -67,7 +67,9 @@ export default function Sidebar() {
   } catch {
     role = null;
   }
-  const visibleItems = role === "ADMIN"
+  const visibleItems = role === "SUPER_ADMIN"
+    ? [{ to: ROUTES.PLATFORM_PAYMENTS, label: "Ödeme İncelemeleri", icon: CreditCard }]
+    : role === "ADMIN"
     ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet }, { to: ROUTES.SUBSCRIPTION, label: "Abonelik", icon: CreditCard }]
     : role === "EMPLOYEE" || role === "MANAGER"
       ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordrom", icon: Wallet }]
