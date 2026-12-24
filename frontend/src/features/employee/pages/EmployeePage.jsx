@@ -7,6 +7,7 @@ import {
   useCreateEmployee,
   useDepartments,
   useEmployees,
+  useUpdateEmployee,
 } from "../hooks/useEmployees";
 
 function readRoleFromToken(token) {
@@ -45,16 +46,16 @@ function EmployeeStatus({ status }) {
   );
 }
 
-function CreateEmployeeForm({ departments, onSubmit, isPending }) {
+function EmployeeForm({ employee, onSubmit, isPending, onCancel }) {
   const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    jobTitle: "",
-    hireDate: "",
-    salary: "",
-    departmentId: "",
+    firstName: employee?.firstName ?? "",
+    lastName: employee?.lastName ?? "",
+    email: employee?.email ?? "",
+    phone: employee?.phone ?? "",
+    jobTitle: employee?.jobTitle ?? "",
+    hireDate: employee?.hireDate ?? "",
+    salary: employee?.salary?.toString() ?? "",
+    departmentId: employee?.departmentId ?? "",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -68,45 +69,54 @@ function CreateEmployeeForm({ departments, onSubmit, isPending }) {
     setError("");
     setSuccess("");
 
-    onSubmit(
-      { ...form, salary: Number(form.salary) },
-      {
-        onSuccess: () => {
-          setForm({
-            firstName: "",
-            lastName: "",
-            email: "",
-            phone: "",
-            jobTitle: "",
-            hireDate: "",
-            salary: "",
-            departmentId: "",
-          });
-          setSuccess("Çalışan kaydedildi. Hesap aktivasyon daveti e-posta adresine gönderildi.");
-        },
-        onError: (requestError) => {
-          setError(
-            requestError.response?.data?.message ??
-              "Çalışan kaydedilemedi. Bilgileri kontrol edip tekrar deneyin."
-          );
-        },
-      }
-    );
+    const payload = {
+      firstName: form.firstName,
+      lastName: form.lastName,
+      email: form.email,
+      phone: form.phone,
+      jobTitle: form.jobTitle,
+      hireDate: form.hireDate,
+      salary: Number(form.salary),
+    };
+
+    onSubmit(payload, {
+      onSuccess: () => {
+        if (employee) {
+          setSuccess("Çalışan bilgileri güncellendi.");
+          return;
+        }
+        setForm({
+          firstName: "",
+          lastName: "",
+          email: "",
+          phone: "",
+          jobTitle: "",
+          hireDate: "",
+          salary: "",
+          departmentId: "",
+        });
+        setSuccess("Çalışan kaydedildi. Hesap aktivasyon daveti e-posta adresine gönderildi.");
+      },
+      onError: (requestError) => {
+        setError(
+          requestError.response?.data?.message ??
+            "İşlem tamamlanamadı. Bilgileri kontrol edip tekrar deneyin."
+        );
+      },
+    });
   };
 
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div>
-        <h2 className="font-semibold text-slate-800">Yeni çalışan ekle</h2>
-        <p className="mt-1 text-sm text-slate-500">Çalışan kaydedildiğinde hesap aktivasyon daveti gönderilir.</p>
+        <h2 className="font-semibold text-slate-800">{employee ? "Çalışan bilgilerini düzenle" : "Yeni çalışan ekle"}</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          {employee ? "Çalışanın temel bilgilerini güncelleyin." : "Çalışan kaydedildiğinde hesap aktivasyon daveti gönderilir."}
+        </p>
       </div>
 
-      {error ? (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>
-      ) : null}
-      {success ? (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700" role="status">{success}</p>
-      ) : null}
+      {error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p> : null}
+      {success ? <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700" role="status">{success}</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Input label="Ad" value={form.firstName} onChange={update("firstName")} required />
@@ -116,43 +126,71 @@ function CreateEmployeeForm({ departments, onSubmit, isPending }) {
         <Input label="Pozisyon" value={form.jobTitle} onChange={update("jobTitle")} required />
         <Input label="İşe giriş tarihi" type="date" value={form.hireDate} onChange={update("hireDate")} required />
         <Input label="Aylık ücret (TL)" type="number" min="0.01" step="0.01" value={form.salary} onChange={update("salary")} required />
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">Departman</span>
-          <select
-            value={form.departmentId}
-            onChange={update("departmentId")}
-            required
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600"
-          >
-            <option value="">Departman seçin</option>
-            {departments.map((department) => (
-              <option key={department.id} value={department.id}>{department.name}</option>
-            ))}
-          </select>
-        </label>
+        {!employee ? (
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Departman</span>
+            <select
+              value={form.departmentId}
+              onChange={update("departmentId")}
+              required
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600"
+            >
+              <option value="">Departman seçin</option>
+              {employee?.departments?.map((department) => (
+                <option key={department.id} value={department.id}>{department.name}</option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </div>
 
-      <Button type="submit" disabled={isPending || departments.length === 0}>
-        {isPending ? "Kaydediliyor..." : "Çalışanı kaydet"}
-      </Button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="submit" disabled={isPending}>
+          {isPending ? "Kaydediliyor..." : employee ? "Değişiklikleri kaydet" : "Çalışanı kaydet"}
+        </Button>
+        {onCancel ? <Button type="button" onClick={onCancel} className="bg-slate-200 text-slate-700 hover:bg-slate-300">Vazgeç</Button> : null}
+      </div>
     </form>
+  );
+}
+
+function CreateEmployeeForm({ departments, onSubmit, isPending }) {
+  const [departmentId, setDepartmentId] = useState("");
+  const [formKey, setFormKey] = useState(0);
+
+  return (
+    <EmployeeForm
+      key={formKey}
+      onSubmit={(employee, callbacks) => onSubmit({ ...employee, departmentId }, {
+        ...callbacks,
+        onSuccess: () => {
+          callbacks.onSuccess();
+          setDepartmentId("");
+          setFormKey((current) => current + 1);
+        },
+      })}
+      isPending={isPending}
+    >
+      {departments}
+    </EmployeeForm>
   );
 }
 
 export default function EmployeePage() {
   const session = useSelector((state) => state.auth.session);
   const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
-  const canCreate = role === "ADMIN" || role === "SUPER_ADMIN";
-  const canView = canCreate;
-  const employeesQuery = useEmployees(canView);
-  const departmentsQuery = useDepartments(canCreate);
+  const canManage = role === "ADMIN" || role === "SUPER_ADMIN";
+  const employeesQuery = useEmployees(canManage);
+  const departmentsQuery = useDepartments(canManage);
   const createMutation = useCreateEmployee();
+  const updateMutation = useUpdateEmployee();
+  const [editingEmployee, setEditingEmployee] = useState(null);
   const employees = employeesQuery.data?.content ?? [];
   const departments = (departmentsQuery.data?.content ?? []).filter(
     (department) => department.status === "ACTIVE"
   );
 
-  if (!["ADMIN", "SUPER_ADMIN"].includes(role)) {
+  if (!canManage) {
     return (
       <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
         <h1 className="font-semibold text-amber-900">Bu sayfaya erişim yetkiniz yok</h1>
@@ -165,28 +203,40 @@ export default function EmployeePage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-slate-800">Çalışan Yönetimi</h1>
-        <p className="mt-1 text-sm text-slate-500">Şirket çalışanlarını görüntüleyin ve yeni çalışan hesapları oluşturun.</p>
+        <p className="mt-1 text-sm text-slate-500">Şirket çalışanlarını görüntüleyin, ekleyin ve bilgilerini güncelleyin.</p>
       </header>
 
-      {canCreate ? (
-        departmentsQuery.isLoading ? (
-          <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />
-        ) : departmentsQuery.error ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700" role="alert">
-            Departmanlar yüklenemedi. Çalışan eklemek için önce bir departman oluşturulmalı.
-          </div>
-        ) : departments.length === 0 ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
-            Henüz departman bulunmuyor. Çalışan eklemeden önce en az bir departman oluşturulmalı.
-          </div>
-        ) : (
-          <CreateEmployeeForm
-            departments={departments}
-            onSubmit={(employee, callbacks) => createMutation.mutate(employee, callbacks)}
-            isPending={createMutation.isPending}
-          />
-        )
-      ) : null}
+      {editingEmployee ? (
+        <EmployeeForm
+          key={editingEmployee.id}
+          employee={editingEmployee}
+          onSubmit={(employee, callbacks) => updateMutation.mutate(
+            { id: editingEmployee.id, employee },
+            { ...callbacks, onSuccess: (updated) => {
+              callbacks.onSuccess();
+              setEditingEmployee(updated);
+            } }
+          )}
+          isPending={updateMutation.isPending}
+          onCancel={() => setEditingEmployee(null)}
+        />
+      ) : departmentsQuery.isLoading ? (
+        <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />
+      ) : departmentsQuery.error ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700" role="alert">
+          Departmanlar yüklenemedi. Çalışan eklemek için departman bilgisi gereklidir.
+        </div>
+      ) : departments.length === 0 ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
+          Henüz departman bulunmuyor. Çalışan eklemeden önce en az bir departman oluşturulmalı.
+        </div>
+      ) : (
+        <CreateEmployeeForm
+          departments={departments}
+          onSubmit={(employee, callbacks) => createMutation.mutate(employee, callbacks)}
+          isPending={createMutation.isPending}
+        />
+      )}
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
@@ -206,7 +256,7 @@ export default function EmployeePage() {
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Çalışan</th>
@@ -214,6 +264,7 @@ export default function EmployeePage() {
                   <th className="px-5 py-3 font-semibold">E-posta</th>
                   <th className="px-5 py-3 font-semibold">İşe giriş</th>
                   <th className="px-5 py-3 font-semibold">Durum</th>
+                  <th className="px-5 py-3 font-semibold">İşlem</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -224,6 +275,15 @@ export default function EmployeePage() {
                     <td className="px-5 py-4 text-slate-600">{employee.email}</td>
                     <td className="px-5 py-4 text-slate-600">{formatDate(employee.hireDate)}</td>
                     <td className="px-5 py-4"><EmployeeStatus status={employee.status} /></td>
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() => setEditingEmployee(employee)}
+                        className="font-medium text-blue-700 hover:text-blue-900"
+                      >
+                        Düzenle
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
