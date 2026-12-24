@@ -135,9 +135,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         attendance.setWorkingMinutes((int) workingMinutes);
 
-        attendance.setOvertimeMinutes(
-                Math.max(0, (int) workingMinutes - 480)
-        );
+        attendance.setOvertimeMinutes(0);
 
         Attendance updatedAttendance = attendanceRepository.save(attendance);
 
