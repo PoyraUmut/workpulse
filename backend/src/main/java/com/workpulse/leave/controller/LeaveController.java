@@ -27,7 +27,7 @@ public class LeaveController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     @Operation(summary = "Create leave request")
     public LeaveResponse create(
             @Valid @RequestBody CreateLeaveRequest request
