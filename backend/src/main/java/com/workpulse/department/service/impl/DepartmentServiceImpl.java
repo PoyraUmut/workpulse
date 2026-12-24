@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -32,6 +33,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public DepartmentResponse create(CreateDepartmentRequest request) {
 
         log.info("Creating department: {}", request.name());
@@ -101,6 +103,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public DepartmentResponse update(UUID id, UpdateDepartmentRequest request) {
 
         log.info("Updating department. Id: {}", id);
@@ -142,6 +145,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public void delete(UUID id) {
 
         log.info("Deleting department. Id: {}", id);
