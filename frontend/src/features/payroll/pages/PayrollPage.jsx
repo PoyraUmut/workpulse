@@ -89,6 +89,8 @@ export default function PayrollPage() {
         baseSalary: Number(baseSalary),
         overtimePayment: Number(overtimePayment),
         bonus: Number(bonus),
+        mealAllowance: Number(mealAllowance),
+        transportAllowance: Number(transportAllowance),
         deduction: Number(deduction),
       },
       {
@@ -292,6 +294,7 @@ export default function PayrollPage() {
                   <th className="px-5 py-3">Temel ücret</th>
                   <th className="px-5 py-3">Onaylı mesai</th>
                   <th className="px-5 py-3">Mesai ödemesi</th>
+                  <th className="px-5 py-3">Yemek + yol</th>
                   <th className="px-5 py-3">Net ücret</th>
                   <th className="px-5 py-3">Durum</th>
                   <th className="px-5 py-3">İşlem</th>
@@ -305,6 +308,7 @@ export default function PayrollPage() {
                     <td className="px-5 py-4 text-slate-600">{formatMoney(payroll.baseSalary)}</td>
                     <td className="px-5 py-4 text-slate-600">{payroll.approvedOvertimeMinutes ?? 0} dk</td>
                     <td className="px-5 py-4 text-slate-600">{formatMoney(payroll.overtimePayment)}</td>
+                    <td className="px-5 py-4 text-slate-600">{formatMoney(Number(payroll.mealAllowance ?? 0) + Number(payroll.transportAllowance ?? 0))}</td>
                     <td className="px-5 py-4 font-semibold text-slate-800">{formatMoney(payroll.netSalary)}</td>
                     <td className="px-5 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${payroll.status === "PAID" ? "bg-emerald-50 text-emerald-700" : payroll.status === "APPROVED" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{payroll.status === "PAID" ? "Ödendi" : payroll.status === "APPROVED" ? "Onaylandı" : "Bekliyor"}</span></td>
                     <td className="px-5 py-4">
