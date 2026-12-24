@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   checkInCurrentEmployee,
   checkOutCurrentEmployee,
+  startCurrentEmployeeBreak,
+  endCurrentEmployeeBreak,
   getOwnAttendance,
   getTeamAttendance,
 } from "../api/attendanceApi";
@@ -41,4 +43,12 @@ export function useCheckIn() {
 
 export function useCheckOut() {
   return useAttendanceMutation(checkOutCurrentEmployee);
+}
+
+export function useStartBreak() {
+  return useAttendanceMutation(startCurrentEmployeeBreak);
+}
+
+export function useEndBreak() {
+  return useAttendanceMutation(endCurrentEmployeeBreak);
 }
