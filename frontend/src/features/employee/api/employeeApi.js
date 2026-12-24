@@ -33,3 +33,7 @@ export async function updateEmployee({ id, employee }) {
 
   return response.data;
 }
+
+export async function offboardEmployee(id) {
+  await api.patch(`/api/v1/employees/${id}/offboard`);
+}
