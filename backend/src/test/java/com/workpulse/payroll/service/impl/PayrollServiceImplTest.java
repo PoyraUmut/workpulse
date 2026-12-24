@@ -2,6 +2,8 @@ package com.workpulse.payroll.service.impl;
 
 import com.workpulse.attendance.enums.OvertimeApprovalStatus;
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
@@ -12,6 +14,8 @@ import com.workpulse.payroll.repository.PayrollRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,6 +28,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +44,12 @@ class PayrollServiceImplTest {
     private EmployeeRepository employeeRepository;
 
     @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private User user;
+
+    @Mock
     private TenantService tenantService;
 
     @Mock
@@ -52,11 +63,13 @@ class PayrollServiceImplTest {
 
     private UUID organizationId;
     private UUID employeeId;
+    private UUID userId;
 
     @BeforeEach
     void setUp() {
         organizationId = UUID.randomUUID();
         employeeId = UUID.randomUUID();
+        userId = UUID.randomUUID();
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
                 .thenReturn(Optional.of(employee));
@@ -106,6 +119,41 @@ class PayrollServiceImplTest {
         var response = payrollService.create(createRequest());
 
         assertEquals(0, response.getApprovedOvertimeMinutes());
+    }
+
+    @Test
+    void getMine_shouldQueryPayrollsForAuthenticatedEmployeesProfileOnly() {
+        var pageable = PageRequest.of(0, 10);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(user));
+        when(user.getEmployee()).thenReturn(employee);
+        when(payrollRepository.findAllByEmployeeIdAndEmployeeOrganizationId(
+                employeeId, organizationId, pageable
+        )).thenReturn(Page.empty(pageable));
+
+        var response = payrollService.getMine(pageable);
+
+        assertEquals(0, response.getTotalElements());
+        verify(payrollRepository).findAllByEmployeeIdAndEmployeeOrganizationId(
+                employeeId, organizationId, pageable
+        );
+    }
+
+    @Test
+    void getMine_shouldReturnEmptyWhenUserHasNoEmployeeProfile() {
+        var pageable = PageRequest.of(0, 10);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(user));
+        when(user.getEmployee()).thenReturn(null);
+
+        var response = payrollService.getMine(pageable);
+
+        assertEquals(0, response.getTotalElements());
+        verify(payrollRepository, never()).findAllByEmployeeIdAndEmployeeOrganizationId(
+                any(), any(), any()
+        );
     }
 
     private CreatePayrollRequest createRequest() {
