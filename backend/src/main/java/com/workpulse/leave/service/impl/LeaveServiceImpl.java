@@ -205,6 +205,7 @@ public class LeaveServiceImpl implements LeaveService {
     public LeaveResponse reject(UUID id) {
 
         LeaveRequest leave = getLeaveById(id);
+        assertManagerOwnsLeave(leave);
 
         if (leave.getStatus() != LeaveStatus.PENDING) {
             throw new BusinessException(
