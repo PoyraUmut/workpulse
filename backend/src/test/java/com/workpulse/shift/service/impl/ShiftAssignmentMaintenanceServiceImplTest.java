@@ -68,8 +68,6 @@ class ShiftAssignmentMaintenanceServiceImplTest {
                 assignmentId, employee.getId(), organizationId,
                 originalStart.plusHours(1), originalStart.plusHours(9)
         )).thenReturn(false);
-        when(shiftAssignmentRepository.save(any(ShiftAssignment.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
         when(shiftAssignmentRepository.saveAndFlush(any(ShiftAssignment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -82,8 +80,7 @@ class ShiftAssignmentMaintenanceServiceImplTest {
         assertEquals(originalStart.plusHours(1), response.startAt());
         assertEquals(originalStart.plusHours(9), response.endAt());
         assertEquals("Updated", response.shiftName());
-        verify(shiftAssignmentRepository).save(existing);
-        verify(shiftAssignmentRepository).saveAndFlush(any(ShiftAssignment.class));
+        verify(shiftAssignmentRepository, times(2)).saveAndFlush(any(ShiftAssignment.class));
         verify(auditLogService, times(2)).log(any(), any(), any(), any());
     }
 
