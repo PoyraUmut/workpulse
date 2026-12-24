@@ -124,7 +124,7 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         }
 
         existing.setActive(false);
-        shiftAssignmentRepository.save(existing);
+        shiftAssignmentRepository.saveAndFlush(existing);
 
         ShiftAssignment replacement = new ShiftAssignment();
         replacement.setEmployee(existing.getEmployee());
