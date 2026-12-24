@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useSelector } from "react-redux";
 
 import Button from "../../../components/ui/Button";
+import AttendanceCorrectionsPanel from "../components/AttendanceCorrectionsPanel";
 import {
   useCheckIn,
   useCheckOut,
@@ -235,6 +236,12 @@ export default function AttendancePage() {
           onRejectOvertime={(attendanceId) => runAction(rejectOvertime, attendanceId)}
         />
       ) : null}
+
+      <AttendanceCorrectionsPanel
+        canSubmit={canSelfRecord}
+        canReview={canViewTeam}
+        attendanceRecords={ownRecords}
+      />
     </div>
   );
 }
