@@ -126,6 +126,63 @@ class DocumentServiceImplTest {
         verifyNoInteractions(fileStorageService, documentRepository);
     }
 
+    @Test
+    void upload_shouldRejectManager_whenCategoryIsRestricted() {
+        UUID targetEmployeeId = UUID.randomUUID();
+        Employee currentEmployee = employee(UUID.randomUUID());
+        Employee targetEmployee = mock(Employee.class);
+        when(targetEmployee.getId()).thenReturn(targetEmployeeId);
+        when(targetEmployee.getManager()).thenReturn(currentEmployee);
+
+        User currentUser = new User();
+        currentUser.setEmployee(currentEmployee);
+
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(currentUser));
+        when(employeeRepository.findByIdAndOrganizationId(targetEmployeeId, organizationId))
+                .thenReturn(Optional.of(targetEmployee));
+
+        UploadDocumentRequest request = new UploadDocumentRequest(
+                targetEmployeeId,
+                DocumentCategory.IDENTITY
+        );
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> documentService.upload(file, request)
+        );
+
+        verifyNoInteractions(fileStorageService, documentRepository);
+    }
+
+    @Test
+    void findById_shouldRejectManager_whenDocumentCategoryIsRestricted() {
+        UUID documentId = UUID.randomUUID();
+        Employee currentEmployee = employee(UUID.randomUUID());
+        Employee targetEmployee = mock(Employee.class);
+        when(targetEmployee.getManager()).thenReturn(currentEmployee);
+
+        User currentUser = new User();
+        currentUser.setEmployee(currentEmployee);
+
+        com.workpulse.document.entity.Document document =
+                mock(com.workpulse.document.entity.Document.class);
+        when(document.getEmployee()).thenReturn(targetEmployee);
+        when(document.getCategory()).thenReturn(DocumentCategory.CONTRACT);
+
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(currentUser));
+        when(documentRepository.findByIdAndOrganizationId(documentId, organizationId))
+                .thenReturn(Optional.of(document));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> documentService.findById(documentId)
+        );
+    }
+
     private Employee employee(UUID id) {
         Employee employee = mock(Employee.class);
         when(employee.getId()).thenReturn(id);
