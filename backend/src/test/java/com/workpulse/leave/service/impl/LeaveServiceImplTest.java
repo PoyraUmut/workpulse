@@ -6,6 +6,7 @@ import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.common.entity.BaseEntity;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
@@ -20,6 +21,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -101,9 +103,19 @@ class LeaveServiceImplTest {
         verifyNoInteractions(auditLogService);
     }
 
+    private void setId(BaseEntity entity, UUID id) {
+        try {
+            Field field = BaseEntity.class.getDeclaredField("id");
+            field.setAccessible(true);
+            field.set(entity, id);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
     private Employee employee(UUID id, String firstName, String lastName) {
         Employee employee = new Employee();
-        employee.setId(id);
+        setId(employee, id);
         employee.setFirstName(firstName);
         employee.setLastName(lastName);
         return employee;
@@ -111,7 +123,7 @@ class LeaveServiceImplTest {
 
     private LeaveRequest pendingLeave(UUID id, Employee employee) {
         LeaveRequest leave = new LeaveRequest();
-        leave.setId(id);
+        setId(leave, id);
         leave.setEmployee(employee);
         leave.setLeaveType(LeaveType.ANNUAL);
         leave.setStartDate(LocalDate.of(2026, 12, 28));
