@@ -1,5 +1,7 @@
 package com.workpulse.payroll.service.impl;
 
+import com.workpulse.attendance.enums.OvertimeApprovalStatus;
+import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.UUID;
 
 @Service
@@ -32,6 +35,7 @@ import java.util.UUID;
 public class PayrollServiceImpl implements PayrollService {
 
     private final PayrollRepository payrollRepository;
+    private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
@@ -63,6 +67,15 @@ public class PayrollServiceImpl implements PayrollService {
         }
 
         Payroll payroll = PayrollMapper.toEntity(request, employee);
+        YearMonth payrollMonth = YearMonth.from(request.getPayrollPeriod());
+        Integer approvedOvertimeMinutes = attendanceRepository.sumApprovedOvertimeMinutes(
+                employee.getId(),
+                organizationId,
+                payrollMonth.atDay(1),
+                payrollMonth.atEndOfMonth(),
+                OvertimeApprovalStatus.APPROVED
+        );
+        payroll.setApprovedOvertimeMinutes(approvedOvertimeMinutes == null ? 0 : approvedOvertimeMinutes);
 
         calculatePayroll(payroll);
 
