@@ -28,6 +28,8 @@ export const ROUTES = {
 
   SUBSCRIPTION: "/subscription",
 
+  PLATFORM_PAYMENTS: "/platform/payments",
+
   REPORTS: "/reports",
 
   SETTINGS: "/settings",
