@@ -3,6 +3,7 @@ package com.workpulse.document.service.impl;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.document.dto.request.UploadDocumentRequest;
 import com.workpulse.document.enums.DocumentCategory;
@@ -10,7 +11,6 @@ import com.workpulse.document.repository.DocumentRepository;
 import com.workpulse.document.storage.FileStorageService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
-import com.workpulse.audit.service.AuditLogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -102,7 +102,7 @@ class DocumentServiceImplTest {
         Employee currentEmployee = employee(UUID.randomUUID());
         Employee anotherManager = employee(UUID.randomUUID());
         Employee targetEmployee = employee(targetEmployeeId);
-        targetEmployee.setManager(anotherManager);
+        when(targetEmployee.getManager()).thenReturn(anotherManager);
 
         User currentUser = new User();
         currentUser.setEmployee(currentEmployee);
@@ -127,10 +127,8 @@ class DocumentServiceImplTest {
     }
 
     private Employee employee(UUID id) {
-        Employee employee = new Employee();
-        employee.setId(id);
-        employee.setFirstName("Test");
-        employee.setLastName("Employee");
+        Employee employee = mock(Employee.class);
+        when(employee.getId()).thenReturn(id);
         return employee;
     }
 }
