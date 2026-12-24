@@ -44,6 +44,13 @@ public class Attendance extends AuditableEntity {
 
     private LocalDateTime checkOut;
 
+    private LocalDateTime scheduledStartAt;
+
+    private LocalDateTime scheduledEndAt;
+
+    @Column(nullable = false)
+    private Integer lateMinutes = 0;
+
     @Column(nullable = false)
     private Integer workingMinutes = 0;
 
