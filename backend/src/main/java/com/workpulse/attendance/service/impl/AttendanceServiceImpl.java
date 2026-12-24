@@ -104,6 +104,45 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('MANAGER', 'EMPLOYEE')")
+    public AttendanceResponse startBreakForCurrentEmployee() {
+        Attendance attendance = getOpenAttendance(getCurrentEmployee());
+        if (attendance.getBreakStartedAt() != null) {
+            throw new BusinessException("A break is already in progress.");
+        }
+        attendance.setBreakStartedAt(LocalDateTime.now());
+        Attendance updated = attendanceRepository.save(attendance);
+        auditLogService.log(
+                AuditModule.ATTENDANCE,
+                AuditAction.UPDATE,
+                updated.getId(),
+                "Employee started a break."
+        );
+        return AttendanceMapper.toResponse(updated);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('MANAGER', 'EMPLOYEE')")
+    public AttendanceResponse endBreakForCurrentEmployee() {
+        Attendance attendance = getOpenAttendance(getCurrentEmployee());
+        LocalDateTime breakStartedAt = attendance.getBreakStartedAt();
+        if (breakStartedAt == null) {
+            throw new BusinessException("There is no active break to end.");
+        }
+        long breakMinutes = Duration.between(breakStartedAt, LocalDateTime.now()).toMinutes();
+        attendance.setActualBreakMinutes(attendance.getActualBreakMinutes() + (int) Math.max(0, breakMinutes));
+        attendance.setBreakStartedAt(null);
+        Attendance updated = attendanceRepository.save(attendance);
+        auditLogService.log(
+                AuditModule.ATTENDANCE,
+                AuditAction.UPDATE,
+                updated.getId(),
+                "Employee ended a break."
+        );
+        return AttendanceMapper.toResponse(updated);
+    }
+
+    @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
     public AttendanceResponse checkOut(CheckOutRequest request) {
 
@@ -138,19 +177,23 @@ public class AttendanceServiceImpl implements AttendanceService {
             );
         }
 
+        if (attendance.getBreakStartedAt() != null) {
+            throw new BusinessException("End the active break before checking out.");
+        }
+
         LocalDateTime checkOut = LocalDateTime.now();
         attendance.checkOut(checkOut);
 
-        long workingMinutes = Duration.between(
-                attendance.getCheckIn(),
-                checkOut
-        ).toMinutes();
-
-        attendance.setWorkingMinutes((int) workingMinutes);
+        long elapsedMinutes = Duration.between(attendance.getCheckIn(), checkOut).toMinutes();
+        int workingMinutes = (int) Math.max(0, elapsedMinutes - attendance.getActualBreakMinutes());
+        attendance.setWorkingMinutes(workingMinutes);
 
         int overtimeMinutes = 0;
-        if (attendance.getScheduledEndAt() != null && checkOut.isAfter(attendance.getScheduledEndAt())) {
-            overtimeMinutes = (int) Duration.between(attendance.getScheduledEndAt(), checkOut).toMinutes();
+        if (attendance.getScheduledStartAt() != null && attendance.getScheduledEndAt() != null) {
+            long scheduledMinutes = Duration.between(
+                    attendance.getScheduledStartAt(), attendance.getScheduledEndAt()
+            ).toMinutes() - (attendance.getScheduledBreakMinutes() == null ? 0 : attendance.getScheduledBreakMinutes());
+            overtimeMinutes = (int) Math.max(0, workingMinutes - scheduledMinutes);
         }
         attendance.setOvertimeMinutes(overtimeMinutes);
 
@@ -201,6 +244,11 @@ public class AttendanceServiceImpl implements AttendanceService {
         ).map(AttendanceMapper::toResponse);
     }
 
+    private Attendance getOpenAttendance(Employee employee) {
+        return attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)
+                .orElseThrow(() -> new ResourceNotFoundException("Open attendance record not found."));
+    }
+
     private void applyScheduledShift(
             Attendance attendance,
             ShiftAssignment assignment,
@@ -208,6 +256,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     ) {
         attendance.setScheduledStartAt(assignment.getStartAt());
         attendance.setScheduledEndAt(assignment.getEndAt());
+        attendance.setScheduledBreakMinutes(assignment.getShift().getBreakMinutes());
         long lateMinutes = Duration.between(assignment.getStartAt(), checkIn).toMinutes();
         attendance.setLateMinutes((int) Math.max(0, lateMinutes));
     }
