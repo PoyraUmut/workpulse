@@ -3,6 +3,7 @@ package com.workpulse.employee.service.impl;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -12,6 +13,7 @@ import com.workpulse.employee.dto.request.CreateEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.mapper.EmployeeMapper;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.employee.service.EmployeeService;
@@ -37,6 +39,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final DepartmentRepository departmentRepository;
     private final AuditLogService auditLogService;
     private final InvitationService invitationService;
+    private final UserRepository userRepository;
 
     @Override
     @Transactional
@@ -163,6 +166,34 @@ public class EmployeeServiceImpl implements EmployeeService {
         log.info("Employee updated successfully. Id: {}", id);
 
         return EmployeeMapper.toResponse(updatedEmployee);
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public void offboard(UUID id) {
+
+        Employee employee = getEmployeeById(id);
+
+        if (employee.getStatus() != EmployeeStatus.INACTIVE) {
+            employee.setStatus(EmployeeStatus.INACTIVE);
+            employeeRepository.save(employee);
+
+            auditLogService.log(
+                    AuditModule.EMPLOYEE,
+                    AuditAction.UPDATE,
+                    employee.getId(),
+                    "Employee offboarded: "
+                            + employee.getFirstName()
+                            + " "
+                            + employee.getLastName()
+            );
+        }
+
+        userRepository.findByEmployee_Id(employee.getId()).ifPresent(user -> {
+            user.setEnabled(false);
+            userRepository.save(user);
+        });
     }
 
     @Override
