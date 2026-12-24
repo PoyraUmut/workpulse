@@ -8,9 +8,26 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
+
+    @Query("""
+            select a
+            from ShiftAssignment a
+            where a.employee.id = :employeeId
+              and a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt <= :checkIn
+              and a.endAt >= :checkIn
+            order by a.startAt desc
+            """)
+    Optional<ShiftAssignment> findMatchingAssignment(
+            @Param("employeeId") UUID employeeId,
+            @Param("organizationId") UUID organizationId,
+            @Param("checkIn") LocalDateTime checkIn
+    );
 
     @Query("""
             select case when count(a) > 0 then true else false end
