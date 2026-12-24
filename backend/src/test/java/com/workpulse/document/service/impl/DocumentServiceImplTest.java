@@ -1,0 +1,136 @@
+package com.workpulse.document.service.impl;
+
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.document.dto.request.UploadDocumentRequest;
+import com.workpulse.document.enums.DocumentCategory;
+import com.workpulse.document.repository.DocumentRepository;
+import com.workpulse.document.storage.FileStorageService;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.audit.service.AuditLogService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class DocumentServiceImplTest {
+
+    @Mock
+    private DocumentRepository documentRepository;
+
+    @Mock
+    private EmployeeRepository employeeRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private TenantService tenantService;
+
+    @Mock
+    private FileStorageService fileStorageService;
+
+    @Mock
+    private AuditLogService auditLogService;
+
+    @Mock
+    private MultipartFile file;
+
+    private DocumentServiceImpl documentService;
+
+    private final UUID organizationId = UUID.randomUUID();
+    private final UUID userId = UUID.randomUUID();
+
+    @BeforeEach
+    void setUp() {
+        documentService = new DocumentServiceImpl(
+                documentRepository,
+                employeeRepository,
+                userRepository,
+                tenantService,
+                fileStorageService,
+                auditLogService
+        );
+
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(tenantService.getUserId()).thenReturn(userId);
+    }
+
+    @Test
+    void upload_shouldRejectEmployee_whenTargetIsAnotherEmployee() {
+        UUID targetEmployeeId = UUID.randomUUID();
+        Employee currentEmployee = employee(UUID.randomUUID());
+        Employee targetEmployee = employee(targetEmployeeId);
+        User currentUser = new User();
+        currentUser.setEmployee(currentEmployee);
+
+        when(tenantService.getRole()).thenReturn(UserRole.EMPLOYEE);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(currentUser));
+        when(employeeRepository.findByIdAndOrganizationId(targetEmployeeId, organizationId))
+                .thenReturn(Optional.of(targetEmployee));
+
+        UploadDocumentRequest request = new UploadDocumentRequest(
+                targetEmployeeId,
+                DocumentCategory.OTHER
+        );
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> documentService.upload(file, request)
+        );
+
+        verifyNoInteractions(fileStorageService, documentRepository);
+    }
+
+    @Test
+    void upload_shouldRejectManager_whenTargetIsNotDirectReport() {
+        UUID targetEmployeeId = UUID.randomUUID();
+        Employee currentEmployee = employee(UUID.randomUUID());
+        Employee anotherManager = employee(UUID.randomUUID());
+        Employee targetEmployee = employee(targetEmployeeId);
+        targetEmployee.setManager(anotherManager);
+
+        User currentUser = new User();
+        currentUser.setEmployee(currentEmployee);
+
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(currentUser));
+        when(employeeRepository.findByIdAndOrganizationId(targetEmployeeId, organizationId))
+                .thenReturn(Optional.of(targetEmployee));
+
+        UploadDocumentRequest request = new UploadDocumentRequest(
+                targetEmployeeId,
+                DocumentCategory.OTHER
+        );
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> documentService.upload(file, request)
+        );
+
+        verifyNoInteractions(fileStorageService, documentRepository);
+    }
+
+    private Employee employee(UUID id) {
+        Employee employee = new Employee();
+        employee.setId(id);
+        employee.setFirstName("Test");
+        employee.setLastName("Employee");
+        return employee;
+    }
+}
