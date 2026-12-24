@@ -33,6 +33,8 @@ public record EmployeeResponse(
 
         UUID branchId,
 
+        UUID managerId,
+
         LocalDateTime createdAt,
 
         LocalDateTime updatedAt
