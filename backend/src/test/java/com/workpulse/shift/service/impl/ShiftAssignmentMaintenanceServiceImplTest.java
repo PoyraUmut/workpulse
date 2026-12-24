@@ -91,6 +91,7 @@ class ShiftAssignmentMaintenanceServiceImplTest {
         UUID shiftId = UUID.randomUUID();
         LocalDateTime originalStart = LocalDateTime.now().plusDays(2);
         ShiftAssignment existing = assignment(originalStart);
+        ReflectionTestUtils.setField(existing, "id", assignmentId);
 
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
