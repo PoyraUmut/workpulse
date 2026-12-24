@@ -19,6 +19,8 @@ import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.leave.mapper.LeaveMapper;
 import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.leave.service.LeaveService;
+import com.workpulse.holiday.entity.Holiday;
+import com.workpulse.holiday.repository.HolidayRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +31,10 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +46,7 @@ public class LeaveServiceImpl implements LeaveService {
     private final EmployeeRepository employeeRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final HolidayRepository holidayRepository;
 
     @Override
     @Transactional
@@ -67,7 +74,12 @@ public class LeaveServiceImpl implements LeaveService {
             );
         }
 
-        LeaveRequest leave = LeaveMapper.toEntity(request, employee);
+        int chargeableDays = calculateChargeableDays(request.startDate(), request.endDate());
+        if (chargeableDays == 0) {
+            throw new BusinessException("The selected leave period contains no working days.");
+        }
+
+        LeaveRequest leave = LeaveMapper.toEntity(request, employee, chargeableDays);
 
         LeaveRequest savedLeave = leaveRepository.save(leave);
 
@@ -229,6 +241,35 @@ public class LeaveServiceImpl implements LeaveService {
         return LeaveMapper.toResponse(updatedLeave);
     }
 
+
+    private int calculateChargeableDays(LocalDate startDate, LocalDate endDate) {
+        UUID organizationId = tenantService.getOrganizationId();
+        Set<LocalDate> holidays = new HashSet<>();
+
+        holidayRepository.findAllByOrganizationIdAndDateBetween(organizationId, startDate, endDate)
+                .forEach(holiday -> holidays.add(holiday.getDate()));
+
+        holidayRepository.findAllByOrganizationIdAndRecurringTrue(organizationId)
+                .stream()
+                .map(Holiday::getDate)
+                .forEach(holidayDate -> {
+                    for (int year = startDate.getYear(); year <= endDate.getYear(); year++) {
+                        LocalDate recurringDate = holidayDate.withYear(year);
+                        if (!recurringDate.isBefore(startDate) && !recurringDate.isAfter(endDate)) {
+                            holidays.add(recurringDate);
+                        }
+                    }
+                });
+
+        int total = 0;
+        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            DayOfWeek day = date.getDayOfWeek();
+            if (day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY && !holidays.contains(date)) {
+                total++;
+            }
+        }
+        return total;
+    }
 
     private Employee getCurrentManager() {
         User user = userRepository.findByIdAndOrganization_Id(tenantService.getUserId(), tenantService.getOrganizationId())
