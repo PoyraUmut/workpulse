@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -193,12 +194,12 @@ class PayrollServiceImplTest {
         when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
                 .thenReturn(Optional.of(employee));
         when(employee.getId()).thenReturn(employeeId);
-        when(employee.getFirstName()).thenReturn("Ada");
-        when(employee.getLastName()).thenReturn("Lovelace");
+        lenient().when(employee.getFirstName()).thenReturn("Ada");
+        lenient().when(employee.getLastName()).thenReturn("Lovelace");
         when(payrollRepository.existsByEmployeeIdAndPayrollPeriod(
                 employeeId, LocalDate.of(2026, 12, 1)
         )).thenReturn(false);
-        when(payrollRepository.save(any(Payroll.class)))
+        lenient().when(payrollRepository.save(any(Payroll.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
