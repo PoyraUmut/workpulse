@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. S3-compatible storage passed backend/frontend CI on commit `a7861acfcb45180d4a04cdf45b1344d265846b23`. Leave day calculation changes are newer and their CI is running. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest implementation increment adds a connected employee document workspace and authenticated employee self-upload. CI for the current branch head is running; verify the latest backend and frontend workflows before treating this increment as complete. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
