@@ -18,6 +18,8 @@ import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.shift.entity.ShiftAssignment;
+import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -42,6 +44,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final UserRepository userRepository;
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
+    private final ShiftAssignmentRepository shiftAssignmentRepository;
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
@@ -63,6 +66,13 @@ public class AttendanceServiceImpl implements AttendanceService {
         }
 
         Attendance attendance = AttendanceMapper.toEntity(employee);
+        LocalDateTime checkIn = LocalDateTime.now();
+        attendance.setCheckIn(checkIn);
+        attendance.setWorkDate(checkIn.toLocalDate());
+
+        shiftAssignmentRepository.findMatchingAssignment(
+                employee.getId(), tenantService.getOrganizationId(), checkIn
+        ).ifPresent(assignment -> applyScheduledShift(attendance, assignment, checkIn));
 
         Attendance savedAttendance = attendanceRepository.save(attendance);
 
@@ -128,16 +138,21 @@ public class AttendanceServiceImpl implements AttendanceService {
             );
         }
 
-        attendance.checkOut(LocalDateTime.now());
+        LocalDateTime checkOut = LocalDateTime.now();
+        attendance.checkOut(checkOut);
 
         long workingMinutes = Duration.between(
                 attendance.getCheckIn(),
-                attendance.getCheckOut()
+                checkOut
         ).toMinutes();
 
         attendance.setWorkingMinutes((int) workingMinutes);
 
-        attendance.setOvertimeMinutes(0);
+        int overtimeMinutes = 0;
+        if (attendance.getScheduledEndAt() != null && checkOut.isAfter(attendance.getScheduledEndAt())) {
+            overtimeMinutes = (int) Duration.between(attendance.getScheduledEndAt(), checkOut).toMinutes();
+        }
+        attendance.setOvertimeMinutes(overtimeMinutes);
 
         Attendance updatedAttendance = attendanceRepository.save(attendance);
 
@@ -184,6 +199,17 @@ public class AttendanceServiceImpl implements AttendanceService {
         return attendanceRepository.findAllByEmployeeIdAndEmployeeOrganizationId(
                 employee.getId(), tenantService.getOrganizationId(), pageable
         ).map(AttendanceMapper::toResponse);
+    }
+
+    private void applyScheduledShift(
+            Attendance attendance,
+            ShiftAssignment assignment,
+            LocalDateTime checkIn
+    ) {
+        attendance.setScheduledStartAt(assignment.getStartAt());
+        attendance.setScheduledEndAt(assignment.getEndAt());
+        long lateMinutes = Duration.between(assignment.getStartAt(), checkIn).toMinutes();
+        attendance.setLateMinutes((int) Math.max(0, lateMinutes));
     }
 
     private Employee getCurrentEmployee() {
