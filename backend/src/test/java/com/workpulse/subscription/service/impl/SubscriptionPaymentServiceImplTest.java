@@ -155,4 +155,18 @@ class SubscriptionPaymentServiceImplTest {
         assertThrows(BusinessException.class, () -> paymentService.approve(paymentId,
                 new ReviewSubscriptionPaymentRequest(new BigDecimal("1000.00"), null)));
     }
+
+    @Test
+    void approve_shouldRejectWhenVerifiedAmountDoesNotMatchReportedAmount() {
+        UUID paymentId = UUID.randomUUID();
+        SubscriptionPayment payment = new SubscriptionPayment();
+        payment.setStatus(PaymentStatus.PENDING);
+        payment.setAmount(new BigDecimal("1250.00"));
+        when(paymentRepository.findByIdForUpdate(paymentId)).thenReturn(Optional.of(payment));
+
+        assertThrows(BusinessException.class, () -> paymentService.approve(paymentId,
+                new ReviewSubscriptionPaymentRequest(new BigDecimal("1200.00"), "Partial transfer")));
+        verify(subscriptionRepository, never()).save(any(Subscription.class));
+    }
+
 }
