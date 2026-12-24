@@ -24,4 +24,6 @@ public interface LeaveService {
 
     LeaveResponse reject(UUID id);
 
+    LeaveResponse cancelOwn(UUID id);
+
 }
