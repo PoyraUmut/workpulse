@@ -68,4 +68,7 @@ public class Employee extends AuditableEntity {
     @JoinColumn(name = "manager_id")
     private Employee manager;
 
+    @Column(nullable = false)
+    private Boolean isManager = false;
+
 }
