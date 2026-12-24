@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, LayoutDashboard, UsersRound } from "lucide-react";
+import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { ROUTES } from "../../lib/routes";
@@ -18,6 +18,11 @@ const navigationItems = [
     to: ROUTES.DEPARTMENTS,
     label: "Departmanlar",
     icon: Building2,
+  },
+  {
+    to: ROUTES.BRANCHES,
+    label: "Şubeler",
+    icon: MapPin,
   },
   {
     to: ROUTES.LEAVES,
