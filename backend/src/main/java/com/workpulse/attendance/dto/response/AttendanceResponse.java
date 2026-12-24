@@ -27,9 +27,9 @@ public record AttendanceResponse(
 
         OvertimeApprovalStatus overtimeApprovalStatus,
 
-        UUID overtimeApprovedByUserId,
+        UUID overtimeDecidedByUserId,
 
-        LocalDateTime overtimeApprovedAt,
+        LocalDateTime overtimeDecidedAt,
 
         LocalDateTime scheduledStartAt,
 
