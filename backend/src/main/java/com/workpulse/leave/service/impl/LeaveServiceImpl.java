@@ -243,6 +243,40 @@ public class LeaveServiceImpl implements LeaveService {
     }
 
 
+    @Override
+    @Transactional
+    public LeaveResponse cancelOwn(UUID id) {
+        User currentUser = userRepository
+                .findByIdAndOrganization_Id(tenantService.getUserId(), tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+
+        Employee employee = currentUser.getEmployee();
+        if (employee == null) {
+            throw new BusinessException("The current user is not linked to an employee record.");
+        }
+
+        LeaveRequest leave = getLeaveById(id);
+        if (!employee.getId().equals(leave.getEmployee().getId())) {
+            throw new ResourceNotFoundException("Leave request not found.");
+        }
+        if (leave.getStatus() != LeaveStatus.PENDING && leave.getStatus() != LeaveStatus.APPROVED) {
+            throw new BusinessException("Only pending or approved leave requests can be cancelled.");
+        }
+        if (!leave.getStartDate().isAfter(LocalDate.now())) {
+            throw new BusinessException("Leave requests can only be cancelled before the start date.");
+        }
+
+        leave.setStatus(LeaveStatus.CANCELLED);
+        LeaveRequest cancelledLeave = leaveRepository.save(leave);
+        auditLogService.log(
+                AuditModule.LEAVE,
+                AuditAction.CANCEL,
+                cancelledLeave.getId(),
+                "Leave request cancelled by employee."
+        );
+        return LeaveMapper.toResponse(cancelledLeave);
+    }
+
     private int calculateChargeableDays(LocalDate startDate, LocalDate endDate) {
         UUID organizationId = tenantService.getOrganizationId();
         Set<LocalDate> holidays = new HashSet<>();
