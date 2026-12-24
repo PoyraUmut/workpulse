@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files } from "lucide-react";
+import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell } from "lucide-react";
 import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 
@@ -49,6 +49,11 @@ const navigationItems = [
     to: ROUTES.DOCUMENTS,
     label: "Belgeler",
     icon: Files,
+  },
+  {
+    to: ROUTES.NOTIFICATIONS,
+    label: "Bildirimler",
+    icon: Bell,
   },
 ];
 
