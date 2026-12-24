@@ -18,7 +18,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.UUID;
 
 @Service
@@ -44,7 +48,8 @@ public class InvitationServiceImpl implements InvitationService {
 
         token.setOrganization(organization);
         token.setEmployee(employee);
-        token.setToken(UUID.randomUUID().toString());
+        String rawToken = UUID.randomUUID().toString();
+        token.setToken(hashToken(rawToken));
         token.setExpiresAt(LocalDateTime.now().plusHours(expiryHours));
         token.setUsed(false);
 
@@ -52,7 +57,7 @@ public class InvitationServiceImpl implements InvitationService {
 
         log.info("Invitation created for employee: {}. Id: {}", employee.getEmail(), employee.getId());
 
-        sendInvitation(saved, employee, organization);
+        sendInvitation(saved, employee, organization, rawToken);
 
         return saved;
     }
@@ -61,7 +66,7 @@ public class InvitationServiceImpl implements InvitationService {
     @Transactional
     public void activate(String tokenValue, String password) {
         InvitationToken invitation = invitationTokenRepository
-                .findByToken(tokenValue)
+                .findByToken(hashToken(tokenValue))
                 .orElseThrow(() -> new BusinessException("Invitation link is invalid or expired."));
 
         if (Boolean.TRUE.equals(invitation.getUsed())
@@ -89,10 +94,19 @@ public class InvitationServiceImpl implements InvitationService {
         invitationTokenRepository.save(invitation);
     }
 
-    @Override
-    public void sendInvitation(InvitationToken invitationToken, Employee employee, Organization organization) {
+    private String hashToken(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is not available.", ex);
+        }
+    }
 
-        String link = invitationUrl + "?token=" + invitationToken.getToken();
+    @Override
+    public void sendInvitation(InvitationToken invitationToken, Employee employee, Organization organization, String rawToken) {
+
+        String link = invitationUrl + "?token=" + rawToken;
 
         try {
             emailService.sendEmail(new EmailRequest(
