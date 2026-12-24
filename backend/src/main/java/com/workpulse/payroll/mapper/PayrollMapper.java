@@ -5,6 +5,7 @@ import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.dto.response.PayrollResponse;
 import com.workpulse.payroll.entity.Payroll;
 import com.workpulse.payroll.enums.PayrollStatus;
+import java.time.YearMonth;
 
 public final class PayrollMapper {
 
@@ -15,7 +16,7 @@ public final class PayrollMapper {
         Payroll payroll = new Payroll();
 
         payroll.setEmployee(employee);
-        payroll.setPayrollPeriod(request.getPayrollPeriod());
+        payroll.setPayrollPeriod(YearMonth.from(request.getPayrollPeriod()).atDay(1));
         payroll.setBaseSalary(request.getBaseSalary());
         payroll.setOvertimePayment(request.getOvertimePayment());
         payroll.setBonus(request.getBonus());
