@@ -80,8 +80,11 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
         Subscription subscription = subscriptionRepository.findByOrganization_Id(payment.getOrganization().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription not found."));
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime periodStart = subscription.getStatus() == SubscriptionStatus.ACTIVE
+                && subscription.getCurrentPeriodEnd().isAfter(now)
+                ? subscription.getCurrentPeriodEnd() : now;
         LocalDateTime periodEnd = payment.getBillingPeriod() == BillingPeriod.MONTHLY
-                ? now.plusMonths(1) : now.plusYears(1);
+                ? periodStart.plusMonths(1) : periodStart.plusYears(1);
 
         payment.setStatus(PaymentStatus.APPROVED);
         payment.setVerifiedAmount(request.verifiedAmount());
@@ -91,7 +94,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
 
         subscription.setPlanCode(payment.getPlanCode());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
-        subscription.setCurrentPeriodStart(now);
+        subscription.setCurrentPeriodStart(periodStart);
         subscription.setCurrentPeriodEnd(periodEnd);
         subscription.setCancelAtPeriodEnd(false);
         subscription.setCancelledAt(null);
