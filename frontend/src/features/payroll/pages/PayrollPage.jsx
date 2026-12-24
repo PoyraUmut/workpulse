@@ -123,13 +123,28 @@ export default function PayrollPage() {
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${payroll.status === "PAID" ? "bg-emerald-50 text-emerald-700" : payroll.status === "APPROVED" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{payroll.status === "PAID" ? "Ödendi" : payroll.status === "APPROVED" ? "Onaylandı" : "Onay bekliyor"}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div><p className="text-slate-500">Temel ücret</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.baseSalary)}</p></div>
-                  <div><p className="text-slate-500">Fazla mesai</p><p className="mt-1 font-medium text-slate-800">{payroll.approvedOvertimeMinutes ?? 0} dk · {formatMoney(payroll.overtimePayment)}</p></div>
-                  <div><p className="text-slate-500">Prim / bonus</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.bonus)}</p></div>
-                  <div><p className="text-slate-500">Kesinti</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.deduction)}</p></div>
-                  <div><p className="text-slate-500">Brüt ücret</p><p className="mt-1 font-medium text-slate-800">{formatMoney(payroll.grossSalary)}</p></div>
-                  <div><p className="text-slate-500">Ödeme tarihi</p><p className="mt-1 font-medium text-slate-800">{payroll.paymentDate ?? "Henüz ödenmedi"}</p></div>
+                <div className="space-y-3 text-sm">
+                  <div className="space-y-2">
+                    {(payroll.components ?? []).map((component) => (
+                      <div key={component.code} className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-medium text-slate-700">{component.label}</p>
+                          {component.code === "OVERTIME" ? <p className="text-xs text-slate-400">{payroll.approvedOvertimeMinutes ?? 0} dakika onaylı mesai</p> : null}
+                        </div>
+                        <p className={component.type === "DEDUCTION" ? "font-medium text-rose-700" : "font-medium text-slate-800"}>
+                          {component.type === "DEDUCTION" ? "−" : ""}{formatMoney(component.amount)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                    <p className="font-medium text-slate-600">Toplam kazanç / brüt</p>
+                    <p className="font-semibold text-slate-800">{formatMoney(payroll.grossSalary)}</p>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-slate-500">Ödeme tarihi</p>
+                    <p className="font-medium text-slate-800">{payroll.paymentDate ?? "Henüz ödenmedi"}</p>
+                  </div>
                 </div>
                 <div className="border-t border-slate-100 pt-4">
                   <p className="text-sm text-slate-500">Net ücret</p>
