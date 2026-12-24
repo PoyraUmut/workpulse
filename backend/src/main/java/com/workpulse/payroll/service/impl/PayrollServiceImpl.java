@@ -5,6 +5,8 @@ import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -37,6 +39,7 @@ public class PayrollServiceImpl implements PayrollService {
     private final PayrollRepository payrollRepository;
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
+    private final UserRepository userRepository;
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
 
@@ -109,6 +112,30 @@ public class PayrollServiceImpl implements PayrollService {
 
         return payrollRepository
                 .findAllByEmployeeOrganizationId(
+                        organizationId,
+                        pageable
+                )
+                .map(PayrollMapper::toResponse);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
+    public Page<PayrollResponse> getMine(Pageable pageable) {
+
+        UUID organizationId = tenantService.getOrganizationId();
+        UUID userId = tenantService.getUserId();
+
+        User user = userRepository.findByIdAndOrganization_Id(userId, organizationId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+
+        Employee employee = user.getEmployee();
+        if (employee == null) {
+            return Page.empty(pageable);
+        }
+
+        return payrollRepository
+                .findAllByEmployeeIdAndEmployeeOrganizationId(
+                        employee.getId(),
                         organizationId,
                         pageable
                 )
