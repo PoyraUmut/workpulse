@@ -47,7 +47,12 @@ public class SubscriptionAccessFilter extends OncePerRequestFilter {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         if (subscription.getStatus() == SubscriptionStatus.TRIALING
                 && !now.isBefore(subscription.getTrialEndsAt())) {
-            subscription.setStatus(SubscriptionStatus.EXPIRED);
+            if (Boolean.TRUE.equals(subscription.getCancelAtPeriodEnd())) {
+                subscription.setStatus(SubscriptionStatus.CANCELLED);
+                subscription.setCancelledAt(now);
+            } else {
+                subscription.setStatus(SubscriptionStatus.EXPIRED);
+            }
             subscriptionRepository.save(subscription);
         } else if (subscription.getStatus() == SubscriptionStatus.ACTIVE
                 && !now.isBefore(subscription.getCurrentPeriodEnd())) {
