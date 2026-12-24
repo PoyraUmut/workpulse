@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   createBranch,
+  activateBranch,
   deactivateBranch,
   getBranches,
   updateBranch,
@@ -29,6 +30,14 @@ export function useUpdateBranch() {
 
   return useMutation({
     mutationFn: updateBranch,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["branches"] }),
+  });
+}
+
+export function useActivateBranch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: activateBranch,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["branches"] }),
   });
 }
