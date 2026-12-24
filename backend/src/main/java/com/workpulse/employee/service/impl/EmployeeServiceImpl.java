@@ -7,6 +7,7 @@ import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.enums.UserRole;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -86,6 +87,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 branch
         );
 
+        employee.setManager(resolveManager(request.managerId(), null));
         Employee savedEmployee = employeeRepository.save(employee);
 
         invitationService.createInvitation(savedEmployee, organization);
@@ -136,6 +138,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    @Transactional
     public EmployeeResponse update(UUID id, UpdateEmployeeRequest request) {
 
         log.info("Updating employee. Id: {}", id);
@@ -169,6 +172,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .filter(value -> value.getStatus() == BranchStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
         employee.setBranch(branch);
+        employee.setManager(resolveManager(request.managerId(), employee.getId()));
 
         Employee updatedEmployee = employeeRepository.save(employee);
 
@@ -236,6 +240,38 @@ public class EmployeeServiceImpl implements EmployeeService {
         employeeRepository.delete(employee);
 
         log.info("Employee deleted successfully. Id: {}", id);
+    }
+
+
+    private Employee resolveManager(UUID managerId, UUID employeeId) {
+        if (managerId == null) {
+            return null;
+        }
+        Employee manager = employeeRepository.findByIdAndOrganizationId(
+                managerId, tenantService.getOrganizationId())
+                .filter(value -> value.getStatus() == EmployeeStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Active manager not found."));
+
+        if (employeeId != null && employeeId.equals(managerId)) {
+            throw new BusinessException("An employee cannot be their own manager.");
+        }
+
+        UserRole managerRole = userRepository.findByEmployee_Id(managerId)
+                .filter(user -> Boolean.TRUE.equals(user.getEnabled()))
+                .map(user -> user.getRole())
+                .orElseThrow(() -> new BusinessException("The selected manager must have an active user account."));
+        if (managerRole != UserRole.MANAGER) {
+            throw new BusinessException("The selected employee does not have the manager role.");
+        }
+
+        Employee current = manager;
+        while (current != null) {
+            if (employeeId != null && employeeId.equals(current.getId())) {
+                throw new BusinessException("The manager assignment would create a reporting cycle.");
+            }
+            current = current.getManager();
+        }
+        return manager;
     }
 
     private Employee getEmployeeById(UUID id) {
