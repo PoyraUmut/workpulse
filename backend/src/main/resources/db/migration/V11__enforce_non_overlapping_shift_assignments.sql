@@ -16,8 +16,8 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Cannot enforce shift assignment overlap constraint: existing active overlapping assignments must be resolved first.';
     END IF;
-END
-$$;
+END;
+$;
 
 ALTER TABLE shift_assignments
     ADD CONSTRAINT ex_shift_assignment_no_active_overlap
