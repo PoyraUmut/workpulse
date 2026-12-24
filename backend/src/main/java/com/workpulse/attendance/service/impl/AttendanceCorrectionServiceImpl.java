@@ -208,6 +208,9 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
         if (Duration.between(checkIn, checkOut).toMinutes() > 24 * 60) {
             throw new BusinessException("Corrected attendance cannot exceed 24 hours.");
         }
+        if (checkOut.isAfter(LocalDateTime.now())) {
+            throw new BusinessException("Corrected attendance cannot end in the future.");
+        }
     }
 
     private Employee getCurrentEmployee() {
