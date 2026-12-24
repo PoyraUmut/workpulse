@@ -107,7 +107,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     }
 
     private SubscriptionPayment findPendingPayment(UUID paymentId) {
-        SubscriptionPayment payment = paymentRepository.findById(paymentId)
+        SubscriptionPayment payment = paymentRepository.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found."));
         if (payment.getStatus() != PaymentStatus.PENDING) {
             throw new BusinessException("Bu ödeme bildirimi daha önce değerlendirilmiş.");
