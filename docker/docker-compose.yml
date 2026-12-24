@@ -2,40 +2,70 @@ services:
   postgres:
     image: postgres:17
     container_name: workpulse-postgres
-
     restart: unless-stopped
-
     environment:
       POSTGRES_DB: workpulse
       POSTGRES_USER: workpulse
       POSTGRES_PASSWORD: workpulse
-
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: workpulse-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-workpulse}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-workpulse-local-secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: workpulse-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-workpulse} ${MINIO_ROOT_PASSWORD:-workpulse-local-secret} &&
+      mc mb --ignore-existing local/workpulse-documents &&
+      mc anonymous set none local/workpulse-documents"
 
   app:
     build:
       context: ../backend
       dockerfile: Dockerfile
-
     container_name: workpulse-backend
-
     restart: unless-stopped
-
     depends_on:
-      - postgres
-
+      postgres:
+        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
     ports:
       - "8080:8080"
-
     env_file:
       - ../frontend/.env
-
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      STORAGE_PROVIDER: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: workpulse-documents
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-workpulse}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-workpulse-local-secret}
 
 volumes:
   postgres_data:
+  minio_data:
