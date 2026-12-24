@@ -65,7 +65,7 @@ class AttendanceCorrectionServiceImplTest {
         when(attendance.getCheckOut()).thenReturn(checkOut);
         when(attendance.getBreakStartedAt()).thenReturn(null);
         when(attendance.getCheckIn()).thenReturn(checkIn);
-        when(correctionRepository.existsByAttendanceIdAndStatus(attendanceId,AttendanceCorrectionStatus.PENDING)).thenReturn(false);
+        when(correctionRepository.existsByAttendanceAndStatus(attendanceId,AttendanceCorrectionStatus.PENDING)).thenReturn(false);
         when(correctionRepository.save(any(AttendanceCorrectionRequest.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var response=correctionService.submit(new CreateAttendanceCorrectionRequest(
