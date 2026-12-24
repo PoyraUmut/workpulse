@@ -2,6 +2,7 @@ package com.workpulse.attendance.service.impl;
 
 import com.workpulse.attendance.dto.request.CheckInRequest;
 import com.workpulse.attendance.dto.request.CheckOutRequest;
+import com.workpulse.attendance.dto.request.RecoverAttendanceRequest;
 import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.attendance.enums.OvertimeApprovalStatus;
@@ -219,6 +220,65 @@ public class AttendanceServiceImpl implements AttendanceService {
         );
 
         return AttendanceMapper.toResponse(updatedAttendance);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public AttendanceResponse recoverOpenAttendance(UUID attendanceId, RecoverAttendanceRequest request) {
+        Attendance attendance = getAttendanceForOvertimeDecision(attendanceId);
+        if (attendance.isCheckedOut()) {
+            throw new BusinessException("Only open attendance records can be recovered.");
+        }
+
+        LocalDateTime checkIn = attendance.getCheckIn();
+        LocalDateTime checkOut = request.checkOutAt();
+        LocalDateTime now = LocalDateTime.now();
+        if (!checkOut.isAfter(checkIn) || checkOut.isAfter(now)
+                || Duration.between(checkIn, checkOut).toHours() > 24) {
+            throw new BusinessException("Recovery check-out must be after check-in, in the past, and within 24 hours.");
+        }
+
+        LocalDateTime breakStartedAt = attendance.getBreakStartedAt();
+        int recordedBreakMinutes = attendance.getActualBreakMinutes() == null ? 0 : attendance.getActualBreakMinutes();
+        if (breakStartedAt != null) {
+            LocalDateTime breakEndedAt = request.breakEndedAt();
+            if (breakEndedAt == null || !breakEndedAt.isAfter(breakStartedAt)
+                    || breakEndedAt.isAfter(checkOut) || breakEndedAt.isAfter(now)) {
+                throw new BusinessException("A valid break end time is required for the active break.");
+            }
+            long recoveredBreakMinutes = Duration.between(breakStartedAt, breakEndedAt).toMinutes();
+            attendance.setActualBreakMinutes(recordedBreakMinutes + (int) Math.max(0, recoveredBreakMinutes));
+            attendance.setBreakStartedAt(null);
+        } else if (request.breakEndedAt() != null) {
+            throw new BusinessException("There is no active break to recover.");
+        }
+
+        attendance.checkOut(checkOut);
+        long elapsedMinutes = Duration.between(checkIn, checkOut).toMinutes();
+        int actualBreakMinutes = attendance.getActualBreakMinutes() == null ? 0 : attendance.getActualBreakMinutes();
+        int workingMinutes = (int) Math.max(0, elapsedMinutes - actualBreakMinutes);
+        attendance.setWorkingMinutes(workingMinutes);
+
+        int overtimeMinutes = 0;
+        if (attendance.getScheduledStartAt() != null && attendance.getScheduledEndAt() != null) {
+            long scheduledMinutes = Duration.between(
+                    attendance.getScheduledStartAt(), attendance.getScheduledEndAt()
+            ).toMinutes() - (attendance.getScheduledBreakMinutes() == null ? 0 : attendance.getScheduledBreakMinutes());
+            overtimeMinutes = (int) Math.max(0, workingMinutes - scheduledMinutes);
+        }
+        attendance.setOvertimeMinutes(overtimeMinutes);
+        attendance.setOvertimeApprovalStatus(
+                overtimeMinutes > 0 ? OvertimeApprovalStatus.PENDING : OvertimeApprovalStatus.NOT_APPLICABLE
+        );
+
+        Attendance updated = attendanceRepository.save(attendance);
+        auditLogService.log(
+                AuditModule.ATTENDANCE,
+                AuditAction.CHECK_OUT,
+                updated.getId(),
+                "Open attendance recovered by an authorized manager or administrator."
+        );
+        return AttendanceMapper.toResponse(updated);
     }
 
     @Override
