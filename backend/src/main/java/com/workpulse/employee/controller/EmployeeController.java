@@ -4,6 +4,7 @@ import com.workpulse.common.dto.PageResponse;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import com.workpulse.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -42,6 +44,14 @@ public class EmployeeController {
         return PageResponse.from(
                 employeeService.findAll(pageable)
         );
+    }
+
+
+    @GetMapping("/my-team")
+    @PreAuthorize("hasRole('MANAGER')")
+    @Operation(summary = "Get the authenticated manager's team without compensation data")
+    public PageResponse<ManagerTeamMemberResponse> findMyTeam(Pageable pageable) {
+        return PageResponse.from(employeeService.findMyTeam(pageable));
     }
 
     @GetMapping("/{id}")
