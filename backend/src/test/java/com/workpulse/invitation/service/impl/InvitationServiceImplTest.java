@@ -13,7 +13,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,7 +52,7 @@ class InvitationServiceImplTest {
         Employee employee = mock(Employee.class);
         Organization organization = mock(Organization.class);
 
-        when(invitationTokenRepository.findByToken("valid-token"))
+        when(invitationTokenRepository.findByToken(hashToken("valid-token")))
                 .thenReturn(Optional.of(invitation));
         when(invitation.getUsed()).thenReturn(false);
         when(invitation.getExpiresAt()).thenReturn(LocalDateTime.now().plusHours(1));
@@ -78,7 +82,7 @@ class InvitationServiceImplTest {
     void rejectsInvitationThatHasAlreadyBeenUsed() {
         InvitationToken invitation = mock(InvitationToken.class);
 
-        when(invitationTokenRepository.findByToken("used-token"))
+        when(invitationTokenRepository.findByToken(hashToken("used-token")))
                 .thenReturn(Optional.of(invitation));
         when(invitation.getUsed()).thenReturn(true);
 
@@ -95,7 +99,7 @@ class InvitationServiceImplTest {
     void rejectsExpiredInvitation() {
         InvitationToken invitation = mock(InvitationToken.class);
 
-        when(invitationTokenRepository.findByToken("expired-token"))
+        when(invitationTokenRepository.findByToken(hashToken("expired-token")))
                 .thenReturn(Optional.of(invitation));
         when(invitation.getUsed()).thenReturn(false);
         when(invitation.getExpiresAt()).thenReturn(LocalDateTime.now().minusMinutes(1));
@@ -114,7 +118,7 @@ class InvitationServiceImplTest {
         InvitationToken invitation = mock(InvitationToken.class);
         Employee employee = mock(Employee.class);
 
-        when(invitationTokenRepository.findByToken("existing-token"))
+        when(invitationTokenRepository.findByToken(hashToken("existing-token")))
                 .thenReturn(Optional.of(invitation));
         when(invitation.getUsed()).thenReturn(false);
         when(invitation.getExpiresAt()).thenReturn(LocalDateTime.now().plusHours(1));
