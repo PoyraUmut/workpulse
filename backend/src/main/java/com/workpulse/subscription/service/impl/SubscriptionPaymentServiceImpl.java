@@ -73,6 +73,9 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     @Override
     public SubscriptionPaymentResponse approve(UUID paymentId, ReviewSubscriptionPaymentRequest request) {
         SubscriptionPayment payment = findPendingPayment(paymentId);
+        if (request.verifiedAmount().compareTo(payment.getAmount()) != 0) {
+            throw new BusinessException("Doğrulanan tutar bildirilen tutarla eşleşmiyor. Ödemeyi reddedip yeniden bildirim isteyin.");
+        }
         Subscription subscription = subscriptionRepository.findByOrganization_Id(payment.getOrganization().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription not found."));
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
