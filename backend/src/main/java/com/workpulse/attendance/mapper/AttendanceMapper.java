@@ -39,7 +39,6 @@ public final class AttendanceMapper {
                 attendance.getWorkingMinutes(),
                 attendance.getOvertimeMinutes(),
                 attendance.getOvertimeApprovalStatus(),
-                attendance.getOvertimeDecidedByUserId(),
                 attendance.getOvertimeDecidedAt(),
                 attendance.getScheduledStartAt(),
                 attendance.getScheduledEndAt(),
