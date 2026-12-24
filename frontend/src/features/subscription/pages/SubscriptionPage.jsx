@@ -117,7 +117,7 @@ export default function SubscriptionPage() {
           </p>
         ) : null}
 
-        {["TRIALING", "ACTIVE", "PAST_DUE"].includes(subscription.status) && !subscription.cancelAtPeriodEnd ? (
+        {["TRIALING", "ACTIVE"].includes(subscription.status) && !subscription.cancelAtPeriodEnd ? (
           <div className="mt-6 border-t border-slate-100 pt-5">
             {cancelMutation.error ? (
               <p role="alert" className="mb-3 text-sm text-red-700">
