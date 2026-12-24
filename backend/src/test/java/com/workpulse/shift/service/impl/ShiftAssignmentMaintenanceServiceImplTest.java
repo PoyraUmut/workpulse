@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -49,6 +50,7 @@ class ShiftAssignmentMaintenanceServiceImplTest {
         UUID shiftId = UUID.randomUUID();
         LocalDateTime originalStart = LocalDateTime.now().plusDays(2);
         ShiftAssignment existing = assignment(originalStart);
+        ReflectionTestUtils.setField(existing, "id", assignmentId);
 
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
