@@ -57,7 +57,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
               and a.overtimeApprovalStatus = :approvalStatus
               and a.checkOut is not null
             """)
-    Integer sumApprovedOvertimeMinutes(
+    Long sumApprovedOvertimeMinutes(
             @Param("employeeId") UUID employeeId,
             @Param("organizationId") UUID organizationId,
             @Param("startDate") LocalDate startDate,
