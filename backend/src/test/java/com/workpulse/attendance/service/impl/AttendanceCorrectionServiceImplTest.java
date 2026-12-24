@@ -100,6 +100,7 @@ class AttendanceCorrectionServiceImplTest {
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(tenantService.getUserId()).thenReturn(userId);
         when(correctionRepository.findByIdAndOrganization(requestId,organizationId)).thenReturn(Optional.of(correction));
+        when(correction.getId()).thenReturn(requestId);
         when(correction.getStatus()).thenReturn(AttendanceCorrectionStatus.PENDING);
         when(correction.getAttendance()).thenReturn(attendance);
         when(correction.getEmployee()).thenReturn(employee);
