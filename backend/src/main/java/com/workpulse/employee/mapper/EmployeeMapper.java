@@ -55,6 +55,7 @@ public class EmployeeMapper {
                 employee.getDepartment().getId(),
                 employee.getBranch().getId(),
                 employee.getManager() == null ? null : employee.getManager().getId(),
+                employee.getIsManager(),
                 employee.getCreatedAt(),
                 employee.getUpdatedAt()
         );
