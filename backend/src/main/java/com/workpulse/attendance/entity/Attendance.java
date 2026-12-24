@@ -1,6 +1,7 @@
 package com.workpulse.attendance.entity;
 
 import com.workpulse.attendance.enums.AttendanceStatus;
+import com.workpulse.attendance.enums.OvertimeApprovalStatus;
 import com.workpulse.common.entity.AuditableEntity;
 import com.workpulse.employee.entity.Employee;
 import jakarta.persistence.*;
@@ -63,6 +64,14 @@ public class Attendance extends AuditableEntity {
 
     @Column(nullable = false)
     private Integer overtimeMinutes = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private OvertimeApprovalStatus overtimeApprovalStatus = OvertimeApprovalStatus.NOT_APPLICABLE;
+
+    private UUID overtimeApprovedByUserId;
+
+    private LocalDateTime overtimeApprovedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
