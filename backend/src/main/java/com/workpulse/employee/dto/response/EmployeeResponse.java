@@ -35,6 +35,8 @@ public record EmployeeResponse(
 
         UUID managerId,
 
+        Boolean isManager,
+
         LocalDateTime createdAt,
 
         LocalDateTime updatedAt
