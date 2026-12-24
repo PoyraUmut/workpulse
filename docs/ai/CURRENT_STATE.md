@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, code commit `1d0927302bc067df36e44582ef66b68dde4b8573` (2026-12-24). Frontend build and lint passed on this code snapshot. Backend CI is pending after the S3-compatible storage addition; the preceding backend run caught and led to correction of an S3 builder type compilation error. This is an active development snapshot, not a production release. Shift planning, future assignment editing/cancellation, database-enforced non-overlapping active assignments, schedule-aware attendance, break tracking, overtime decisions, attendance correction requests, authorized recovery of open attendance records, approved-overtime minute snapshots, administrator payroll management and employee/manager payroll self-service are implemented. Backend build and all 157 tests passed on this exact code commit; frontend build and lint also passed.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. S3-compatible storage passed backend/frontend CI on commit `a7861acfcb45180d4a04cdf45b1344d265846b23`. Leave day calculation changes are newer and their CI is running. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -111,3 +111,12 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Added mocked S3 service tests for upload, content mismatch rejection, download, path traversal rejection and deletion.
 - Backend CI is pending on this snapshot. The first run exposed an incorrect S3 builder type declaration; it was corrected in commit `1d09273`. Do not treat S3 integration as verified until the current backend CI completes.
 - Production rollout still requires secret management, bucket lifecycle/versioning policy, backup/restore testing and a real S3/MinIO integration test. Existing database records created with local storage are not automatically migrated to S3.
+
+
+### Leave working-day calculation (2026-12-24)
+- Leave requests now store chargeable weekdays rather than calendar days. Saturdays, Sundays and organization holidays are excluded.
+- Recurring organization holidays are applied by month/day across years, including safe handling for February 29 in non-leap years.
+- The same calculation is used for employee self-service and administrator-created requests because both use the same service path.
+- Requests covering no chargeable working days are rejected.
+- The existing approval and overlap workflows remain unchanged. A versioned leave policy, balance ledger, entitlement checks, cancellation and approval history are still required before the leave module can be considered complete.
+- CI for this latest change is pending; the S3-compatible storage work passed CI on commit `a7861ac`.
