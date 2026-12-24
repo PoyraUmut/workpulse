@@ -22,10 +22,12 @@ public class CreatePayrollRequest {
 
     @NotNull(message = "Base salary is required.")
     @DecimalMin(value = "0.00", message = "Base salary must be greater than or equal to 0.")
+    @Digits(integer = 10, fraction = 2, message = "Base salary must have at most 2 decimal places.")
     private BigDecimal baseSalary;
 
     @NotNull(message = "Overtime payment is required.")
     @DecimalMin(value = "0.00", message = "Overtime payment must be greater than or equal to 0.")
+    @Digits(integer = 10, fraction = 2, message = "Overtime payment must have at most 2 decimal places.")
     private BigDecimal overtimePayment;
 
     @NotNull(message = "Bonus is required.")
