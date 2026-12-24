@@ -12,7 +12,16 @@ import java.util.UUID;
 
 public interface AttendanceCorrectionRepository extends JpaRepository<AttendanceCorrectionRequest, UUID> {
 
-    boolean existsByAttendanceIdAndStatus(UUID attendanceId, AttendanceCorrectionStatus status);
+    @Query("""
+            select case when count(r) > 0 then true else false end
+            from AttendanceCorrectionRequest r
+            where r.attendance.id = :attendanceId
+              and r.status = :status
+            """)
+    boolean existsByAttendanceAndStatus(
+            @Param("attendanceId") UUID attendanceId,
+            @Param("status") AttendanceCorrectionStatus status
+    );
 
     @Query("""
             select r
