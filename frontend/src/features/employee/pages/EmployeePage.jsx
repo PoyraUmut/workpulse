@@ -148,7 +148,9 @@ export default function EmployeePage() {
   const departmentsQuery = useDepartments(canCreate);
   const createMutation = useCreateEmployee();
   const employees = employeesQuery.data?.content ?? [];
-  const departments = departmentsQuery.data?.content ?? [];
+  const departments = (departmentsQuery.data?.content ?? []).filter(
+    (department) => department.status === "ACTIVE"
+  );
 
   if (!["ADMIN", "SUPER_ADMIN", "MANAGER"].includes(role)) {
     return (
