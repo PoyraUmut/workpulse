@@ -1,0 +1,34 @@
+import { api } from "../../../lib/axios";
+
+export async function getShiftTemplates() {
+  const response = await api.get("/api/v1/shifts", {
+    params: { page: 0, size: 100, sort: "name,asc" },
+  });
+  return response.data;
+}
+
+export async function getShiftAssignments() {
+  const response = await api.get("/api/v1/shift-assignments", {
+    params: { page: 0, size: 200, sort: "startAt,asc" },
+  });
+  return response.data;
+}
+
+export async function getMyShiftAssignments() {
+  const response = await api.get("/api/v1/shift-assignments/mine", {
+    params: { page: 0, size: 100, sort: "startAt,asc" },
+  });
+  return response.data;
+}
+
+export async function getEmployeeShiftAssignments(employeeId) {
+  const response = await api.get(`/api/v1/shift-assignments/employee/${employeeId}`, {
+    params: { page: 0, size: 100, sort: "startAt,asc" },
+  });
+  return response.data;
+}
+
+export async function createShiftAssignments(assignment) {
+  const response = await api.post("/api/v1/shift-assignments", assignment);
+  return response.data;
+}
