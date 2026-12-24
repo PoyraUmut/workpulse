@@ -5,6 +5,7 @@ import com.workpulse.attendance.dto.request.CheckOutRequest;
 import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.attendance.enums.AttendanceStatus;
+import com.workpulse.attendance.enums.OvertimeApprovalStatus;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
@@ -163,6 +164,66 @@ class AttendanceServiceImplTest {
     @Test void checkIn_shouldThrowResourceNotFoundException_whenEmployeeMissing() {
         UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class,()->attendanceService.checkIn(new CheckInRequest(employeeId))); verifyNoInteractions(attendanceRepository,auditLogService);
+    }
+
+
+    @Test void approveOvertime_shouldRecordDecisionForTenantAdmin() {
+        UUID organizationId=UUID.randomUUID(),userId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        Attendance attendance=mock(Attendance.class);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(attendanceRepository.findByIdAndEmployeeOrganizationId(attendanceId,organizationId)).thenReturn(Optional.of(attendance));
+        when(attendance.getEmployee()).thenReturn(employee);
+        when(attendance.getOvertimeApprovalStatus()).thenReturn(OvertimeApprovalStatus.PENDING);
+        when(attendanceRepository.save(attendance)).thenReturn(attendance);
+
+        attendanceService.approveOvertime(attendanceId);
+
+        verify(attendance).setOvertimeApprovalStatus(OvertimeApprovalStatus.APPROVED);
+        verify(attendance).setOvertimeDecidedByUserId(userId);
+        verify(attendance).setOvertimeDecidedAt(any(LocalDateTime.class));
+        verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.APPROVE),any(),eq("Overtime approved for attendance."));
+    }
+
+    @Test void approveOvertime_shouldRejectManagerOutsideDirectReportScope() {
+        UUID organizationId=UUID.randomUUID(),userId=UUID.randomUUID(),managerId=UUID.randomUUID(),otherManagerId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID();
+        Employee manager=employee(managerId),otherManager=employee(otherManagerId),employee=employee(employeeId);
+        User user=mock(User.class);
+        Attendance attendance=mock(Attendance.class);
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user));
+        when(user.getEmployee()).thenReturn(manager);
+        when(manager.getIsManager()).thenReturn(true);
+        when(attendanceRepository.findByIdAndEmployeeOrganizationId(attendanceId,organizationId)).thenReturn(Optional.of(attendance));
+        when(attendance.getEmployee()).thenReturn(employee);
+        when(employee.getManager()).thenReturn(otherManager);
+
+        assertThrows(ResourceNotFoundException.class,()->attendanceService.approveOvertime(attendanceId));
+
+        verify(attendanceRepository,never()).save(any());
+    }
+
+    @Test void rejectOvertime_shouldSetRejectedDecision() {
+        UUID organizationId=UUID.randomUUID(),userId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        Attendance attendance=mock(Attendance.class);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(attendanceRepository.findByIdAndEmployeeOrganizationId(attendanceId,organizationId)).thenReturn(Optional.of(attendance));
+        when(attendance.getEmployee()).thenReturn(employee);
+        when(attendance.getOvertimeApprovalStatus()).thenReturn(OvertimeApprovalStatus.PENDING);
+        when(attendanceRepository.save(attendance)).thenReturn(attendance);
+
+        attendanceService.rejectOvertime(attendanceId);
+
+        verify(attendance).setOvertimeApprovalStatus(OvertimeApprovalStatus.REJECTED);
+        verify(attendance).setOvertimeDecidedByUserId(userId);
+        verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.REJECT),any(),eq("Overtime rejected for attendance."));
     }
 
     @Test void checkOut_shouldSaveAuditAndReturnResponse_whenAttendanceIsOpen() {
