@@ -14,6 +14,8 @@ import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
 import com.workpulse.leave.dto.request.CreateOwnLeaveRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
+import com.workpulse.leave.dto.response.LeaveBalanceResponse;
+import com.workpulse.leave.service.LeaveBalanceService;
 import com.workpulse.leave.entity.LeaveRequest;
 import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.leave.mapper.LeaveMapper;
@@ -48,6 +50,7 @@ public class LeaveServiceImpl implements LeaveService {
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
     private final HolidayRepository holidayRepository;
+    private final LeaveBalanceService leaveBalanceService;
 
     @Override
     @Transactional
@@ -196,6 +199,7 @@ public class LeaveServiceImpl implements LeaveService {
             leave.setApprovedBy(approver.getEmployee());
         }
 
+        leaveBalanceService.recordUsage(leave);
         leave.setApprovedAt(LocalDateTime.now());
         leave.setStatus(LeaveStatus.APPROVED);
 
@@ -266,6 +270,9 @@ public class LeaveServiceImpl implements LeaveService {
             throw new BusinessException("Leave requests can only be cancelled before the start date.");
         }
 
+        if (leave.getStatus() == LeaveStatus.APPROVED) {
+            leaveBalanceService.reverseUsage(leave);
+        }
         leave.setStatus(LeaveStatus.CANCELLED);
         LeaveRequest cancelledLeave = leaveRepository.save(leave);
         auditLogService.log(
@@ -275,6 +282,19 @@ public class LeaveServiceImpl implements LeaveService {
                 "Leave request cancelled by employee."
         );
         return LeaveMapper.toResponse(cancelledLeave);
+    }
+
+    @Override
+    @Transactional
+    public LeaveBalanceResponse getCurrentBalance() {
+        User currentUser = userRepository
+                .findByIdAndOrganization_Id(tenantService.getUserId(), tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        Employee employee = currentUser.getEmployee();
+        if (employee == null) {
+            throw new BusinessException("The current user is not linked to an employee record.");
+        }
+        return leaveBalanceService.getCurrentBalance(employee);
     }
 
     private int calculateChargeableDays(LocalDate startDate, LocalDate endDate) {
