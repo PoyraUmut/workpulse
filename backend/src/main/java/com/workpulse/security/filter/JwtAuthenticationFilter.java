@@ -50,58 +50,57 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             try {
                 String token = authHeader.substring(7);
-            String email = jwtService.extractUsername(token);
+                String email = jwtService.extractUsername(token);
 
-            if (email != null
-                    && SecurityContextHolder.getContext().getAuthentication() == null) {
+                if (email != null
+                        && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                User user = userRepository.findByEmail(email).orElse(null);
+                    User user = userRepository.findByEmail(email).orElse(null);
 
-                if (user != null
-                        && Boolean.TRUE.equals(user.getEnabled())
-                        && jwtService.isTokenValid(token, user.getEmail())) {
+                    if (user != null
+                            && Boolean.TRUE.equals(user.getEnabled())
+                            && jwtService.isTokenValid(token, user.getEmail())) {
 
-                    UUID tokenUserId = jwtService.extractUserId(token);
-                    UUID tokenOrganizationId = jwtService.extractOrganizationId(token);
-                    UserRole tokenRole = jwtService.extractRole(token);
+                        UUID tokenUserId = jwtService.extractUserId(token);
+                        UUID tokenOrganizationId = jwtService.extractOrganizationId(token);
+                        UserRole tokenRole = jwtService.extractRole(token);
 
-                    boolean claimsMatchCurrentUser =
-                            user.getId().equals(tokenUserId)
-                                    && user.getOrganization().getId().equals(tokenOrganizationId)
-                                    && user.getRole() == tokenRole;
+                        boolean claimsMatchCurrentUser =
+                                user.getId().equals(tokenUserId)
+                                        && user.getOrganization().getId().equals(tokenOrganizationId)
+                                        && user.getRole() == tokenRole;
 
-                    if (claimsMatchCurrentUser) {
-                        UserDetails userDetails =
-                                userDetailsService.loadUserByUsername(user.getEmail());
+                        if (claimsMatchCurrentUser) {
+                            UserDetails userDetails =
+                                    userDetailsService.loadUserByUsername(user.getEmail());
 
-                        TenantInfo tenantInfo = new TenantInfo(
-                                user.getId(),
-                                user.getOrganization().getId(),
-                                user.getRole(),
-                                user.getEmail()
-                        );
+                            TenantInfo tenantInfo = new TenantInfo(
+                                    user.getId(),
+                                    user.getOrganization().getId(),
+                                    user.getRole(),
+                                    user.getEmail()
+                            );
 
-                        TenantContext.setCurrentUser(tenantInfo);
+                            TenantContext.setCurrentUser(tenantInfo);
 
-                        UsernamePasswordAuthenticationToken authentication =
-                                new UsernamePasswordAuthenticationToken(
-                                        userDetails,
-                                        null,
-                                        userDetails.getAuthorities()
-                                );
+                            UsernamePasswordAuthenticationToken authentication =
+                                    new UsernamePasswordAuthenticationToken(
+                                            userDetails,
+                                            null,
+                                            userDetails.getAuthorities()
+                                    );
 
-                        authentication.setDetails(
-                                new WebAuthenticationDetailsSource()
-                                        .buildDetails(request)
-                        );
+                            authentication.setDetails(
+                                    new WebAuthenticationDetailsSource()
+                                            .buildDetails(request)
+                            );
 
-                        SecurityContextHolder
-                                .getContext()
-                                .setAuthentication(authentication);
+                            SecurityContextHolder
+                                    .getContext()
+                                    .setAuthentication(authentication);
+                        }
                     }
                 }
-            }
-
             } catch (JwtException | IllegalArgumentException ex) {
                 log.warn("Invalid JWT token: {}", ex.getMessage());
             }
