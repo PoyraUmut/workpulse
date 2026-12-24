@@ -18,6 +18,8 @@ import com.workpulse.leave.enums.LeaveType;
 import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.leave.service.LeaveBalanceService;
 import com.workpulse.notification.service.NotificationService;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -73,6 +75,8 @@ class LeaveServiceImplTest {
         report.setManager(manager);
         LeaveRequest leave = pendingLeave(leaveId, report);
         User approver = mock(User.class);
+        User employeeUser = mock(User.class);
+        UUID employeeUserId = UUID.randomUUID();
 
         when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
         when(tenantService.getUserId()).thenReturn(userId);
@@ -80,6 +84,8 @@ class LeaveServiceImplTest {
         when(leaveRepository.findByIdAndEmployeeOrganizationId(leaveId, organizationId)).thenReturn(Optional.of(leave));
         when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(approver));
         when(approver.getEmployee()).thenReturn(manager);
+        when(employeeUser.getId()).thenReturn(employeeUserId);
+        when(userRepository.findByEmployee_IdAndOrganization_Id(report.getId(), organizationId)).thenReturn(Optional.of(employeeUser));
         when(leaveRepository.save(leave)).thenReturn(leave);
 
         var response = leaveService.approve(leaveId);
@@ -88,6 +94,12 @@ class LeaveServiceImplTest {
         assertEquals(manager.getId(), response.approvedBy());
         assertNotNull(response.approvedAt());
         verify(leaveRepository).save(leave);
+        verify(notificationService).create(new CreateNotificationRequest(
+                "İzin talebiniz onaylandı",
+                "İzin talebiniz " + leave.getStartDate() + " - " + leave.getEndDate() + " tarihleri için onaylandı.",
+                NotificationType.LEAVE,
+                employeeUserId
+        ));
         verify(auditLogService).log(AuditModule.LEAVE, AuditAction.APPROVE, leaveId, "Leave request approved.");
     }
 
