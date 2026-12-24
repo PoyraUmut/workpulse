@@ -1,0 +1,20 @@
+package com.workpulse.shift.service;
+
+import com.workpulse.shift.dto.request.CreateShiftAssignmentRequest;
+import com.workpulse.shift.dto.response.ShiftAssignmentResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface ShiftAssignmentService {
+
+    List<ShiftAssignmentResponse> assign(CreateShiftAssignmentRequest request);
+
+    Page<ShiftAssignmentResponse> findMine(Pageable pageable);
+
+    Page<ShiftAssignmentResponse> findForEmployee(UUID employeeId, Pageable pageable);
+
+    Page<ShiftAssignmentResponse> findAll(Pageable pageable);
+}
