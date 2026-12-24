@@ -9,6 +9,8 @@ export const ROUTES = {
 
   DEPARTMENTS: "/departments",
 
+  BRANCHES: "/branches",
+
   ATTENDANCE: "/attendance",
 
   LEAVES: "/leaves",
