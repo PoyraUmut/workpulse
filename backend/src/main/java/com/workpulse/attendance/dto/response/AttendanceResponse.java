@@ -24,6 +24,12 @@ public record AttendanceResponse(
 
         Integer overtimeMinutes,
 
+        LocalDateTime scheduledStartAt,
+
+        LocalDateTime scheduledEndAt,
+
+        Integer lateMinutes,
+
         AttendanceStatus status,
 
         String notes
