@@ -35,7 +35,9 @@ public record UpdateEmployeeRequest(
         BigDecimal salary,
 
         @NotNull(message = "Branch id is required.")
-        UUID branchId
+        UUID branchId,
+
+        UUID managerId
 
 ) {
 }
