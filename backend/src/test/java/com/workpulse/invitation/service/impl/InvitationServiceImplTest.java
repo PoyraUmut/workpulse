@@ -4,6 +4,9 @@ import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.email.service.EmailService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.invitation.entity.InvitationToken;
@@ -30,6 +33,8 @@ class InvitationServiceImplTest {
     private EmailService emailService;
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
+    private EmployeeRepository employeeRepository;
+    private TenantService tenantService;
     private InvitationServiceImpl invitationService;
 
     @BeforeEach
@@ -38,11 +43,15 @@ class InvitationServiceImplTest {
         emailService = mock(EmailService.class);
         userRepository = mock(UserRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
+        employeeRepository = mock(EmployeeRepository.class);
+        tenantService = mock(TenantService.class);
         invitationService = new InvitationServiceImpl(
                 invitationTokenRepository,
                 emailService,
                 userRepository,
-                passwordEncoder
+                passwordEncoder,
+                employeeRepository,
+                tenantService
         );
     }
 
