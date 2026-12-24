@@ -7,6 +7,7 @@ import DashboardPage from "../../features/dashboard/pages/DashboardPage";
 import FeatureUnavailablePage from "../../features/dashboard/pages/FeatureUnavailablePage";
 import LeavePage from "../../features/leave/pages/LeavePage";
 import EmployeePage from "../../features/employee/pages/EmployeePage";
+import DepartmentPage from "../../features/department/pages/DepartmentPage";
 import AppLayout from "../../layouts/AppLayout";
 import { ROUTES } from "../../lib/routes";
 import GuestRoute from "./GuestRoute";
@@ -47,6 +48,10 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.EMPLOYEES,
             element: <EmployeePage />,
+          },
+          {
+            path: ROUTES.DEPARTMENTS,
+            element: <DepartmentPage />,
           },
           {
             path: ROUTES.LEAVES,
