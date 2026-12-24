@@ -285,15 +285,21 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     private void calculatePayroll(Payroll payroll) {
+        BigDecimal baseSalary = payroll.getBaseSalary().setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal overtimePayment = payroll.getOvertimePayment().setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal bonus = payroll.getBonus().setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal deduction = payroll.getDeduction().setScale(2, java.math.RoundingMode.HALF_UP);
 
-        BigDecimal grossSalary = payroll.getBaseSalary()
-                .add(payroll.getOvertimePayment())
-                .add(payroll.getBonus());
+        BigDecimal grossSalary = baseSalary.add(overtimePayment).add(bonus);
+        if (deduction.compareTo(grossSalary) > 0) {
+            throw new BusinessException("Payroll deductions cannot exceed gross salary.");
+        }
 
-        BigDecimal netSalary = grossSalary.subtract(
-                payroll.getDeduction()
-        );
-
+        BigDecimal netSalary = grossSalary.subtract(deduction).setScale(2, java.math.RoundingMode.HALF_UP);
+        payroll.setBaseSalary(baseSalary);
+        payroll.setOvertimePayment(overtimePayment);
+        payroll.setBonus(bonus);
+        payroll.setDeduction(deduction);
         payroll.setGrossSalary(grossSalary);
         payroll.setNetSalary(netSalary);
     }
