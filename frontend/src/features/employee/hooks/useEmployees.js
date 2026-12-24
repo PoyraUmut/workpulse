@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createEmployee,
   getDepartments,
+  getEmployee,
   getEmployees,
+  updateEmployee,
 } from "../api/employeeApi";
 
 export function useEmployees(enabled = true) {
@@ -11,6 +13,14 @@ export function useEmployees(enabled = true) {
     queryKey: ["employees"],
     queryFn: getEmployees,
     enabled,
+  });
+}
+
+export function useEmployee(id, enabled = true) {
+  return useQuery({
+    queryKey: ["employees", id],
+    queryFn: () => getEmployee(id),
+    enabled: enabled && Boolean(id),
   });
 }
 
@@ -28,6 +38,18 @@ export function useCreateEmployee() {
   return useMutation({
     mutationFn: createEmployee,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employees"] });
+    },
+  });
+}
+
+export function useUpdateEmployee() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateEmployee,
+    onSuccess: (employee) => {
+      queryClient.setQueryData(["employees", employee.id], employee);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
     },
   });
