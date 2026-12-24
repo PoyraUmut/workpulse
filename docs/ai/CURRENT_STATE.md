@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds a personal notification inbox, unread count in the app header, admin-only notification creation, leave decision notifications, and employee alerts when payroll is approved or marked paid. Backend and frontend CI for the latest payroll-alert increment are pending. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds a personal notification inbox, unread count in the app header, admin-only notification creation, leave decision notifications, and employee alerts when payroll is approved or marked paid. Backend build/unit tests and frontend CI passed on branch head `23d55de9`. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -224,5 +224,5 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 ### Payroll lifecycle notifications (2026-12-25)
 - Employees now receive an in-app PAYROLL notification when an administrator approves their payroll and when it is marked as paid.
 - Employee account lookup is constrained by both employee ID and organization ID.
-- Added service tests for payroll approval and payment notification dispatch.
+- Added service tests for payroll approval and payment notification dispatch. Backend build/unit tests and frontend CI passed on branch head `23d55de9`.
 - Notification dispatch is currently synchronous in the same business transaction. A transactional outbox, retry/idempotency and notification delivery preferences remain future hardening work.
