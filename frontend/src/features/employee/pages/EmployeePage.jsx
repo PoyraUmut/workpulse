@@ -80,7 +80,7 @@ function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isP
       jobTitle: form.jobTitle,
       hireDate: form.hireDate,
       salary: Number(form.salary),
-      departmentId: form.departmentId,
+      ...(employee ? {} : { departmentId: form.departmentId }),
       branchId: form.branchId,
     };
 
