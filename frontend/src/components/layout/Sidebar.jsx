@@ -6,12 +6,12 @@ import { ROUTES } from "../../lib/routes";
 const navigationItems = [
   {
     to: ROUTES.DASHBOARD,
-    label: "Dashboard",
+    label: "Kontrol Paneli",
     icon: LayoutDashboard,
   },
   {
     to: ROUTES.LEAVES,
-    label: "Leave management",
+    label: "İzin Yönetimi",
     icon: CalendarDays,
   },
 ];
@@ -25,7 +25,7 @@ export default function Sidebar() {
         </h1>
       </div>
 
-      <nav aria-label="Main navigation" className="flex-1 space-y-1 p-4">
+      <nav aria-label="Ana gezinme" className="flex-1 space-y-1 p-4">
         {navigationItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
