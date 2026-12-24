@@ -32,7 +32,9 @@ A route/placeholder is not a feature. Completion includes API integration, state
 - Leave approval and rejection currently generate in-app notifications. No outbox, email delivery, push delivery, preference management or retry system is implemented yet.
 
 
-## Subscription
-- The admin navigation includes an Abonelik page at `/subscription`.
-- The page reads the current tenant subscription, displays trial status/end date/remaining days and allows scheduling cancellation at the end of the current period.
-- Plan pricing and payment controls are intentionally not shown until commercial pricing and payment terms are finalized.
+## Subscription and payments
+- Organization admins use `/subscription` to view trial/paid subscription state, submit monthly/yearly bank-transfer payment notices and review payment history.
+- A payment notice includes plan code, period, amount, transfer reference and optional note. It remains pending until a platform Super Admin verifies and approves it.
+- Super Admin uses `/platform/payments` to review pending payment notices and approve/reject them. Approval activates the paid subscription; the API remains the authorization boundary.
+- Admins can schedule cancellation at the end of an active trial or paid period.
+- Pricing catalog, bank account instructions and proof-of-transfer upload are not implemented yet.
