@@ -13,4 +13,5 @@ public interface BranchService {
     Page<BranchResponse> findAll(Pageable pageable);
     BranchResponse update(UUID id, UpdateBranchRequest request);
     void deactivate(UUID id);
+    BranchResponse activate(UUID id);
 }
