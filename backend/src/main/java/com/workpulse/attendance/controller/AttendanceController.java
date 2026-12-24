@@ -73,6 +73,20 @@ public class AttendanceController {
         return attendanceService.endBreakForCurrentEmployee();
     }
 
+    @PostMapping("/{attendanceId}/overtime/approve")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    @Operation(summary = "Approve employee overtime")
+    public AttendanceResponse approveOvertime(@PathVariable java.util.UUID attendanceId) {
+        return attendanceService.approveOvertime(attendanceId);
+    }
+
+    @PostMapping("/{attendanceId}/overtime/reject")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    @Operation(summary = "Reject employee overtime")
+    public AttendanceResponse rejectOvertime(@PathVariable java.util.UUID attendanceId) {
+        return attendanceService.rejectOvertime(attendanceId);
+    }
+
     @GetMapping("/mine")
     @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
     @Operation(summary = "Get current employee attendance records")
