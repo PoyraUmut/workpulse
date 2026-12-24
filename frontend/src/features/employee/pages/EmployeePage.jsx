@@ -122,8 +122,9 @@ function EmployeeForm({ employee, departments = [], onSubmit, isPending, onCance
       <div className="grid gap-3 sm:grid-cols-2">
         <Input label="Ad" value={form.firstName} onChange={update("firstName")} required />
         <Input label="Soyad" value={form.lastName} onChange={update("lastName")} required />
-        <Input label="E-posta" type="email" value={form.email} onChange={update("email")} required />
+        <Input label="E-posta" type="email" value={form.email} onChange={update("email")} disabled={Boolean(employee)} required />
         <Input label="Telefon" type="tel" value={form.phone} onChange={update("phone")} required />
+        {employee ? <p className="text-xs text-slate-500 sm:col-span-2">E-posta adresi hesap erişimiyle bağlantılı olduğu için bu ekrandan değiştirilemez.</p> : null}
         <Input label="Pozisyon" value={form.jobTitle} onChange={update("jobTitle")} required />
         <Input label="İşe giriş tarihi" type="date" value={form.hireDate} onChange={update("hireDate")} required />
         <Input label="Aylık ücret (TL)" type="number" min="0.01" step="0.01" value={form.salary} onChange={update("salary")} required />
