@@ -39,13 +39,14 @@ public class BranchServiceImpl implements BranchService {
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public BranchResponse create(CreateBranchRequest request) {
         UUID organizationId = tenantService.getOrganizationId();
-        if (branchRepository.existsByNameAndOrganizationId(request.name(), organizationId)) {
+        String name = request.name().trim();
+        if (branchRepository.existsByNameAndOrganizationId(name, organizationId)) {
             throw new BusinessException("Branch already exists in this organization.");
         }
 
         Organization organization = tenantService.getCurrentOrganization();
         Branch branch = new Branch();
-        branch.setName(request.name().trim());
+        branch.setName(name);
         branch.setAddress(request.address());
         branch.setPhone(request.phone());
         branch.setStatus(BranchStatus.ACTIVE);
@@ -69,11 +70,12 @@ public class BranchServiceImpl implements BranchService {
     public BranchResponse update(UUID id, UpdateBranchRequest request) {
         Branch branch = getBranch(id);
         UUID organizationId = tenantService.getOrganizationId();
-        if (branchRepository.existsByNameAndOrganizationIdAndIdNot(request.name(), organizationId, id)) {
+        String name = request.name().trim();
+        if (branchRepository.existsByNameAndOrganizationIdAndIdNot(name, organizationId, id)) {
             throw new BusinessException("Branch already exists in this organization.");
         }
 
-        branch.setName(request.name().trim());
+        branch.setName(name);
         branch.setAddress(request.address());
         branch.setPhone(request.phone());
         Branch saved = branchRepository.save(branch);
