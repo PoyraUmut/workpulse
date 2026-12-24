@@ -42,6 +42,12 @@ public class BranchController {
         return branchService.update(id, request);
     }
 
+    @PatchMapping("/{id}/activate")
+    @Operation(summary = "Reactivate a branch")
+    public BranchResponse activate(@PathVariable UUID id) {
+        return branchService.activate(id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Deactivate a branch")
