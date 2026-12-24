@@ -44,3 +44,10 @@ export async function updateEmployee({ id, employee }) {
 export async function offboardEmployee(id) {
   await api.patch(`/api/v1/employees/${id}/offboard`);
 }
+
+export async function getMyTeam() {
+  const response = await api.get("/api/v1/employees/my-team", {
+    params: { page: 0, size: 100, sort: "lastName,asc" },
+  });
+  return response.data;
+}
