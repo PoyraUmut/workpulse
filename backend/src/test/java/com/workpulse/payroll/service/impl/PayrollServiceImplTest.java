@@ -122,19 +122,23 @@ class PayrollServiceImplTest {
         CreatePayrollRequest request = createRequest();
         request.setOvertimePayment(new BigDecimal("1250.555"));
         request.setBonus(new BigDecimal("500.005"));
+        request.setMealAllowance(new BigDecimal("300.00"));
+        request.setTransportAllowance(new BigDecimal("100.00"));
         request.setDeduction(new BigDecimal("1000.005"));
 
         var response = payrollService.create(request);
 
-        assertEquals(new BigDecimal("31750.57"), response.getGrossSalary());
-        assertEquals(new BigDecimal("30750.56"), response.getNetSalary());
+        assertEquals(new BigDecimal("32150.57"), response.getGrossSalary());
+        assertEquals(new BigDecimal("31150.56"), response.getNetSalary());
         assertEquals(new BigDecimal("1250.56"), response.getOvertimePayment());
         assertEquals(new BigDecimal("500.01"), response.getBonus());
         assertEquals(new BigDecimal("1000.01"), response.getDeduction());
-        assertEquals(4, response.getComponents().size());
+        assertEquals(6, response.getComponents().size());
         assertEquals("BASE_SALARY", response.getComponents().get(0).getCode());
         assertEquals("EARNING", response.getComponents().get(0).getType());
-        assertEquals("DEDUCTION", response.getComponents().get(3).getType());
+        assertEquals("MEAL_ALLOWANCE", response.getComponents().get(3).getCode());
+        assertEquals("TRANSPORT_ALLOWANCE", response.getComponents().get(4).getCode());
+        assertEquals("DEDUCTION", response.getComponents().get(5).getType());
     }
 
     @Test
