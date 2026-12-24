@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest implementation increment adds a connected employee document workspace and authenticated employee self-upload. Backend build/unit tests and frontend CI passed on branch head `d27cdcc9`. This is not a production release. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds a personal notification inbox, unread count in the app header, admin-only notification creation, and leave decision notifications. Backend and frontend CI for this increment are pending. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -51,7 +51,7 @@
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
 | P1 | Payroll API access is restricted to organization administrators for management actions; employees and managers can view only their own payroll. Explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
 | P1 | Local file storage is path-hardened and upload-size limited; content signatures are checked against supported extensions and manager visibility restrictions for CONTRACT and IDENTITY are enforced. Private object storage and complete access auditing remain open. | Move to private storage, retain access audit, and complete document E2E validation. |
-| P2 | Notifications are primarily CRUD; outbox incomplete. | Transactional outbox, idempotency and retries. |
+| P2 | Notifications now have a personal inbox, unread count, mark-read/delete actions, admin-only manual creation, and employee alerts for leave approval/rejection. Notification delivery is synchronous and not yet backed by an outbox. | Transactional outbox, idempotency, retries, and notifications for other business events. |
 | P2 | Employee, leave, attendance, shift and payroll screens exist, but several employee-facing workflows and full E2E journeys remain incomplete. | Complete remaining vertical slices and remove any residual placeholder flows. |
 | P2 | Frontend automated test tooling absent. | Add component and E2E tests. |
 
@@ -210,3 +210,12 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - The existing API enforces organization scope, document category rules, file signature/extension validation and a 10 MB per-file limit. The UI is not an authorization boundary.
 - Added a backend regression test proving employee upload uses the authenticated employee when no employee ID is sent. Backend build/unit tests and frontend CI passed on branch head `d27cdcc9`.
 - Remaining: browser-level end-to-end coverage, malware scanning, access-log review, retention/deletion lifecycle, real private-storage integration and production object-store operations.
+
+
+### Notification inbox and leave decision alerts (2026-12-25)
+- Added a Turkish notification inbox at `/notifications` with all/unread filters, read-state styling, mark-as-read and delete actions.
+- The authenticated app header displays the unread count and refreshes it periodically. Notification list and count queries refresh every 60 seconds.
+- Notification creation API is restricted to organization ADMIN; read/list/count/delete operations remain scoped to the authenticated user.
+- Leave approval and rejection now create a LEAVE notification for the employee's account when one exists. Employee account lookup is constrained by organization.
+- Added a service regression assertion for the approval notification. Backend build/unit tests and frontend CI must pass on the latest branch head before this increment is marked verified.
+- Remaining: transactional outbox, retry/idempotency, notification preferences, email/push delivery, and alerts for additional HR events.
