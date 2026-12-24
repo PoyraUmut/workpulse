@@ -42,7 +42,11 @@ export function useApprovePayroll() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: approvePayroll,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payrolls"] }),
+    onSuccess: (payroll) => {
+      queryClient.invalidateQueries({ queryKey: ["payrolls"] });
+      const [year, month] = payroll.payrollPeriod.split("-").map(Number);
+      queryClient.invalidateQueries({ queryKey: ["payroll-period", year, month] });
+    },
   });
 }
 
@@ -50,7 +54,11 @@ export function usePayPayroll() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: payPayroll,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payrolls"] }),
+    onSuccess: (payroll) => {
+      queryClient.invalidateQueries({ queryKey: ["payrolls"] });
+      const [year, month] = payroll.payrollPeriod.split("-").map(Number);
+      queryClient.invalidateQueries({ queryKey: ["payroll-period", year, month] });
+    },
   });
 }
 
