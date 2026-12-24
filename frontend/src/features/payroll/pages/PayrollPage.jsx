@@ -62,6 +62,17 @@ export default function PayrollPage() {
 
   const payrolls = payrollsQuery.data?.content ?? [];
   const employees = employeesQuery.data?.content ?? [];
+  const payrollAmounts = {
+    base: Number(baseSalary || 0),
+    overtime: Number(overtimePayment || 0),
+    bonus: Number(bonus || 0),
+    deduction: Number(deduction || 0),
+  };
+  const grossPreview = payrollAmounts.base + payrollAmounts.overtime + payrollAmounts.bonus;
+  const netPreview = grossPreview - payrollAmounts.deduction;
+  const invalidPayrollAmounts = Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0)
+    || Object.values(payrollAmounts).some((value) => Math.round(value * 100) !== value * 100)
+    || payrollAmounts.deduction > grossPreview;
 
   const submit = (event) => {
     event.preventDefault();
@@ -212,8 +223,19 @@ export default function PayrollPage() {
           </label>
         </div>
         <p className="text-xs text-slate-500">Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Ödeme tutarı, kurumun mesai ücret politikası henüz tanımlanmadığı için yönetici tarafından girilir.</p>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <h3 className="text-sm font-semibold text-slate-800">Hesaplama önizlemesi</h3>
+          <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+            <div><p className="text-slate-500">Toplam kazanç / brüt</p><p className="mt-1 font-semibold text-slate-800">{formatMoney(grossPreview)}</p></div>
+            <div><p className="text-slate-500">Toplam kesinti</p><p className="mt-1 font-semibold text-slate-800">{formatMoney(payrollAmounts.deduction)}</p></div>
+            <div><p className="text-slate-500">Tahmini net ödeme</p><p className="mt-1 text-lg font-bold text-slate-900">{formatMoney(netPreview)}</p></div>
+          </div>
+          {payrollAmounts.deduction > grossPreview ? <p role="alert" className="mt-3 text-xs text-red-700">Kesinti, toplam kazançtan fazla olamaz.</p> : null}
+          {Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0) ? <p role="alert" className="mt-3 text-xs text-red-700">Tutarlar sıfır veya daha büyük geçerli sayılar olmalıdır.</p> : null}
+          {Object.values(payrollAmounts).some((value) => Number.isFinite(value) && Math.round(value * 100) !== value * 100) ? <p role="alert" className="mt-3 text-xs text-red-700">Para tutarları en fazla iki ondalık basamak içerebilir.</p> : null}
+        </div>
         {createPayroll.error ? <p role="alert" className="text-sm text-red-700">{createPayroll.error.response?.data?.message ?? "Bordro oluşturulamadı."}</p> : null}
-        <button type="submit" disabled={createPayroll.isPending || !employeeId || !baseSalary || periodQuery.data?.status === "CLOSED"} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+        <button type="submit" disabled={createPayroll.isPending || !employeeId || !baseSalary || invalidPayrollAmounts || periodQuery.data?.status === "CLOSED"} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
           {createPayroll.isPending ? "Oluşturuluyor..." : "Bordro oluştur"}
         </button>
       </form>
