@@ -141,6 +141,7 @@ class AttendanceServiceImplTest {
         when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
         when(attendance.getScheduledStartAt()).thenReturn(attendance.getCheckIn());
         when(attendance.getScheduledEndAt()).thenReturn(scheduledEnd);
+        when(attendance.getActualBreakMinutes()).thenReturn(30);
         when(attendanceRepository.save(attendance)).thenReturn(attendance);
 
         attendanceService.checkOut(new CheckOutRequest(employeeId));
