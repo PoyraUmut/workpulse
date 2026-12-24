@@ -77,6 +77,27 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
         }
     }
 
+    @Override
+    @Transactional
+    public LeaveBalanceResponse adjustBalance(Employee employee, int daysDelta, String reason) {
+        int year = LocalDate.now().getYear();
+        ensureAllocation(employee, year);
+        LeaveBalanceResponse balance = buildBalance(employee, year);
+        if (balance.remainingDays() + daysDelta < 0) {
+            throw new BusinessException("The adjustment cannot reduce the annual leave balance below zero.");
+        }
+
+        LeaveBalanceEntry entry = new LeaveBalanceEntry();
+        entry.setOrganization(employee.getOrganization());
+        entry.setEmployee(employee);
+        entry.setLeaveYear(year);
+        entry.setEntryType(LeaveLedgerEntryType.ADJUSTMENT);
+        entry.setDaysDelta(daysDelta);
+        entry.setDescription(reason);
+        entryRepository.save(entry);
+        return buildBalance(employee, year);
+    }
+
     private void ensureAllocation(Employee employee, int year) {
         if (entryRepository.existsByEmployee_IdAndLeaveYearAndEntryTypeAndLeaveRequestIsNull(
                 employee.getId(), year, LeaveLedgerEntryType.ALLOCATION)) {
