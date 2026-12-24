@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, code commit `64fa4bef887b07ba505a0748d1dc7d99e83aed83` (2026-12-24). Backend build and all 162 tests passed; frontend build and lint passed on this code snapshot. This is an active development snapshot, not a production release. Shift planning, future assignment editing/cancellation, database-enforced non-overlapping active assignments, schedule-aware attendance, break tracking, overtime decisions, attendance correction requests, authorized recovery of open attendance records, approved-overtime minute snapshots, administrator payroll management and employee/manager payroll self-service are implemented. Backend build and all 157 tests passed on this exact code commit; frontend build and lint also passed.
+**Snapshot:** GitHub `development/workpulse-mvp`, code commit `1d0927302bc067df36e44582ef66b68dde4b8573` (2026-12-24). Frontend build and lint passed on this code snapshot. Backend CI is pending after the S3-compatible storage addition; the preceding backend run caught and led to correction of an S3 builder type compilation error. This is an active development snapshot, not a production release. Shift planning, future assignment editing/cancellation, database-enforced non-overlapping active assignments, schedule-aware attendance, break tracking, overtime decisions, attendance correction requests, authorized recovery of open attendance records, approved-overtime minute snapshots, administrator payroll management and employee/manager payroll self-service are implemented. Backend build and all 157 tests passed on this exact code commit; frontend build and lint also passed.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -33,7 +33,7 @@
 - V1 is a PostgreSQL dump-style baseline; V2 adds employee owner flag, nullable user-to-employee relation and invitation token storage.
 - Hibernate validates schema; changes require new Flyway migrations.
 - Docker Compose starts PostgreSQL and backend. Inspect actual env_file and profile before relying on setup instructions.
-- File storage uses local `uploads/documents`; stored filenames are generated UUIDs, path traversal and symlink reads are rejected, and upload requests are limited to 10 MB files / 12 MB requests. Private object storage remains the target, not current implementation.
+- File storage supports a local provider and an S3-compatible provider selected by `STORAGE_PROVIDER`. The S3 provider uses private bucket operations (no public ACL), AWS SDK credential-chain configuration, and validates UUID-based object keys. Docker Compose provisions MinIO and a private `workpulse-documents` bucket for local deployment. CI verification is pending. Existing local storage remains available; upload requests are limited to 10 MB files / 12 MB requests.
 - Development defaults and local CORS are present; never reuse development secrets/configuration in deployment.
 
 ## High-priority gaps
@@ -101,3 +101,13 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Added regression tests for invalid signatures, extension/content mismatches and I/O failures.
 - Backend build and all 166 tests passed; frontend build and lint passed on code commit `c48b3e0`.
 - Private object storage, full document E2E, malware scanning and retention/deletion lifecycle remain outstanding. Signature checks are file-type validation, not antivirus or a guarantee that a file is safe to open.
+
+
+### S3-compatible document storage (2026-12-24)
+- Added AWS SDK v2 S3 integration behind the existing `FileStorageService` abstraction. `STORAGE_PROVIDER=s3` selects S3; `local` remains the default.
+- S3 object operations use private bucket access without public ACLs. The standard AWS credential provider chain is used, so production deployments can provide IAM roles or standard AWS credential environment variables.
+- Added MinIO and a bucket initialization service to Docker Compose. The bucket is created with anonymous access disabled.
+- S3 downloads return a resource carrying the stored filename; UUID key validation is applied before load/delete.
+- Added mocked S3 service tests for upload, content mismatch rejection, download, path traversal rejection and deletion.
+- Backend CI is pending on this snapshot. The first run exposed an incorrect S3 builder type declaration; it was corrected in commit `1d09273`. Do not treat S3 integration as verified until the current backend CI completes.
+- Production rollout still requires secret management, bucket lifecycle/versioning policy, backup/restore testing and a real S3/MinIO integration test. Existing database records created with local storage are not automatically migrated to S3.
