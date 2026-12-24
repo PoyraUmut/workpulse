@@ -131,6 +131,10 @@ class PayrollServiceImplTest {
         assertEquals(new BigDecimal("1250.56"), response.getOvertimePayment());
         assertEquals(new BigDecimal("500.01"), response.getBonus());
         assertEquals(new BigDecimal("1000.01"), response.getDeduction());
+        assertEquals(4, response.getComponents().size());
+        assertEquals("BASE_SALARY", response.getComponents().get(0).getCode());
+        assertEquals("EARNING", response.getComponents().get(0).getType());
+        assertEquals("DEDUCTION", response.getComponents().get(3).getType());
     }
 
     @Test
