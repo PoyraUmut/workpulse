@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record UpdateEmployeeRequest(
 
@@ -31,7 +32,10 @@ public record UpdateEmployeeRequest(
 
         @NotNull(message = "Salary is required.")
         @DecimalMin(value = "0.0", inclusive = false, message = "Salary must be greater than zero.")
-        BigDecimal salary
+        BigDecimal salary,
+
+        @NotNull(message = "Branch id is required.")
+        UUID branchId
 
 ) {
 }
