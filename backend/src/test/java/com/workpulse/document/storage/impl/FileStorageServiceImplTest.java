@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
@@ -33,7 +34,9 @@ class FileStorageServiceImplTest {
     void store_shouldReturnGeneratedFileName_whenFileCanBeStored() throws IOException {
         when(multipartFile.isEmpty()).thenReturn(false);
         when(multipartFile.getOriginalFilename()).thenReturn("report.pdf");
-        when(multipartFile.getInputStream()).thenReturn(new ByteArrayInputStream(new byte[0]));
+        byte[] pdfContent = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
+        when(multipartFile.getBytes()).thenReturn(pdfContent);
+        when(multipartFile.getInputStream()).thenReturn(new ByteArrayInputStream(pdfContent));
 
         try (MockedStatic<Files> files = mockStatic(Files.class)) {
             files.when(() -> Files.createDirectories(any(Path.class))).thenReturn(Path.of("uploads/documents"));
@@ -48,7 +51,25 @@ class FileStorageServiceImplTest {
     @Test
     void store_shouldThrowFileStorageException_whenInputStreamCannotBeRead() throws IOException {
         when(multipartFile.isEmpty()).thenReturn(false);
-        when(multipartFile.getInputStream()).thenThrow(new IOException("read error"));
+        when(multipartFile.getBytes()).thenThrow(new IOException("read error"));
+
+        assertThrows(FileStorageException.class, () -> fileStorageService.store(multipartFile));
+    }
+
+    @Test
+    void store_shouldRejectContentThatDoesNotMatchExtension() throws IOException {
+        when(multipartFile.isEmpty()).thenReturn(false);
+        when(multipartFile.getOriginalFilename()).thenReturn("report.pdf");
+        when(multipartFile.getBytes()).thenReturn("not a pdf".getBytes(StandardCharsets.US_ASCII));
+
+        assertThrows(FileStorageException.class, () -> fileStorageService.store(multipartFile));
+    }
+
+    @Test
+    void store_shouldRejectExtensionThatDoesNotMatchContent() throws IOException {
+        when(multipartFile.isEmpty()).thenReturn(false);
+        when(multipartFile.getOriginalFilename()).thenReturn("image.png");
+        when(multipartFile.getBytes()).thenReturn("%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII));
 
         assertThrows(FileStorageException.class, () -> fileStorageService.store(multipartFile));
     }
