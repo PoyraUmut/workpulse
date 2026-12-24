@@ -203,6 +203,10 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
         employee.setBranch(branch);
         employee.setManager(resolveManager(request.managerId(), employee.getId()));
+        if (Boolean.TRUE.equals(employee.getIsManager()) && !Boolean.TRUE.equals(request.isManager())
+                && employeeRepository.existsByManager_Id(employee.getId())) {
+            throw new BusinessException("Reassign direct reports before removing this manager designation.");
+        }
         employee.setIsManager(Boolean.TRUE.equals(request.isManager()));
         userRepository.findByEmployee_Id(employee.getId()).ifPresent(user -> { user.setRole(employee.getIsManager() ? UserRole.MANAGER : UserRole.EMPLOYEE); userRepository.save(user); });
 
@@ -230,6 +234,9 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         Employee employee = getEmployeeById(id);
 
+        if (employeeRepository.existsByManager_Id(employee.getId())) {
+            throw new BusinessException("Reassign direct reports before offboarding this manager.");
+        }
         if (employee.getStatus() != EmployeeStatus.INACTIVE) {
             employee.setStatus(EmployeeStatus.INACTIVE);
             employeeRepository.save(employee);
