@@ -15,6 +15,8 @@ public interface PayrollService {
 
     Page<PayrollResponse> getAll(Pageable pageable);
 
+    Page<PayrollResponse> getMine(Pageable pageable);
+
     PayrollResponse approve(UUID payrollId);
 
     PayrollResponse pay(UUID payrollId);
