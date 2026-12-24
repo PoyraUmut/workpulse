@@ -1,13 +1,13 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, commit `626ad67c3a7c7cc2a74334e742a8dc98904f2449` (2026-12-24). This is an active development snapshot, not a production release. Backend CI for this exact commit is queued; the preceding attendance test build exposed a missing test import that was corrected before this snapshot.
+**Snapshot:** GitHub `development/workpulse-mvp`, updated 2026-12-24. This is an active development snapshot, not a production release. Shift assignment and planning workflows have been added; CI verification is running for the current branch head.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V5.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V6.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -25,7 +25,7 @@
 - Providers, guest/protected route wrappers, login/register pages, auth session module and Axios interceptors exist.
 - Auth session uses browser `sessionStorage`; Axios attaches Bearer token, clears session/redirects on 401 and shows toast on 403.
 - Dashboard displays active employees, present today, pending leave, absent today, recent activity and quick links.
-- Employee, manager team, leave, branch and department feature pages exist. Attendance, shift planning, payroll and document workflows still need complete employee-facing vertical slices and end-to-end validation.
+- Employee, manager team, leave, branch, department and attendance feature pages exist. Shift planning now has a Turkish page for one-off and weekly recurring assignments, employee schedule views and manager team scoping. Payroll and document workflows still need complete employee-facing vertical slices and end-to-end validation.
 - Frontend has dev/build/lint/preview scripts but no dedicated Vitest/RTL/Playwright setup.
 - Frontend is not a Docker Compose service.
 
@@ -47,6 +47,7 @@
 | P1 | Invitation token stored raw; no complete activation flow. | Hash, single use, expiry, resend/revoke and activation endpoint. |
 | P1 | No refresh/session lifecycle, MFA or server-side revocation. | Implement before production. |
 | P1 | Attendance supports open-session checkout including overnight sessions; employees can only record their own attendance and managers are limited to direct reports for team history. | Add schedule-aware calculation, break support, audited corrections and stronger integration tests. |
+| P1 | Shift assignments now support employee-specific date/time intervals, overnight shifts, weekly weekday recurrence (maximum 90 days), tenant scoping and overlap rejection. | Add concurrency-safe overlap enforcement, assignment editing/cancellation, effective-dated schedule history and migration upgrade tests. |
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
 | P1 | Payroll API access is now restricted to organization administrators; employee self-pay view and explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
 | P1 | Local file storage lacks private object-storage lifecycle. | Validate uploads, authorize downloads, private storage and access audit. |
@@ -61,7 +62,9 @@
 - Attendance UI is connected at `/attendance` for employee self-service, manager team visibility and administrator organization-wide visibility.
 - Fixed eight-hour overtime inference has been removed; overtime remains zero until effective schedules and approval workflows are implemented.
 - Shift template read access is available to authenticated organization roles; create/update/deactivate operations are restricted to administrators and managers.
-- Automated attendance tests cover ownership rejection and manager direct-report scoping. Backend CI for the latest code commit is pending; do not treat this snapshot as verified until it passes.
+- Shift assignment API and UI support one-off and weekly recurring assignments, overnight intervals, employee self-service schedules, manager direct-report scoping, administrator organization-wide visibility and overlap rejection.
+- Migration V6 creates tenant-scoped shift assignment storage and indexes.
+- Automated shift tests cover overnight assignments, weekly recurrence, overlap rejection and the 24-hour duration limit. Backend and frontend CI are running for the current branch head; do not treat this snapshot as verified until both pass.
 
 ## Existing test inventory
 Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports and roles. Presence does not establish coverage or security correctness.
