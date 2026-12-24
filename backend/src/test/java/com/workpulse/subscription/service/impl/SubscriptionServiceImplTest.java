@@ -142,4 +142,28 @@ class SubscriptionServiceImplTest {
         verify(subscriptionRepository).save(subscription);
     }
 
+
+    @Test
+    void getCurrent_shouldFinalizeScheduledTrialCancellation() {
+        UUID organizationId = UUID.randomUUID();
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        Subscription subscription = new Subscription();
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        subscription.setPlanCode("TRIAL");
+        subscription.setStatus(SubscriptionStatus.TRIALING);
+        subscription.setTrialStartedAt(now.minusDays(31));
+        subscription.setTrialEndsAt(now.minusDays(1));
+        subscription.setCurrentPeriodStart(now.minusDays(31));
+        subscription.setCurrentPeriodEnd(now.minusDays(1));
+        subscription.setCancelAtPeriodEnd(true);
+        when(subscriptionRepository.findByOrganization_Id(organizationId))
+                .thenReturn(Optional.of(subscription));
+        when(subscriptionRepository.save(subscription)).thenReturn(subscription);
+
+        var response = subscriptionService.getCurrent();
+
+        assertEquals(SubscriptionStatus.CANCELLED, response.status());
+        verify(subscriptionRepository).save(subscription);
+    }
+
 }
