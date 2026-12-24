@@ -74,16 +74,12 @@ class DocumentServiceImplTest {
     void upload_shouldRejectEmployee_whenTargetIsAnotherEmployee() {
         UUID targetEmployeeId = UUID.randomUUID();
         Employee currentEmployee = employee(UUID.randomUUID());
-        Employee targetEmployee = employee(targetEmployeeId);
         User currentUser = new User();
         currentUser.setEmployee(currentEmployee);
 
         when(tenantService.getRole()).thenReturn(UserRole.EMPLOYEE);
         when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
                 .thenReturn(Optional.of(currentUser));
-        when(employeeRepository.findByIdAndOrganizationId(targetEmployeeId, organizationId))
-                .thenReturn(Optional.of(targetEmployee));
-
         UploadDocumentRequest request = new UploadDocumentRequest(
                 targetEmployeeId,
                 DocumentCategory.OTHER
