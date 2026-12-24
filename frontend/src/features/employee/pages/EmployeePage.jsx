@@ -143,7 +143,7 @@ export default function EmployeePage() {
   const session = useSelector((state) => state.auth.session);
   const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
   const canCreate = role === "ADMIN" || role === "SUPER_ADMIN";
-  const canView = canCreate || role === "MANAGER";
+  const canView = canCreate;
   const employeesQuery = useEmployees(canView);
   const departmentsQuery = useDepartments(canCreate);
   const createMutation = useCreateEmployee();
@@ -152,11 +152,11 @@ export default function EmployeePage() {
     (department) => department.status === "ACTIVE"
   );
 
-  if (!["ADMIN", "SUPER_ADMIN", "MANAGER"].includes(role)) {
+  if (!["ADMIN", "SUPER_ADMIN"].includes(role)) {
     return (
       <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
         <h1 className="font-semibold text-amber-900">Bu sayfaya erişim yetkiniz yok</h1>
-        <p className="mt-2 text-sm text-amber-800">Çalışan listesini yalnızca yöneticiler ve yetkili İK kullanıcıları görüntüleyebilir.</p>
+        <p className="mt-2 text-sm text-amber-800">Çalışan kayıtlarına yalnızca yetkili İK kullanıcıları erişebilir.</p>
       </section>
     );
   }
