@@ -1,6 +1,20 @@
+import { CalendarDays, LayoutDashboard } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { ROUTES } from "../../lib/routes";
+
+const navigationItems = [
+  {
+    to: ROUTES.DASHBOARD,
+    label: "Dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    to: ROUTES.LEAVES,
+    label: "Leave management",
+    icon: CalendarDays,
+  },
+];
 
 export default function Sidebar() {
   return (
@@ -11,13 +25,23 @@ export default function Sidebar() {
         </h1>
       </div>
 
-      <nav className="flex-1 p-4">
-        <NavLink
-          to={ROUTES.DASHBOARD}
-          className="block rounded-lg bg-blue-50 px-4 py-3 text-sm font-medium text-blue-700"
-        >
-          Dashboard
-        </NavLink>
+      <nav aria-label="Main navigation" className="flex-1 space-y-1 p-4">
+        {navigationItems.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
+                isActive
+                  ? "bg-blue-50 text-blue-700"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`
+            }
+          >
+            <Icon size={18} aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
       </nav>
     </aside>
   );
