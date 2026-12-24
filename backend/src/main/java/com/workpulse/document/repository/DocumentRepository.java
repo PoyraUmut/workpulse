@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
-    @EntityGraph(attributePaths = "employee")
+    @EntityGraph(attributePaths = {"employee", "employee.manager"})
     Optional<Document> findByIdAndOrganizationId(
             UUID id,
             UUID organizationId
