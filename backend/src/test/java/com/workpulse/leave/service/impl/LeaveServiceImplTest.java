@@ -56,6 +56,7 @@ class LeaveServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID leaveId = UUID.randomUUID();
         Employee manager = employee(UUID.randomUUID(), "Ada", "Lovelace");
+        manager.setIsManager(true);
         Employee report = employee(UUID.randomUUID(), "Grace", "Hopper");
         report.setManager(manager);
         LeaveRequest leave = pendingLeave(leaveId, report);
@@ -85,6 +86,8 @@ class LeaveServiceImplTest {
         UUID leaveId = UUID.randomUUID();
         Employee manager = employee(UUID.randomUUID(), "Ada", "Lovelace");
         Employee otherManager = employee(UUID.randomUUID(), "Alan", "Turing");
+        manager.setIsManager(true);
+        otherManager.setIsManager(true);
         Employee report = employee(UUID.randomUUID(), "Grace", "Hopper");
         report.setManager(otherManager);
         LeaveRequest leave = pendingLeave(leaveId, report);
