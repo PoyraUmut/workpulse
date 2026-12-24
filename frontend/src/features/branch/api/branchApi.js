@@ -23,3 +23,8 @@ export async function updateBranch({ id, branch }) {
 export async function deactivateBranch(id) {
   await api.delete(`/api/v1/branches/${id}`);
 }
+
+export async function activateBranch(id) {
+  const response = await api.patch(`/api/v1/branches/${id}/activate`);
+  return response.data;
+}
