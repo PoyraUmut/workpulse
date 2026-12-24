@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,8 +26,9 @@ public interface LeaveRepository extends JpaRepository<LeaveRequest, UUID> {
             UUID organizationId
     );
 
-    boolean existsByEmployeeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+    boolean existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
+            Collection<LeaveStatus> statuses,
             LocalDate endDate,
             LocalDate startDate
     );
