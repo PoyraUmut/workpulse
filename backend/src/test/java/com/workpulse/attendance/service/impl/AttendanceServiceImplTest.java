@@ -140,7 +140,8 @@ class AttendanceServiceImplTest {
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
         when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
-        when(attendance.getScheduledStartAt()).thenReturn(attendance.getCheckIn());
+        LocalDateTime scheduledStart=attendance.getCheckIn();
+        when(attendance.getScheduledStartAt()).thenReturn(scheduledStart);
         when(attendance.getScheduledEndAt()).thenReturn(scheduledEnd);
         when(attendance.getActualBreakMinutes()).thenReturn(30);
         when(attendanceRepository.save(attendance)).thenReturn(attendance);
