@@ -7,6 +7,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.List;
 
 @Getter
 @Setter
@@ -33,6 +34,8 @@ public class PayrollResponse {
     private BigDecimal grossSalary;
 
     private BigDecimal netSalary;
+
+    private List<PayrollComponentResponse> components;
 
     private PayrollStatus status;
 
