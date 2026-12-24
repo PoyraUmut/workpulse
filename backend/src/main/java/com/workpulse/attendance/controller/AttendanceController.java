@@ -2,6 +2,7 @@ package com.workpulse.attendance.controller;
 
 import com.workpulse.attendance.dto.request.CheckInRequest;
 import com.workpulse.attendance.dto.request.CheckOutRequest;
+import com.workpulse.attendance.dto.request.RecoverAttendanceRequest;
 import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.service.AttendanceService;
 import com.workpulse.common.dto.PageResponse;
@@ -71,6 +72,16 @@ public class AttendanceController {
     @Operation(summary = "End a break for the current employee")
     public AttendanceResponse endBreakMine() {
         return attendanceService.endBreakForCurrentEmployee();
+    }
+
+    @PostMapping("/{attendanceId}/recover")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
+    @Operation(summary = "Recover an open attendance record with verified times")
+    public AttendanceResponse recoverOpenAttendance(
+            @PathVariable java.util.UUID attendanceId,
+            @Valid @RequestBody RecoverAttendanceRequest request
+    ) {
+        return attendanceService.recoverOpenAttendance(attendanceId, request);
     }
 
     @PostMapping("/{attendanceId}/overtime/approve")
