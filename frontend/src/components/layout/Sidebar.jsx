@@ -1,4 +1,5 @@
-import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock } from "lucide-react";
+import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet } from "lucide-react";
+import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 
 import { ROUTES } from "../../lib/routes";
@@ -47,6 +48,19 @@ const navigationItems = [
 ];
 
 export default function Sidebar() {
+  const accessToken = useSelector((state) => state.auth.session?.accessToken ?? "");
+  let role = null;
+  try {
+    const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = atob(payload);
+    role = JSON.parse(decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=")).role ?? null;
+  } catch {
+    role = null;
+  }
+  const visibleItems = role === "ADMIN"
+    ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet }]
+    : navigationItems;
+
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-200 p-6">
@@ -56,7 +70,7 @@ export default function Sidebar() {
       </div>
 
       <nav aria-label="Ana gezinme" className="flex-1 space-y-1 p-4">
-        {navigationItems.map(({ to, label, icon: Icon }) => (
+        {visibleItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
