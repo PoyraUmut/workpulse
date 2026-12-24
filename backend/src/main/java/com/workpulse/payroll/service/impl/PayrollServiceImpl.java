@@ -15,6 +15,10 @@ import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.dto.response.PayrollResponse;
 import com.workpulse.payroll.entity.Payroll;
+import com.workpulse.payroll.entity.PayrollPeriod;
+import com.workpulse.payroll.enums.PayrollPeriodStatus;
+import com.workpulse.payroll.repository.PayrollPeriodRepository;
+import com.workpulse.payroll.dto.response.PayrollPeriodResponse;
 import com.workpulse.payroll.enums.PayrollStatus;
 import com.workpulse.payroll.mapper.PayrollMapper;
 import com.workpulse.payroll.repository.PayrollRepository;
@@ -29,6 +33,8 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.LocalDateTime;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 @Service
@@ -37,6 +43,7 @@ import java.util.UUID;
 public class PayrollServiceImpl implements PayrollService {
 
     private final PayrollRepository payrollRepository;
+    private final PayrollPeriodRepository payrollPeriodRepository;
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
     private final UserRepository userRepository;
@@ -44,10 +51,27 @@ public class PayrollServiceImpl implements PayrollService {
     private final AuditLogService auditLogService;
 
     @Override
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN')")
     public PayrollResponse create(CreatePayrollRequest request) {
 
         UUID organizationId = tenantService.getOrganizationId();
+
+        YearMonth payrollMonth = YearMonth.from(request.getPayrollPeriod());
+        LocalDate normalizedPeriod = payrollMonth.atDay(1);
+        PayrollPeriod payrollPeriod = payrollPeriodRepository
+                .findByOrganization_IdAndYearAndMonth(organizationId, payrollMonth.getYear(), payrollMonth.getMonthValue())
+                .orElseGet(() -> {
+                    PayrollPeriod newPeriod = new PayrollPeriod();
+                    newPeriod.setOrganization(tenantService.getCurrentOrganization());
+                    newPeriod.setYear(payrollMonth.getYear());
+                    newPeriod.setMonth(payrollMonth.getMonthValue());
+                    newPeriod.setStatus(PayrollPeriodStatus.OPEN);
+                    return payrollPeriodRepository.save(newPeriod);
+                });
+        if (payrollPeriod.getStatus() == PayrollPeriodStatus.CLOSED) {
+            throw new BusinessException("The payroll period is closed and cannot accept new payrolls.");
+        }
 
         Employee employee = employeeRepository
                 .findByIdAndOrganizationId(
@@ -60,7 +84,7 @@ public class PayrollServiceImpl implements PayrollService {
         boolean exists = payrollRepository
                 .existsByEmployeeIdAndPayrollPeriod(
                         employee.getId(),
-                        request.getPayrollPeriod()
+                        normalizedPeriod
                 );
 
         if (exists) {
@@ -70,7 +94,7 @@ public class PayrollServiceImpl implements PayrollService {
         }
 
         Payroll payroll = PayrollMapper.toEntity(request, employee);
-        YearMonth payrollMonth = YearMonth.from(request.getPayrollPeriod());
+        payroll.setPayrollPeriod(normalizedPeriod);
         Long approvedOvertimeMinutes = attendanceRepository.sumApprovedOvertimeMinutes(
                 employee.getId(),
                 organizationId,
@@ -143,6 +167,7 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN')")
     public PayrollResponse approve(UUID payrollId) {
 
@@ -169,6 +194,7 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
+    @Transactional
     @PreAuthorize("hasAnyRole('ADMIN')")
     public PayrollResponse pay(UUID payrollId) {
 
@@ -193,6 +219,61 @@ public class PayrollServiceImpl implements PayrollService {
         );
 
         return PayrollMapper.toResponse(savedPayroll);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('ADMIN')")
+    public PayrollPeriodResponse getPeriodStatus(int year, int month) {
+        YearMonth period = validatePeriod(year, month);
+        UUID organizationId = tenantService.getOrganizationId();
+        long payrollCount = payrollRepository.countByEmployee_Organization_IdAndPayrollPeriodBetween(
+                organizationId, period.atDay(1), period.atEndOfMonth());
+        long paidCount = payrollRepository.countByEmployee_Organization_IdAndPayrollPeriodBetweenAndStatus(
+                organizationId, period.atDay(1), period.atEndOfMonth(), PayrollStatus.PAID);
+        PayrollPeriod record = payrollPeriodRepository
+                .findByOrganization_IdAndYearAndMonth(organizationId, year, month)
+                .orElse(null);
+        return new PayrollPeriodResponse(year, month,
+                record == null ? PayrollPeriodStatus.OPEN : record.getStatus(),
+                payrollCount, paidCount, record == null ? null : record.getClosedAt());
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN')")
+    public PayrollPeriodResponse closePeriod(int year, int month) {
+        YearMonth period = validatePeriod(year, month);
+        UUID organizationId = tenantService.getOrganizationId();
+        PayrollPeriod record = payrollPeriodRepository.findForUpdate(organizationId, year, month)
+                .orElseThrow(() -> new BusinessException("The payroll period has no payroll records to close."));
+        if (record.getStatus() == PayrollPeriodStatus.CLOSED) {
+            throw new BusinessException("The payroll period is already closed.");
+        }
+
+        long payrollCount = payrollRepository.countByEmployee_Organization_IdAndPayrollPeriodBetween(
+                organizationId, period.atDay(1), period.atEndOfMonth());
+        long paidCount = payrollRepository.countByEmployee_Organization_IdAndPayrollPeriodBetweenAndStatus(
+                organizationId, period.atDay(1), period.atEndOfMonth(), PayrollStatus.PAID);
+        if (payrollCount == 0 || paidCount != payrollCount) {
+            throw new BusinessException("Every payroll in the period must be marked as paid before closing.");
+        }
+
+        record.setStatus(PayrollPeriodStatus.CLOSED);
+        record.setClosedAt(LocalDateTime.now());
+        record.setClosedByUserId(tenantService.getUserId());
+        payrollPeriodRepository.save(record);
+        auditLogService.log(AuditModule.PAYROLL, AuditAction.UPDATE, record.getId(),
+                "Payroll period " + year + "-" + String.format("%02d", month) + " closed.");
+        return new PayrollPeriodResponse(year, month, record.getStatus(), payrollCount, paidCount, record.getClosedAt());
+    }
+
+    private YearMonth validatePeriod(int year, int month) {
+        try {
+            return YearMonth.of(year, month);
+        } catch (java.time.DateTimeException exception) {
+            throw new BusinessException("Invalid payroll period.");
+        }
     }
 
     private Payroll getPayroll(UUID payrollId) {
