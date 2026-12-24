@@ -6,6 +6,9 @@ import com.workpulse.attendance.dto.response.AttendanceResponse;
 import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
@@ -39,6 +42,7 @@ import static org.mockito.Mockito.*;
 class AttendanceServiceImplTest {
     @Mock AttendanceRepository attendanceRepository;
     @Mock EmployeeRepository employeeRepository;
+    @Mock UserRepository userRepository;
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
     @InjectMocks AttendanceServiceImpl attendanceService;
@@ -86,6 +90,28 @@ class AttendanceServiceImplTest {
         UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Pageable pageable=PageRequest.of(0,10); Employee employee=employee(employeeId); Attendance attendance=attendance(UUID.randomUUID(),employee,LocalDateTime.now()); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(attendanceRepository.findAllByEmployeeOrganizationId(organizationId,pageable)).thenReturn(new PageImpl<>(List.of(attendance),pageable,1));
         Page<AttendanceResponse> page=attendanceService.findAll(pageable);
         assertEquals(1,page.getTotalElements()); verify(attendanceRepository).findAllByEmployeeOrganizationId(organizationId,pageable); verifyNoInteractions(employeeRepository,auditLogService);
+    }
+
+    @Test void checkIn_shouldRejectEmployeeTryingToRecordAttendanceForAnotherEmployee() {
+        UUID organizationId=UUID.randomUUID(),userId=UUID.randomUUID(),employeeId=UUID.randomUUID(),otherEmployeeId=UUID.randomUUID();
+        Employee employee=employee(otherEmployeeId),currentEmployee=employee(employeeId); User user=mock(User.class);
+        when(tenantService.getRole()).thenReturn(UserRole.EMPLOYEE); when(tenantService.getUserId()).thenReturn(userId); when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(otherEmployeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user)); when(user.getEmployee()).thenReturn(currentEmployee);
+        assertThrows(ResourceNotFoundException.class,()->attendanceService.checkIn(new CheckInRequest(otherEmployeeId)));
+        verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
+    }
+
+    @Test void findAll_shouldLimitManagerToDirectReports() {
+        UUID organizationId=UUID.randomUUID(),userId=UUID.randomUUID(),managerId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Pageable pageable=PageRequest.of(0,10); Employee manager=employee(managerId),report=employee(employeeId); when(manager.getIsManager()).thenReturn(true);
+        User user=mock(User.class); Attendance attendance=attendance(UUID.randomUUID(),report,LocalDateTime.now());
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER); when(tenantService.getUserId()).thenReturn(userId); when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user)); when(user.getEmployee()).thenReturn(manager);
+        when(attendanceRepository.findAllByEmployeeManagerIdAndEmployeeOrganizationId(managerId,organizationId,pageable)).thenReturn(new PageImpl<>(List.of(attendance),pageable,1));
+        Page<AttendanceResponse> page=attendanceService.findAll(pageable);
+        assertEquals(1,page.getTotalElements()); verify(attendanceRepository).findAllByEmployeeManagerIdAndEmployeeOrganizationId(managerId,organizationId,pageable);
+        verify(attendanceRepository,never()).findAllByEmployeeOrganizationId(any(),any());
     }
 
     private Employee employee(UUID id){Employee employee=mock(Employee.class); lenient().when(employee.getId()).thenReturn(id); lenient().when(employee.getFirstName()).thenReturn("Ada"); lenient().when(employee.getLastName()).thenReturn("Lovelace"); lenient().when(employee.getEmail()).thenReturn("ada@test.com"); return employee;}
