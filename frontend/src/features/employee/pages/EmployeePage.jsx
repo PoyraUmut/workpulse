@@ -133,6 +133,13 @@ function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isP
         <Input label="Pozisyon" value={form.jobTitle} onChange={update("jobTitle")} required />
         <Input label="İşe giriş tarihi" type="date" value={form.hireDate} onChange={update("hireDate")} required />
         <Input label="Aylık ücret (TL)" type="number" min="0.01" step="0.01" value={form.salary} onChange={update("salary")} required />
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">Birincil şube</span>
+          <select value={form.branchId} onChange={update("branchId")} required className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600">
+            <option value="">Şube seçin</option>
+            {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+          </select>
+        </label>
         {!employee ? (
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-slate-700">Departman</span>
