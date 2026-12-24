@@ -27,7 +27,7 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
     );
 
     @EntityGraph(attributePaths = "employee")
-    Page<Attendance> findAllByEmployeeManagerIdAndEmployeeOrganizationId(
+    Page<Attendance> findAllByEmployee_Manager_IdAndEmployee_Organization_Id(
             UUID managerId,
             UUID organizationId,
             Pageable pageable

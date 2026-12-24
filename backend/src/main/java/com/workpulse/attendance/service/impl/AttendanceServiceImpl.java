@@ -157,7 +157,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         UUID organizationId = tenantService.getOrganizationId();
         if (tenantService.getRole() == UserRole.MANAGER) {
             Employee manager = getCurrentManager();
-            return attendanceRepository.findAllByEmployeeManagerIdAndEmployeeOrganizationId(
+            return attendanceRepository.findAllByEmployee_Manager_IdAndEmployee_Organization_Id(
                     manager.getId(), organizationId, pageable
             ).map(AttendanceMapper::toResponse);
         }

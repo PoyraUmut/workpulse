@@ -108,9 +108,9 @@ class AttendanceServiceImplTest {
         User user=mock(User.class); Attendance attendance=attendance(UUID.randomUUID(),report,LocalDateTime.now());
         when(tenantService.getRole()).thenReturn(UserRole.MANAGER); when(tenantService.getUserId()).thenReturn(userId); when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user)); when(user.getEmployee()).thenReturn(manager);
-        when(attendanceRepository.findAllByEmployeeManagerIdAndEmployeeOrganizationId(managerId,organizationId,pageable)).thenReturn(new PageImpl<>(List.of(attendance),pageable,1));
+        when(attendanceRepository.findAllByEmployee_Manager_IdAndEmployee_Organization_Id(managerId,organizationId,pageable)).thenReturn(new PageImpl<>(List.of(attendance),pageable,1));
         Page<AttendanceResponse> page=attendanceService.findAll(pageable);
-        assertEquals(1,page.getTotalElements()); verify(attendanceRepository).findAllByEmployeeManagerIdAndEmployeeOrganizationId(managerId,organizationId,pageable);
+        assertEquals(1,page.getTotalElements()); verify(attendanceRepository).findAllByEmployee_Manager_IdAndEmployee_Organization_Id(managerId,organizationId,pageable);
         verify(attendanceRepository,never()).findAllByEmployeeOrganizationId(any(),any());
     }
 
