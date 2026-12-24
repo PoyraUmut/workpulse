@@ -7,6 +7,7 @@ import com.workpulse.payroll.dto.response.PayrollComponentResponse;
 import com.workpulse.payroll.entity.Payroll;
 import com.workpulse.payroll.enums.PayrollStatus;
 import java.time.YearMonth;
+import java.util.List;
 
 public final class PayrollMapper {
 
@@ -49,7 +50,7 @@ public final class PayrollMapper {
         response.setNetSalary(payroll.getNetSalary());
         response.setComponents(List.of(
                 new PayrollComponentResponse("BASE_SALARY", "Temel ücret", "EARNING", payroll.getBaseSalary()),
-                new com.workpulse.payroll.dto.response.PayrollComponentResponse("OVERTIME", "Fazla mesai", "EARNING", payroll.getOvertimePayment()),
+                new PayrollComponentResponse("OVERTIME", "Fazla mesai", "EARNING", payroll.getOvertimePayment()),
                 new com.workpulse.payroll.dto.response.PayrollComponentResponse("BONUS", "Prim / bonus", "EARNING", payroll.getBonus()),
                 new com.workpulse.payroll.dto.response.PayrollComponentResponse("DEDUCTION", "Kesinti", "DEDUCTION", payroll.getDeduction())
         ));
