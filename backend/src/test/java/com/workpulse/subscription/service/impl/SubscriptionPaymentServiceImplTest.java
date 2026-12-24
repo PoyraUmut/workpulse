@@ -1,0 +1,158 @@
+package com.workpulse.subscription.service.impl;
+
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.organization.repository.OrganizationRepository;
+import com.workpulse.subscription.dto.request.ReviewSubscriptionPaymentRequest;
+import com.workpulse.subscription.dto.request.SubmitSubscriptionPaymentRequest;
+import com.workpulse.subscription.entity.Subscription;
+import com.workpulse.subscription.entity.SubscriptionPayment;
+import com.workpulse.subscription.enums.BillingPeriod;
+import com.workpulse.subscription.enums.PaymentStatus;
+import com.workpulse.subscription.enums.SubscriptionStatus;
+import com.workpulse.subscription.repository.SubscriptionPaymentRepository;
+import com.workpulse.subscription.repository.SubscriptionRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class SubscriptionPaymentServiceImplTest {
+
+    @Mock
+    private SubscriptionPaymentRepository paymentRepository;
+
+    @Mock
+    private SubscriptionRepository subscriptionRepository;
+
+    @Mock
+    private OrganizationRepository organizationRepository;
+
+    @Mock
+    private TenantService tenantService;
+
+    @InjectMocks
+    private SubscriptionPaymentServiceImpl paymentService;
+
+    @Test
+    void submit_shouldCreatePendingPaymentForCurrentOrganization() {
+        UUID organizationId = UUID.randomUUID();
+        Organization organization = new Organization();
+        organization.setName("WorkPulse Test");
+        organization.setCurrency("TRY");
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(paymentRepository.existsByOrganization_IdAndStatus(organizationId, PaymentStatus.PENDING))
+                .thenReturn(false);
+        when(organizationRepository.findById(organizationId)).thenReturn(Optional.of(organization));
+        when(paymentRepository.save(any(SubscriptionPayment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = paymentService.submit(new SubmitSubscriptionPaymentRequest(
+                "starter", BillingPeriod.MONTHLY, new BigDecimal("1250.00"), "BANK-REF-01", "Monthly payment"
+        ));
+
+        assertEquals(PaymentStatus.PENDING, response.status());
+        assertEquals("STARTER", response.planCode());
+        assertEquals("TRY", response.currency());
+        assertEquals(new BigDecimal("1250.00"), response.amount());
+    }
+
+    @Test
+    void submit_shouldRejectSecondPendingPayment() {
+        UUID organizationId = UUID.randomUUID();
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(paymentRepository.existsByOrganization_IdAndStatus(organizationId, PaymentStatus.PENDING))
+                .thenReturn(true);
+
+        assertThrows(BusinessException.class, () -> paymentService.submit(new SubmitSubscriptionPaymentRequest(
+                "STARTER", BillingPeriod.MONTHLY, new BigDecimal("1250.00"), "BANK-REF-02", null
+        )));
+        verify(paymentRepository, never()).save(any(SubscriptionPayment.class));
+    }
+
+    @Test
+    void approve_shouldActivateSubscriptionOnlyAfterPlatformReview() {
+        UUID paymentId = UUID.randomUUID();
+        UUID organizationId = UUID.randomUUID();
+        UUID reviewerId = UUID.randomUUID();
+        Organization organization = new Organization();
+        organization.setName("WorkPulse Test");
+        SubscriptionPayment payment = new SubscriptionPayment();
+        payment.setOrganization(organization);
+        payment.setPlanCode("STARTER");
+        payment.setBillingPeriod(BillingPeriod.YEARLY);
+        payment.setAmount(new BigDecimal("10000.00"));
+        payment.setCurrency("TRY");
+        payment.setTransferReference("BANK-REF-03");
+        payment.setStatus(PaymentStatus.PENDING);
+        Subscription subscription = new Subscription();
+        subscription.setOrganization(organization);
+        subscription.setPlanCode("TRIAL");
+        subscription.setStatus(SubscriptionStatus.EXPIRED);
+        subscription.setTrialStartedAt(LocalDateTime.now().minusDays(30));
+        subscription.setTrialEndsAt(LocalDateTime.now());
+        subscription.setCurrentPeriodStart(LocalDateTime.now().minusDays(30));
+        subscription.setCurrentPeriodEnd(LocalDateTime.now());
+        when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
+        when(subscriptionRepository.findByOrganization_Id(any())).thenReturn(Optional.of(subscription));
+        when(tenantService.getUserId()).thenReturn(reviewerId);
+        when(paymentRepository.save(payment)).thenReturn(payment);
+        when(subscriptionRepository.save(subscription)).thenReturn(subscription);
+
+        var response = paymentService.approve(paymentId,
+                new ReviewSubscriptionPaymentRequest(new BigDecimal("10000.00"), "Transfer verified"));
+
+        assertEquals(PaymentStatus.APPROVED, response.status());
+        assertEquals(SubscriptionStatus.ACTIVE, subscription.getStatus());
+        assertEquals("STARTER", subscription.getPlanCode());
+        assertEquals(reviewerId, payment.getReviewedBy());
+        assertEquals(1, java.time.Duration.between(
+                subscription.getCurrentPeriodStart(), subscription.getCurrentPeriodEnd()
+        ).toDays() / 365);
+        verify(subscriptionRepository).save(subscription);
+    }
+
+    @Test
+    void reject_shouldNotActivateSubscription() {
+        UUID paymentId = UUID.randomUUID();
+        Organization organization = new Organization();
+        organization.setName("WorkPulse Test");
+        SubscriptionPayment payment = new SubscriptionPayment();
+        payment.setOrganization(organization);
+        payment.setStatus(PaymentStatus.PENDING);
+        when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
+        when(tenantService.getUserId()).thenReturn(UUID.randomUUID());
+        when(paymentRepository.save(payment)).thenReturn(payment);
+
+        var response = paymentService.reject(paymentId, "Reference could not be verified");
+
+        assertEquals(PaymentStatus.REJECTED, response.status());
+        verify(subscriptionRepository, never()).save(any(Subscription.class));
+    }
+
+    @Test
+    void approve_shouldRejectAlreadyReviewedPayment() {
+        UUID paymentId = UUID.randomUUID();
+        SubscriptionPayment payment = new SubscriptionPayment();
+        payment.setStatus(PaymentStatus.REJECTED);
+        when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
+
+        assertThrows(BusinessException.class, () -> paymentService.approve(paymentId,
+                new ReviewSubscriptionPaymentRequest(new BigDecimal("1000.00"), null)));
+    }
+}
