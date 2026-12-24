@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds tenant payment submissions, platform Super Admin payment review, paid subscription activation, period-end cancellation and a 7-day grace lifecycle. Frontend CI passed on branch head `71370875`; backend CI is running for the latest lifecycle refinements. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds tenant payment submissions, platform Super Admin payment review, paid subscription activation, period-end cancellation and a 7-day grace lifecycle. Backend build/unit tests (190 tests) and frontend CI passed on code commit `71370875`. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -247,5 +247,5 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Paid subscriptions enter PAST_DUE at period end, keep application access during a 7-day grace period, then become EXPIRED. Period-end cancellation becomes CANCELLED and access is restricted.
 - Trial cancellation is finalized as CANCELLED at the trial end. The backend handles late first access after the grace period without granting an extra grace window.
 - Backend tests cover payment submission, duplicate pending requests, approval/rejection, amount mismatch, early renewal, trial cancellation, paid expiry and grace-period transitions.
-- Frontend CI passed on branch head `71370875`. Backend build and tests passed on earlier branch head `2a7716b6`; later trial/grace edge-case refinements are still awaiting the latest CI result.
+- Frontend CI passed on branch head `71370875`. Backend build/unit tests (190 tests) and frontend CI passed on code commit `71370875`.
 - Pricing catalog/limits, bank account instructions, payment proof upload and export-only expired access remain unimplemented. No package prices or bank details are fabricated.
