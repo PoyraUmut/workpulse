@@ -25,7 +25,7 @@
 - Providers, guest/protected route wrappers, login/register pages, auth session module and Axios interceptors exist.
 - Auth session uses browser `sessionStorage`; Axios attaches Bearer token, clears session/redirects on 401 and shows toast on 403.
 - Dashboard displays active employees, present today, pending leave, absent today, recent activity and quick links.
-- Employee, manager team, leave, branch, department and attendance feature pages exist. Shift planning now has a Turkish page for one-off and weekly recurring assignments, employee schedule views and manager team scoping. Payroll and document workflows still need complete employee-facing vertical slices and end-to-end validation.
+- Employee, manager team, leave, branch, department and attendance feature pages exist. Shift planning now has a Turkish page for one-off and weekly recurring assignments, employee schedule views and manager team scoping. The payroll workflow now has administrator management and employee/manager self-service views; document workflows still need a complete employee-facing vertical slice and end-to-end validation.
 - Frontend has dev/build/lint/preview scripts but no dedicated Vitest/RTL/Playwright setup.
 - Frontend is not a Docker Compose service.
 
