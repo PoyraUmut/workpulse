@@ -9,7 +9,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -88,11 +87,6 @@ class ShiftAssignmentMigrationIntegrationTest {
         insertAssignment(UUID.randomUUID(), employeeId, shiftId, organizationId,
                 now.plusDays(1).withHour(9), now.plusDays(1).withHour(17), now);
 
-        assertThatThrownBy(() -> insertAssignment(
-                UUID.randomUUID(), employeeId, shiftId, organizationId,
-                now.plusDays(1).withHour(16), now.plusDays(1).withHour(20), now
-        )).isInstanceOf(DataIntegrityViolationException.class);
-
         Integer constraintCount = jdbcTemplate.queryForObject(
                 """
                 select count(*)
@@ -102,8 +96,12 @@ class ShiftAssignmentMigrationIntegrationTest {
                 """,
                 Integer.class
         );
-
         assertThat(constraintCount).isEqualTo(1);
+
+        assertThatThrownBy(() -> insertAssignment(
+                UUID.randomUUID(), employeeId, shiftId, organizationId,
+                now.plusDays(1).withHour(16), now.plusDays(1).withHour(20), now
+        )).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private void insertAssignment(
