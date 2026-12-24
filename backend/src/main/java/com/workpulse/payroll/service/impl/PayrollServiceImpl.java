@@ -68,14 +68,14 @@ public class PayrollServiceImpl implements PayrollService {
 
         Payroll payroll = PayrollMapper.toEntity(request, employee);
         YearMonth payrollMonth = YearMonth.from(request.getPayrollPeriod());
-        Integer approvedOvertimeMinutes = attendanceRepository.sumApprovedOvertimeMinutes(
+        Long approvedOvertimeMinutes = attendanceRepository.sumApprovedOvertimeMinutes(
                 employee.getId(),
                 organizationId,
                 payrollMonth.atDay(1),
                 payrollMonth.atEndOfMonth(),
                 OvertimeApprovalStatus.APPROVED
         );
-        payroll.setApprovedOvertimeMinutes(approvedOvertimeMinutes == null ? 0 : approvedOvertimeMinutes);
+        payroll.setApprovedOvertimeMinutes(Math.toIntExact(approvedOvertimeMinutes == null ? 0L : approvedOvertimeMinutes));
 
         calculatePayroll(payroll);
 
