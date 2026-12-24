@@ -17,6 +17,7 @@ import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.shift.entity.Shift;
 import com.workpulse.shift.entity.ShiftAssignment;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import org.junit.jupiter.api.Test;
@@ -63,12 +64,15 @@ class AttendanceServiceImplTest {
         LocalDateTime scheduledStart=LocalDateTime.now().minusMinutes(17);
         LocalDateTime scheduledEnd=scheduledStart.plusHours(8);
         ShiftAssignment assignment=mock(ShiftAssignment.class);
+        Shift shift=mock(Shift.class);
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
         when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false);
         when(shiftAssignmentRepository.findMatchingAssignment(eq(employeeId),eq(organizationId),any(LocalDateTime.class))).thenReturn(Optional.of(assignment));
         when(assignment.getStartAt()).thenReturn(scheduledStart);
         when(assignment.getEndAt()).thenReturn(scheduledEnd);
+        when(assignment.getShift()).thenReturn(shift);
+        when(shift.getBreakMinutes()).thenReturn(30);
         when(attendanceRepository.save(any(Attendance.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
@@ -160,5 +164,5 @@ class AttendanceServiceImplTest {
     }
 
     private Employee employee(UUID id){Employee employee=mock(Employee.class); lenient().when(employee.getId()).thenReturn(id); lenient().when(employee.getFirstName()).thenReturn("Ada"); lenient().when(employee.getLastName()).thenReturn("Lovelace"); lenient().when(employee.getEmail()).thenReturn("ada@test.com"); return employee;}
-    private Attendance attendance(UUID id,Employee employee,LocalDateTime checkIn){Attendance attendance=mock(Attendance.class); lenient().when(attendance.getId()).thenReturn(id); lenient().when(attendance.getEmployee()).thenReturn(employee); lenient().when(attendance.getWorkDate()).thenReturn(LocalDate.now()); lenient().when(attendance.getCheckIn()).thenReturn(checkIn); lenient().when(attendance.getCheckOut()).thenReturn(LocalDateTime.now()); lenient().when(attendance.getWorkingMinutes()).thenReturn(540); lenient().when(attendance.getOvertimeMinutes()).thenReturn(60); lenient().when(attendance.getStatus()).thenReturn(AttendanceStatus.PRESENT); lenient().when(attendance.getNotes()).thenReturn(null); lenient().when(attendance.isCheckedOut()).thenReturn(false); return attendance;}
+    private Attendance attendance(UUID id,Employee employee,LocalDateTime checkIn){Attendance attendance=mock(Attendance.class); lenient().when(attendance.getId()).thenReturn(id); lenient().when(attendance.getEmployee()).thenReturn(employee); lenient().when(attendance.getWorkDate()).thenReturn(LocalDate.now()); lenient().when(attendance.getCheckIn()).thenReturn(checkIn); lenient().when(attendance.getCheckOut()).thenReturn(LocalDateTime.now()); lenient().when(attendance.getWorkingMinutes()).thenReturn(540); lenient().when(attendance.getOvertimeMinutes()).thenReturn(60); lenient().when(attendance.getActualBreakMinutes()).thenReturn(0); lenient().when(attendance.getScheduledBreakMinutes()).thenReturn(30); lenient().when(attendance.getBreakStartedAt()).thenReturn(null); lenient().when(attendance.getStatus()).thenReturn(AttendanceStatus.PRESENT); lenient().when(attendance.getNotes()).thenReturn(null); lenient().when(attendance.isCheckedOut()).thenReturn(false); return attendance;}
 }
