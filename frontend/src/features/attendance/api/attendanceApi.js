@@ -33,3 +33,13 @@ export async function endCurrentEmployeeBreak() {
   const response = await api.post("/api/v1/attendance/mine/break/end");
   return response.data;
 }
+
+export async function approveAttendanceOvertime(attendanceId) {
+  const response = await api.post(`/api/v1/attendance/${attendanceId}/overtime/approve`);
+  return response.data;
+}
+
+export async function rejectAttendanceOvertime(attendanceId) {
+  const response = await api.post(`/api/v1/attendance/${attendanceId}/overtime/reject`);
+  return response.data;
+}
