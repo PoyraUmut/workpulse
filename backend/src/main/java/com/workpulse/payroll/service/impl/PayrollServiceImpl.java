@@ -23,6 +23,9 @@ import com.workpulse.payroll.enums.PayrollStatus;
 import com.workpulse.payroll.mapper.PayrollMapper;
 import com.workpulse.payroll.repository.PayrollRepository;
 import com.workpulse.payroll.service.PayrollService;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -49,6 +52,7 @@ public class PayrollServiceImpl implements PayrollService {
     private final UserRepository userRepository;
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -178,6 +182,8 @@ public class PayrollServiceImpl implements PayrollService {
 
         Payroll savedPayroll = payrollRepository.save(payroll);
 
+        notifyEmployee(payroll, "Bordronuz onaylandı", payroll.getPayrollPeriod().getYear() + "-" + String.format("%02d", payroll.getPayrollPeriod().getMonthValue()) + " dönemi bordronuz onaylandı.");
+
         auditLogService.log(
                 AuditModule.PAYROLL,
                 AuditAction.APPROVE,
@@ -205,6 +211,8 @@ public class PayrollServiceImpl implements PayrollService {
         payroll.setPaymentDate(LocalDate.now());
 
         Payroll savedPayroll = payrollRepository.save(payroll);
+
+        notifyEmployee(payroll, "Bordronuz ödendi", payroll.getPayrollPeriod().getYear() + "-" + String.format("%02d", payroll.getPayrollPeriod().getMonthValue()) + " dönemi bordronuz ödendi.");
 
         auditLogService.log(
                 AuditModule.PAYROLL,
@@ -261,6 +269,15 @@ public class PayrollServiceImpl implements PayrollService {
         auditLogService.log(AuditModule.PAYROLL, AuditAction.UPDATE, record.getId(),
                 "Payroll period " + year + "-" + String.format("%02d", month) + " closed.");
         return new PayrollPeriodResponse(year, month, record.getStatus(), payrollCount, paidCount, record.getClosedAt());
+    }
+
+    private void notifyEmployee(Payroll payroll, String title, String message) {
+        userRepository.findByEmployee_IdAndOrganization_Id(
+                payroll.getEmployee().getId(),
+                tenantService.getOrganizationId()
+        ).ifPresent(user -> notificationService.create(
+                new CreateNotificationRequest(title, message, NotificationType.PAYROLL, user.getId())
+        ));
     }
 
     private YearMonth validatePeriod(int year, int month) {
