@@ -71,20 +71,11 @@ class PayrollServiceImplTest {
         employeeId = UUID.randomUUID();
         userId = UUID.randomUUID();
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
-        when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
-                .thenReturn(Optional.of(employee));
-        when(employee.getId()).thenReturn(employeeId);
-        when(employee.getFirstName()).thenReturn("Ada");
-        when(employee.getLastName()).thenReturn("Lovelace");
-        when(payrollRepository.existsByEmployeeIdAndPayrollPeriod(
-                employeeId, LocalDate.of(2026, 12, 15)
-        )).thenReturn(false);
-        when(payrollRepository.save(any(Payroll.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
     void create_shouldSnapshotApprovedOvertimeMinutesForWholePayrollMonth() {
+        stubCreatePayroll();
         when(attendanceRepository.sumApprovedOvertimeMinutes(
                 employeeId,
                 organizationId,
@@ -108,6 +99,7 @@ class PayrollServiceImplTest {
 
     @Test
     void create_shouldUseZeroWhenNoApprovedOvertimeExists() {
+        stubCreatePayroll();
         when(attendanceRepository.sumApprovedOvertimeMinutes(
                 employeeId,
                 organizationId,
@@ -154,6 +146,19 @@ class PayrollServiceImplTest {
         verify(payrollRepository, never()).findAllByEmployeeIdAndEmployeeOrganizationId(
                 any(), any(), any()
         );
+    }
+
+    private void stubCreatePayroll() {
+        when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
+                .thenReturn(Optional.of(employee));
+        when(employee.getId()).thenReturn(employeeId);
+        when(employee.getFirstName()).thenReturn("Ada");
+        when(employee.getLastName()).thenReturn("Lovelace");
+        when(payrollRepository.existsByEmployeeIdAndPayrollPeriod(
+                employeeId, LocalDate.of(2026, 12, 15)
+        )).thenReturn(false);
+        when(payrollRepository.save(any(Payroll.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private CreatePayrollRequest createRequest() {
