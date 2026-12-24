@@ -13,6 +13,26 @@ import java.util.UUID;
 
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
 
+    Optional<ShiftAssignment> findByIdAndOrganization_Id(UUID id, UUID organizationId);
+
+    @Query("""
+            select case when count(a) > 0 then true else false end
+            from ShiftAssignment a
+            where a.id <> :assignmentId
+              and a.employee.id = :employeeId
+              and a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt < :endAt
+              and a.endAt > :startAt
+            """)
+    boolean existsOverlappingAssignmentExcludingId(
+            @Param("assignmentId") UUID assignmentId,
+            @Param("employeeId") UUID employeeId,
+            @Param("organizationId") UUID organizationId,
+            @Param("startAt") LocalDateTime startAt,
+            @Param("endAt") LocalDateTime endAt
+    );
+
     @Query("""
             select a
             from ShiftAssignment a
