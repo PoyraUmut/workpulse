@@ -119,6 +119,62 @@ class AttendanceServiceImplTest {
         assertEquals(attendanceId,response.id()); verify(attendanceRepository).save(attendance); verify(auditLogService).log(AuditModule.ATTENDANCE,AuditAction.CHECK_OUT,attendanceId,"Employee checked out: ada@test.com");
     }
 
+
+    @Test void startBreak_shouldMarkCurrentAttendanceAsOnBreak() {
+        UUID organizationId=UUID.randomUUID(),userId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        User user=mock(User.class);
+        Attendance attendance=mock(Attendance.class);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user));
+        when(user.getEmployee()).thenReturn(employee);
+        when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendanceRepository.save(attendance)).thenReturn(attendance);
+
+        attendanceService.startBreakForCurrentEmployee();
+
+        verify(attendance).setBreakStartedAt(any(LocalDateTime.class));
+        verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.UPDATE),any(),eq("Employee started a break."));
+    }
+
+    @Test void endBreak_shouldAddElapsedBreakMinutesAndClearActiveBreak() {
+        UUID organizationId=UUID.randomUUID(),userId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        User user=mock(User.class);
+        Attendance attendance=mock(Attendance.class);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user));
+        when(user.getEmployee()).thenReturn(employee);
+        when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getBreakStartedAt()).thenReturn(LocalDateTime.now().minusMinutes(21));
+        when(attendance.getActualBreakMinutes()).thenReturn(12);
+        when(attendanceRepository.save(attendance)).thenReturn(attendance);
+
+        attendanceService.endBreakForCurrentEmployee();
+
+        org.mockito.ArgumentCaptor<Integer> breakCaptor=org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(attendance).setActualBreakMinutes(breakCaptor.capture());
+        verify(attendance).setBreakStartedAt(null);
+        org.junit.jupiter.api.Assertions.assertTrue(breakCaptor.getValue() >= 32);
+        org.junit.jupiter.api.Assertions.assertTrue(breakCaptor.getValue() <= 34);
+    }
+
+    @Test void checkOut_shouldRejectWhenBreakIsStillActive() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        Attendance attendance=mock(Attendance.class);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getBreakStartedAt()).thenReturn(LocalDateTime.now().minusMinutes(5));
+
+        assertThrows(BusinessException.class,()->attendanceService.checkOut(new CheckOutRequest(employeeId)));
+
+        verify(attendanceRepository,never()).save(any());
+    }
+
     @Test void checkOut_shouldThrowResourceNotFoundException_whenAttendanceMissing() {
         UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class,()->attendanceService.checkOut(new CheckOutRequest(employeeId))); verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
