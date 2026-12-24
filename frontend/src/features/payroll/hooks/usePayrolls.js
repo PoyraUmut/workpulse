@@ -30,7 +30,11 @@ export function useCreatePayroll() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createPayroll,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payrolls"] }),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["payrolls"] });
+      const [year, month] = variables.payrollPeriod.split("-").map(Number);
+      queryClient.invalidateQueries({ queryKey: ["payroll-period", year, month] });
+    },
   });
 }
 
