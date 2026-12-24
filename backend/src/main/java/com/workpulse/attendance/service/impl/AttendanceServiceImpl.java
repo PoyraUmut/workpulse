@@ -163,7 +163,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     private void assertCanRecordAttendance(Employee employee) {
         UserRole role = tenantService.getRole();
-        if (role == UserRole.ADMIN || role == UserRole.SUPER_ADMIN) {
+        if (role != UserRole.EMPLOYEE && role != UserRole.MANAGER) {
             return;
         }
         User currentUser = userRepository.findByIdAndOrganization_Id(

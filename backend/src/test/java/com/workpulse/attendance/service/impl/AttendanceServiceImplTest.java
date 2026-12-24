@@ -44,7 +44,7 @@ class AttendanceServiceImplTest {
     @InjectMocks AttendanceServiceImpl attendanceService;
 
     @Test void checkIn_shouldSaveAuditAndReturnResponse_whenEmployeeHasNotCheckedIn() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance saved=attendance(attendanceId,employee,LocalDateTime.now()); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndWorkDate(employee,LocalDate.now())).thenReturn(false); when(attendanceRepository.save(any(Attendance.class))).thenReturn(saved);
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance saved=attendance(attendanceId,employee,LocalDateTime.now()); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false); when(attendanceRepository.save(any(Attendance.class))).thenReturn(saved);
         AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
         assertEquals(attendanceId,response.id()); verify(attendanceRepository).save(any(Attendance.class)); verify(auditLogService).log(AuditModule.ATTENDANCE,AuditAction.CHECK_IN,attendanceId,"Employee checked in: ada@test.com");
     }
@@ -61,7 +61,7 @@ class AttendanceServiceImplTest {
     }
 
     @Test void checkOut_shouldSaveAuditAndReturnResponse_whenAttendanceIsOpen() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance attendance=attendance(attendanceId,employee,LocalDateTime.now().minusHours(9)); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.findByEmployeeAndWorkDate(employee,LocalDate.now())).thenReturn(Optional.of(attendance)); when(attendanceRepository.save(attendance)).thenReturn(attendance);
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance attendance=attendance(attendanceId,employee,LocalDateTime.now().minusHours(9)); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance)); when(attendanceRepository.save(attendance)).thenReturn(attendance);
         AttendanceResponse response=attendanceService.checkOut(new CheckOutRequest(employeeId));
         assertEquals(attendanceId,response.id()); verify(attendanceRepository).save(attendance); verify(auditLogService).log(AuditModule.ATTENDANCE,AuditAction.CHECK_OUT,attendanceId,"Employee checked out: ada@test.com");
     }
