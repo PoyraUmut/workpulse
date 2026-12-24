@@ -48,7 +48,7 @@ function EmployeeStatus({ status }) {
   );
 }
 
-function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isPending, onCancel }) {
+function EmployeeForm({ employee, departments = [], branches = [], employees = [], onSubmit, isPending, onCancel }) {
   const [form, setForm] = useState({
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
@@ -59,6 +59,8 @@ function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isP
     salary: employee?.salary?.toString() ?? "",
     departmentId: employee?.departmentId ?? "",
     branchId: employee?.branchId ?? "",
+    managerId: employee?.managerId ?? "",
+    isManager: Boolean(employee?.isManager),
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -82,6 +84,8 @@ function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isP
       salary: Number(form.salary),
       ...(employee ? {} : { departmentId: form.departmentId }),
       branchId: form.branchId,
+      managerId: form.managerId || null,
+      isManager: form.isManager,
     };
 
     onSubmit(payload, {
@@ -100,6 +104,8 @@ function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isP
           salary: "",
           departmentId: "",
           branchId: "",
+          managerId: "",
+          isManager: false,
         });
         setSuccess("Çalışan kaydedildi. Hesap aktivasyon daveti e-posta adresine gönderildi.");
       },
@@ -138,6 +144,18 @@ function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isP
           <select value={form.branchId} onChange={update("branchId")} required className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600">
             <option value="">Şube seçin</option>
             {branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
+          </select>
+        </label>
+
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={form.isManager} onChange={(event) => setForm((current) => ({ ...current, isManager: event.target.checked, managerId: event.target.checked ? "" : current.managerId }))} />
+          Bu çalışan ekip yöneticisi olacak
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">Doğrudan yönetici</span>
+          <select value={form.managerId} onChange={update("managerId")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600" disabled={form.isManager}>
+            <option value="">Yönetici seçilmedi</option>
+            {employees.filter((candidate) => candidate.isManager && candidate.id !== employee?.id && candidate.status === "ACTIVE").map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.firstName} {candidate.lastName}</option>)}
           </select>
         </label>
         {!employee ? (
