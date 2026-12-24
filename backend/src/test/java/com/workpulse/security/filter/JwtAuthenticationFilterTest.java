@@ -134,16 +134,15 @@ class JwtAuthenticationFilterTest {
     }
 
     private User createUser(UUID userId, UUID organizationId, boolean enabled) {
-        Organization organization = new Organization();
-        organization.setId(organizationId);
+        Organization organization = mock(Organization.class);
+        when(organization.getId()).thenReturn(organizationId);
 
-        User user = new User();
-        user.setId(userId);
-        user.setEmail("admin@workpulse.test");
-        user.setPassword("encoded");
-        user.setRole(UserRole.ADMIN);
-        user.setEnabled(enabled);
-        user.setOrganization(organization);
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+        when(user.getEmail()).thenReturn("admin@workpulse.test");
+        when(user.getRole()).thenReturn(UserRole.ADMIN);
+        when(user.getEnabled()).thenReturn(enabled);
+        when(user.getOrganization()).thenReturn(organization);
         return user;
     }
 
