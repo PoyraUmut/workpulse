@@ -72,7 +72,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                         if (claimsMatchCurrentUser) {
                             UserDetails userDetails =
-                                    userDetailsService.loadUserByUsername(user.getEmail());
+                                    userDetailsService.loadUserByUser(user);
 
                             TenantInfo tenantInfo = new TenantInfo(
                                     user.getId(),
