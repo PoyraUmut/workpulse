@@ -62,6 +62,11 @@ public class LeaveServiceImpl implements LeaveService {
             throw new BusinessException("End date cannot be before start date.");
         }
 
+        if (request.leaveType() == com.workpulse.leave.enums.LeaveType.ANNUAL
+                && request.startDate().getYear() != request.endDate().getYear()) {
+            throw new BusinessException("Annual leave requests must be within one calendar year.");
+        }
+
         Employee employee = getEmployeeById(request.employeeId());
 
         boolean hasOverlappingLeave =
