@@ -99,6 +99,7 @@ function EmployeeForm({ employee, departments = [], branches = [], onSubmit, isP
           hireDate: "",
           salary: "",
           departmentId: "",
+          branchId: "",
         });
         setSuccess("Çalışan kaydedildi. Hesap aktivasyon daveti e-posta adresine gönderildi.");
       },
@@ -206,6 +207,8 @@ export default function EmployeePage() {
         <EmployeeForm
           key={editingEmployee.id}
           employee={editingEmployee}
+          departments={departments}
+          branches={branches}
           onSubmit={(employee, callbacks) => updateMutation.mutate(
             { id: editingEmployee.id, employee },
             { ...callbacks, onSuccess: (updated) => {
@@ -216,19 +219,20 @@ export default function EmployeePage() {
           isPending={updateMutation.isPending}
           onCancel={() => setEditingEmployee(null)}
         />
-      ) : departmentsQuery.isLoading ? (
+      ) : departmentsQuery.isLoading || branchesQuery.isLoading ? (
         <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />
-      ) : departmentsQuery.error ? (
+      ) : departmentsQuery.error || branchesQuery.error ? (
         <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700" role="alert">
           Departmanlar yüklenemedi. Çalışan eklemek için departman bilgisi gereklidir.
         </div>
-      ) : departments.length === 0 ? (
+      ) : departments.length === 0 || branches.length === 0 ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
           Henüz departman bulunmuyor. Çalışan eklemeden önce en az bir departman oluşturulmalı.
         </div>
       ) : (
         <CreateEmployeeForm
           departments={departments}
+          branches={branches}
           onSubmit={(employee, callbacks) => createMutation.mutate(employee, callbacks)}
           isPending={createMutation.isPending}
         />
