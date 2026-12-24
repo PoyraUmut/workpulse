@@ -30,4 +30,11 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
             Pageable pageable
     );
 
+    @EntityGraph(attributePaths = "employee")
+    Page<Document> findAllByEmployee_Manager_IdAndOrganization_Id(
+            UUID managerId,
+            UUID organizationId,
+            Pageable pageable
+    );
+
 }
