@@ -178,7 +178,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
-    @PreAuthorize("hasRole('EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
     public Page<AttendanceResponse> findForCurrentEmployee(Pageable pageable) {
         Employee employee = getCurrentEmployee();
         return attendanceRepository.findAllByEmployeeIdAndEmployeeOrganizationId(

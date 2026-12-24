@@ -60,7 +60,7 @@ public class AttendanceController {
     }
 
     @GetMapping("/mine")
-    @PreAuthorize("hasRole('EMPLOYEE')")
+    @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
     @Operation(summary = "Get current employee attendance records")
     public PageResponse<AttendanceResponse> findMine(@ParameterObject Pageable pageable) {
         return PageResponse.from(attendanceService.findForCurrentEmployee(pageable));
