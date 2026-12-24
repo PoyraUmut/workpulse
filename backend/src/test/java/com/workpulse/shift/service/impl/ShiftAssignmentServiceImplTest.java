@@ -1,0 +1,141 @@
+package com.workpulse.shift.service.impl;
+
+import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.shift.dto.request.CreateShiftAssignmentRequest;
+import com.workpulse.shift.entity.Shift;
+import com.workpulse.shift.entity.ShiftAssignment;
+import com.workpulse.shift.repository.ShiftAssignmentRepository;
+import com.workpulse.shift.repository.ShiftRepository;
+import com.workpulse.auth.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class ShiftAssignmentServiceImplTest {
+
+    @Mock ShiftAssignmentRepository shiftAssignmentRepository;
+    @Mock ShiftRepository shiftRepository;
+    @Mock EmployeeRepository employeeRepository;
+    @Mock UserRepository userRepository;
+    @Mock TenantService tenantService;
+    @Mock AuditLogService auditLogService;
+    @Mock Employee employee;
+    @Mock Shift shift;
+    @Mock Organization organization;
+    @InjectMocks ShiftAssignmentServiceImpl shiftAssignmentService;
+
+    private UUID organizationId;
+    private UUID employeeId;
+    private UUID shiftId;
+
+    @BeforeEach
+    void setUp() {
+        organizationId = UUID.randomUUID();
+        employeeId = UUID.randomUUID();
+        shiftId = UUID.randomUUID();
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(tenantService.getCurrentOrganization()).thenReturn(organization);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
+                .thenReturn(java.util.Optional.of(employee));
+        when(employee.getId()).thenReturn(employeeId);
+        when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+        when(employee.getFullName()).thenReturn("Ada Lovelace");
+        when(shiftRepository.findByIdAndOrganization_Id(shiftId, organizationId))
+                .thenReturn(java.util.Optional.of(shift));
+        when(shift.getActive()).thenReturn(true);
+        when(shift.getId()).thenReturn(shiftId);
+        when(shift.getName()).thenReturn("Morning");
+        when(shift.getBreakMinutes()).thenReturn(30);
+        when(shiftAssignmentRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void assign_shouldCreateSingleOvernightAssignment() {
+        LocalDateTime start = LocalDateTime.of(2026, 12, 24, 22, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 12, 25, 6, 0);
+        when(shiftAssignmentRepository.existsOverlappingAssignment(employeeId, organizationId, start, end))
+                .thenReturn(false);
+
+        var result = shiftAssignmentService.assign(
+                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
+        );
+
+        assertEquals(1, result.size());
+        assertEquals(start, result.get(0).startAt());
+        assertEquals(end, result.get(0).endAt());
+        verify(shiftAssignmentRepository).saveAll(anyList());
+    }
+
+    @Test
+    void assign_shouldCreateWeeklyOccurrencesUntilRequestedDate() {
+        LocalDateTime start = LocalDateTime.of(2026, 12, 21, 9, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 12, 21, 17, 0);
+        when(shiftAssignmentRepository.existsOverlappingAssignment(
+                eq(employeeId), eq(organizationId), any(), any()
+        )).thenReturn(false);
+
+        var result = shiftAssignmentService.assign(
+                new CreateShiftAssignmentRequest(
+                        employeeId, shiftId, start, end,
+                        Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
+                        start.toLocalDate().plusDays(9)
+                )
+        );
+
+        assertEquals(4, result.size());
+        verify(shiftAssignmentRepository, times(4)).existsOverlappingAssignment(
+                eq(employeeId), eq(organizationId), any(), any()
+        );
+        verify(shiftAssignmentRepository).saveAll(anyList());
+    }
+
+    @Test
+    void assign_shouldRejectOverlappingAssignmentsWithoutSavingAny() {
+        LocalDateTime start = LocalDateTime.of(2026, 12, 24, 9, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 12, 24, 17, 0);
+        when(shiftAssignmentRepository.existsOverlappingAssignment(employeeId, organizationId, start, end))
+                .thenReturn(true);
+
+        assertThrows(BusinessException.class, () -> shiftAssignmentService.assign(
+                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
+        ));
+
+        verify(shiftAssignmentRepository, never()).saveAll(anyList());
+        verifyNoInteractions(auditLogService);
+    }
+
+    @Test
+    void assign_shouldRejectDurationLongerThanOneDay() {
+        LocalDateTime start = LocalDateTime.of(2026, 12, 24, 9, 0);
+        LocalDateTime end = start.plusDays(1).plusMinutes(1);
+
+        assertThrows(BusinessException.class, () -> shiftAssignmentService.assign(
+                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
+        ));
+
+        verifyNoInteractions(shiftAssignmentRepository, auditLogService);
+    }
+}
