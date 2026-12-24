@@ -1,0 +1,73 @@
+package com.workpulse.shift.repository;
+
+import com.workpulse.shift.entity.ShiftAssignment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
+
+    @Query("""
+            select case when count(a) > 0 then true else false end
+            from ShiftAssignment a
+            where a.employee.id = :employeeId
+              and a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt < :endAt
+              and a.endAt > :startAt
+            """)
+    boolean existsOverlappingAssignment(
+            @Param("employeeId") UUID employeeId,
+            @Param("organizationId") UUID organizationId,
+            @Param("startAt") LocalDateTime startAt,
+            @Param("endAt") LocalDateTime endAt
+    );
+
+    @Query("""
+            select a
+            from ShiftAssignment a
+            join fetch a.employee
+            join fetch a.shift
+            where a.employee.id = :employeeId
+              and a.organization.id = :organizationId
+              and a.active = true
+            """)
+    Page<ShiftAssignment> findAllForEmployee(
+            @Param("employeeId") UUID employeeId,
+            @Param("organizationId") UUID organizationId,
+            Pageable pageable
+    );
+
+    @Query("""
+            select a
+            from ShiftAssignment a
+            join fetch a.employee e
+            join fetch a.shift
+            where e.manager.id = :managerId
+              and a.organization.id = :organizationId
+              and a.active = true
+            """)
+    Page<ShiftAssignment> findAllForManagerTeam(
+            @Param("managerId") UUID managerId,
+            @Param("organizationId") UUID organizationId,
+            Pageable pageable
+    );
+
+    @Query("""
+            select a
+            from ShiftAssignment a
+            join fetch a.employee
+            join fetch a.shift
+            where a.organization.id = :organizationId
+              and a.active = true
+            """)
+    Page<ShiftAssignment> findAllForOrganization(
+            @Param("organizationId") UUID organizationId,
+            Pageable pageable
+    );
+}
