@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, commit `0bfe786f061280c9e17875a99dd13b8edb3700c3` (2026-12-24). This is an active development snapshot, not a production release. Backend CI for this exact commit is queued; the preceding attendance test build exposed a missing test import that was corrected before this snapshot.
+**Snapshot:** GitHub `development/workpulse-mvp`, commit `626ad67c3a7c7cc2a74334e742a8dc98904f2449` (2026-12-24). This is an active development snapshot, not a production release. Backend CI for this exact commit is queued; the preceding attendance test build exposed a missing test import that was corrected before this snapshot.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -56,7 +56,7 @@
 
 ## Latest development work
 - Manager leave approval/rejection is authorized at the controller and scoped in the service to direct reports.
-- Payroll controller and service access are restricted to `SUPER_ADMIN` and `ADMIN`; dedicated salary permission design is still required.
+- Payroll controller and service access are restricted to tenant `ADMIN`; platform `SUPER_ADMIN` has no default tenant business access. Dedicated salary permission design is still required.
 - Attendance check-in/out uses authenticated employee ownership for `EMPLOYEE` and `MANAGER`, prevents multiple open sessions, supports overnight checkout, exposes identity-based `/api/v1/attendance/mine/check-in` and `/mine/check-out` endpoints, and limits manager history to direct reports.
 - Attendance UI is connected at `/attendance` for employee self-service, manager team visibility and administrator organization-wide visibility.
 - Fixed eight-hour overtime inference has been removed; overtime remains zero until effective schedules and approval workflows are implemented.
