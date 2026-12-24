@@ -24,6 +24,8 @@ public class PayrollResponse {
 
     private BigDecimal overtimePayment;
 
+    private Integer approvedOvertimeMinutes;
+
     private BigDecimal bonus;
 
     private BigDecimal deduction;
