@@ -31,6 +31,14 @@ function readRoleFromToken(token) {
   }
 }
 
+function getLocalDateValue() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function formatDate(value) {
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
@@ -130,7 +138,7 @@ function LeaveRequestForm({ onSubmit, isPending }) {
           type="date"
           value={startDate}
           onChange={(event) => setStartDate(event.target.value)}
-          min={new Date().toLocaleDateString("en-CA")}
+          min={getLocalDateValue()}
           required
         />
         <Input
@@ -222,8 +230,8 @@ export default function LeavePage() {
             isLoading={requestsQuery.isLoading}
             error={requestsQuery.error}
             canDecide={canDecide}
-            onOnayla={(id) => approveMutation.mutate(id)}
-            onReddet={(id) => rejectMutation.mutate(id)}
+            onApprove={(id) => approveMutation.mutate(id)}
+            onReject={(id) => rejectMutation.mutate(id)}
             isDeciding={approveMutation.isPending || rejectMutation.isPending}
           />
         </section>
@@ -280,7 +288,7 @@ function LeaveRequestList({
 
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
               <span>{formatDate(request.startDate)} – {formatDate(request.endDate)}</span>
-              <span>{request.totalDays} {request.totalDays === 1 ? "gün" : "gün"}</span>
+              <span>{request.totalDays} gün</span>
             </div>
 
             {request.reason ? (
@@ -289,7 +297,7 @@ function LeaveRequestList({
 
             {request.approvedByName ? (
               <p className="text-xs text-slate-500">
-                {request.status === "APPROVED" ? "Onaylandı" : "İşlem yapıldı"} tarafından {request.approvedByName}
+                Onaylayan: {request.approvedByName}
               </p>
             ) : null}
 
