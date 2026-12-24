@@ -120,6 +120,7 @@ class PayrollServiceImplTest {
         when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
                 .thenReturn(Optional.of(user));
         when(user.getEmployee()).thenReturn(employee);
+        when(employee.getId()).thenReturn(employeeId);
         when(payrollRepository.findAllByEmployeeIdAndEmployeeOrganizationId(
                 employeeId, organizationId, pageable
         )).thenReturn(Page.empty(pageable));
