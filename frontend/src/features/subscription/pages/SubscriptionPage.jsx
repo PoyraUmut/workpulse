@@ -117,7 +117,7 @@ export default function SubscriptionPage() {
           </p>
         ) : null}
 
-        {subscription.status === "TRIALING" && !subscription.cancelAtPeriodEnd ? (
+        {["TRIALING", "ACTIVE", "PAST_DUE"].includes(subscription.status) && !subscription.cancelAtPeriodEnd ? (
           <div className="mt-6 border-t border-slate-100 pt-5">
             {cancelMutation.error ? (
               <p role="alert" className="mb-3 text-sm text-red-700">
@@ -127,14 +127,14 @@ export default function SubscriptionPage() {
             <button
               type="button"
               onClick={() => {
-                if (window.confirm("Ücretsiz denemeyi dönem sonunda iptal etmek istiyor musunuz?")) {
+                if (window.confirm("Aboneliği mevcut dönem sonunda iptal etmek istiyor musunuz?")) {
                   cancelMutation.mutate();
                 }
               }}
               disabled={cancelMutation.isPending}
               className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              {cancelMutation.isPending ? "İşleniyor..." : "Deneme sonunda iptal et"}
+              {cancelMutation.isPending ? "İşleniyor..." : "Dönem sonunda iptal et"}
             </button>
           </div>
         ) : null}
