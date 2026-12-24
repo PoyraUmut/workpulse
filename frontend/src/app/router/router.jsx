@@ -5,6 +5,7 @@ import RegisterPage from "../../features/auth/pages/RegisterPage";
 import InvitationActivationPage from "../../features/auth/pages/InvitationActivationPage";
 import DashboardPage from "../../features/dashboard/pages/DashboardPage";
 import FeatureUnavailablePage from "../../features/dashboard/pages/FeatureUnavailablePage";
+import LeavePage from "../../features/leave/pages/LeavePage";
 import AppLayout from "../../layouts/AppLayout";
 import { ROUTES } from "../../lib/routes";
 import GuestRoute from "./GuestRoute";
@@ -48,7 +49,7 @@ export const router = createBrowserRouter([
           },
           {
             path: ROUTES.LEAVES,
-            element: <FeatureUnavailablePage title="Leave Management" />,
+            element: <LeavePage />,
           },
         ],
       },
