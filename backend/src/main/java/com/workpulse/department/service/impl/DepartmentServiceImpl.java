@@ -10,6 +10,7 @@ import com.workpulse.department.dto.request.CreateDepartmentRequest;
 import com.workpulse.department.dto.request.UpdateDepartmentRequest;
 import com.workpulse.department.dto.response.DepartmentResponse;
 import com.workpulse.department.entity.Department;
+import com.workpulse.department.enums.DepartmentStatus;
 import com.workpulse.department.mapper.DepartmentMapper;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.department.service.DepartmentService;
@@ -152,14 +153,15 @@ public class DepartmentServiceImpl implements DepartmentService {
 
         Department department = getDepartmentById(id);
 
+        department.setStatus(DepartmentStatus.PASSIVE);
+        departmentRepository.save(department);
+
         auditLogService.log(
                 AuditModule.DEPARTMENT,
-                AuditAction.DELETE,
+                AuditAction.UPDATE,
                 department.getId(),
-                "Department deleted: " + department.getName()
+                "Department deactivated: " + department.getName()
         );
-
-        departmentRepository.delete(department);
 
         log.info("Department deleted successfully. Id: {}", id);
     }
