@@ -67,7 +67,12 @@ public class S3FileStorageServiceImpl implements FileStorageService {
                     .build();
 
             ResponseBytes<GetObjectResponse> response = s3Client.getObjectAsBytes(request);
-            return new ByteArrayResource(response.asByteArray());
+            return new ByteArrayResource(response.asByteArray()) {
+                @Override
+                public String getFilename() {
+                    return storedFileName;
+                }
+            };
         } catch (S3Exception e) {
             if (e.statusCode() == 404) {
                 throw new FileStorageException("File not found.", e);
