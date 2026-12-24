@@ -116,6 +116,7 @@ class AttendanceServiceImplTest {
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
         when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getEmployee()).thenReturn(employee);
         when(attendance.getCheckIn()).thenReturn(checkIn);
         when(attendance.getScheduledStartAt()).thenReturn(checkIn);
         when(attendance.getScheduledEndAt()).thenReturn(checkIn.plusHours(8));
