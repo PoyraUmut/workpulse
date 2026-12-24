@@ -193,6 +193,9 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
     private void recordDecision(AttendanceCorrectionRequest correction, String decisionNote) {
         correction.setDecidedByUserId(tenantService.getUserId());
         correction.setDecidedAt(LocalDateTime.now());
+        if (decisionNote != null && decisionNote.length() > 500) {
+            throw new BusinessException("Decision note cannot exceed 500 characters.");
+        }
         if (decisionNote != null && !decisionNote.isBlank()) {
             correction.setDecisionNote(decisionNote.trim());
         }
@@ -202,7 +205,7 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
         if (!checkOut.isAfter(checkIn)) {
             throw new BusinessException("Corrected check-out must be after check-in.");
         }
-        if (Duration.between(checkIn, checkOut).toHours() > 24) {
+        if (Duration.between(checkIn, checkOut).toMinutes() > 24 * 60) {
             throw new BusinessException("Corrected attendance cannot exceed 24 hours.");
         }
     }
