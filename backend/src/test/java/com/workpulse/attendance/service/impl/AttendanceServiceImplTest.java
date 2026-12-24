@@ -139,6 +139,7 @@ class AttendanceServiceImplTest {
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
         when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getScheduledStartAt()).thenReturn(attendance.getCheckIn());
         when(attendance.getScheduledEndAt()).thenReturn(scheduledEnd);
         when(attendanceRepository.save(attendance)).thenReturn(attendance);
 
@@ -178,6 +179,7 @@ class AttendanceServiceImplTest {
         when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user));
         when(user.getEmployee()).thenReturn(employee);
         when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getEmployee()).thenReturn(employee);
         when(attendanceRepository.save(attendance)).thenReturn(attendance);
 
         attendanceService.startBreakForCurrentEmployee();
@@ -196,6 +198,7 @@ class AttendanceServiceImplTest {
         when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user));
         when(user.getEmployee()).thenReturn(employee);
         when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getEmployee()).thenReturn(employee);
         when(attendance.getBreakStartedAt()).thenReturn(LocalDateTime.now().minusMinutes(21));
         when(attendance.getActualBreakMinutes()).thenReturn(12);
         when(attendanceRepository.save(attendance)).thenReturn(attendance);
