@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds a personal notification inbox, unread count in the app header, admin-only notification creation, and leave decision notifications. Backend and frontend CI for this increment are pending. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds a personal notification inbox, unread count in the app header, admin-only notification creation, leave decision notifications, and employee alerts when payroll is approved or marked paid. Backend and frontend CI for the latest payroll-alert increment are pending. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -51,7 +51,7 @@
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
 | P1 | Payroll API access is restricted to organization administrators for management actions; employees and managers can view only their own payroll. Explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
 | P1 | Local file storage is path-hardened and upload-size limited; content signatures are checked against supported extensions and manager visibility restrictions for CONTRACT and IDENTITY are enforced. Private object storage and complete access auditing remain open. | Move to private storage, retain access audit, and complete document E2E validation. |
-| P2 | Notifications now have a personal inbox, unread count, mark-read/delete actions, admin-only manual creation, and employee alerts for leave approval/rejection. Notification delivery is synchronous and not yet backed by an outbox. | Transactional outbox, idempotency, retries, and notifications for other business events. |
+| P2 | Notifications now have a personal inbox, unread count, mark-read/delete actions, admin-only manual creation, and employee alerts for leave approval/rejection. Notification delivery is synchronous and not yet backed by an outbox. | Transactional outbox, idempotency, retries, and notifications for attendance correction decisions, shift changes, and other HR events. |
 | P2 | Employee, leave, attendance, shift and payroll screens exist, but several employee-facing workflows and full E2E journeys remain incomplete. | Complete remaining vertical slices and remove any residual placeholder flows. |
 | P2 | Frontend automated test tooling absent. | Add component and E2E tests. |
 
@@ -219,3 +219,10 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Leave approval and rejection now create a LEAVE notification for the employee's account when one exists. Employee account lookup is constrained by organization.
 - Added a service regression assertion for the approval notification. Backend build/unit tests and frontend CI must pass on the latest branch head before this increment is marked verified.
 - Remaining: transactional outbox, retry/idempotency, notification preferences, email/push delivery, and alerts for additional HR events.
+
+
+### Payroll lifecycle notifications (2026-12-25)
+- Employees now receive an in-app PAYROLL notification when an administrator approves their payroll and when it is marked as paid.
+- Employee account lookup is constrained by both employee ID and organization ID.
+- Added service tests for payroll approval and payment notification dispatch.
+- Notification dispatch is currently synchronous in the same business transaction. A transactional outbox, retry/idempotency and notification delivery preferences remain future hardening work.
