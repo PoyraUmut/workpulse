@@ -43,3 +43,11 @@ export async function rejectAttendanceOvertime(attendanceId) {
   const response = await api.post(`/api/v1/attendance/${attendanceId}/overtime/reject`);
   return response.data;
 }
+
+export async function recoverOpenAttendance(attendanceId, recovery) {
+  const response = await api.post(
+    `/api/v1/attendance/${attendanceId}/recover`,
+    recovery
+  );
+  return response.data;
+}
