@@ -6,6 +6,7 @@ import InvitationActivationPage from "../../features/auth/pages/InvitationActiva
 import DashboardPage from "../../features/dashboard/pages/DashboardPage";
 import FeatureUnavailablePage from "../../features/dashboard/pages/FeatureUnavailablePage";
 import LeavePage from "../../features/leave/pages/LeavePage";
+import EmployeePage from "../../features/employee/pages/EmployeePage";
 import AppLayout from "../../layouts/AppLayout";
 import { ROUTES } from "../../lib/routes";
 import GuestRoute from "./GuestRoute";
@@ -45,7 +46,7 @@ export const router = createBrowserRouter([
           },
           {
             path: ROUTES.EMPLOYEES,
-            element: <FeatureUnavailablePage title="Employee Management" />,
+            element: <EmployeePage />,
           },
           {
             path: ROUTES.LEAVES,
