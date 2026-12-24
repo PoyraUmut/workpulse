@@ -8,6 +8,12 @@ export async function getEmployees() {
   return response.data;
 }
 
+export async function getEmployee(id) {
+  const response = await api.get(`/api/v1/employees/${id}`);
+
+  return response.data;
+}
+
 export async function getDepartments() {
   const response = await api.get("/api/v1/departments", {
     params: { page: 0, size: 100, sort: "name,asc" },
@@ -18,6 +24,12 @@ export async function getDepartments() {
 
 export async function createEmployee(employee) {
   const response = await api.post("/api/v1/employees", employee);
+
+  return response.data;
+}
+
+export async function updateEmployee({ id, employee }) {
+  const response = await api.put(`/api/v1/employees/${id}`, employee);
 
   return response.data;
 }
