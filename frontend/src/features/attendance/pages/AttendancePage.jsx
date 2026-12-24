@@ -7,6 +7,8 @@ import {
   useCheckOut,
   useStartBreak,
   useEndBreak,
+  useApproveOvertime,
+  useRejectOvertime,
   useOwnAttendance,
   useTeamAttendance,
 } from "../hooks/useAttendance";
@@ -37,7 +39,7 @@ function formatTime(value) {
   }).format(new Date(value));
 }
 
-function AttendanceTable({ records, isLoading, error, title }) {
+function AttendanceTable({ records, isLoading, error, title, canApproveOvertime = false, onApproveOvertime, onRejectOvertime }) {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
@@ -70,6 +72,7 @@ function AttendanceTable({ records, isLoading, error, title }) {
                 <th className="px-5 py-3 font-semibold">Net çalışma</th>
                 <th className="px-5 py-3 font-semibold">Hesaplanan fazla mesai</th>
                 <th className="px-5 py-3 font-semibold">Durum</th>
+                {canApproveOvertime ? <th className="px-5 py-3 font-semibold">Mesai onayı</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -90,6 +93,20 @@ function AttendanceTable({ records, isLoading, error, title }) {
                       {record.checkOut ? "Tamamlandı" : "Devam ediyor"}
                     </span>
                   </td>
+                  {canApproveOvertime ? (
+                    <td className="px-5 py-4">
+                      {record.overtimeApprovalStatus === "PENDING" ? (
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => onApproveOvertime(record.id)} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Onayla</button>
+                          <button type="button" onClick={() => onRejectOvertime(record.id)} className="rounded-md bg-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-300">Reddet</button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-600">
+                          {record.overtimeApprovalStatus === "APPROVED" ? "Onaylandı" : record.overtimeApprovalStatus === "REJECTED" ? "Reddedildi" : "—"}
+                        </span>
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -117,6 +134,8 @@ export default function AttendancePage() {
   const checkOut = useCheckOut();
   const startBreak = useStartBreak();
   const endBreak = useEndBreak();
+  const approveOvertime = useApproveOvertime();
+  const rejectOvertime = useRejectOvertime();
 
   const ownRecords = ownQuery.data?.content ?? [];
   const teamRecords = teamQuery.data?.content ?? [];
@@ -124,8 +143,8 @@ export default function AttendancePage() {
   const hasOpenSession = Boolean(openSession);
   const isOnBreak = Boolean(openSession?.breakStartedAt);
 
-  const runAction = (mutation) => {
-    mutation.mutate(undefined, {
+  const runAction = (mutation, variables = undefined) => {
+    mutation.mutate(variables, {
       onError: (error) => {
         window.alert(error.response?.data?.message ?? "İşlem tamamlanamadı.");
       },
@@ -213,6 +232,9 @@ export default function AttendancePage() {
           records={teamRecords}
           isLoading={teamQuery.isLoading}
           error={teamQuery.error}
+          canApproveOvertime
+          onApproveOvertime={(attendanceId) => runAction(approveOvertime, attendanceId)}
+          onRejectOvertime={(attendanceId) => runAction(rejectOvertime, attendanceId)}
         />
       ) : null}
     </div>
