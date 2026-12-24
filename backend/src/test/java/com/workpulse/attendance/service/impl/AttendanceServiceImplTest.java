@@ -83,6 +83,54 @@ class AttendanceServiceImplTest {
         org.junit.jupiter.api.Assertions.assertTrue(response.lateMinutes() <= 18);
     }
 
+
+    @Test void checkIn_shouldMatchUpcomingShiftForEarlyArrival() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        LocalDateTime checkIn=LocalDateTime.now();
+        LocalDateTime scheduledStart=checkIn.plusMinutes(35);
+        LocalDateTime scheduledEnd=scheduledStart.plusHours(8);
+        ShiftAssignment assignment=mock(ShiftAssignment.class);
+        Shift shift=mock(Shift.class);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false);
+        when(shiftAssignmentRepository.findUpcomingAssignment(eq(employeeId),eq(organizationId),any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(Optional.of(assignment));
+        when(assignment.getStartAt()).thenReturn(scheduledStart);
+        when(assignment.getEndAt()).thenReturn(scheduledEnd);
+        when(assignment.getShift()).thenReturn(shift);
+        when(shift.getBreakMinutes()).thenReturn(30);
+        when(attendanceRepository.save(any(Attendance.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
+
+        assertEquals(scheduledStart,response.scheduledStartAt());
+        assertEquals(0,response.lateMinutes());
+    }
+
+    @Test void checkOut_shouldSubtractActualBreakAndCompareNetTimeToScheduledShift() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        Attendance attendance=mock(Attendance.class);
+        LocalDateTime checkIn=LocalDateTime.now().minusHours(9);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getCheckIn()).thenReturn(checkIn);
+        when(attendance.getScheduledStartAt()).thenReturn(checkIn);
+        when(attendance.getScheduledEndAt()).thenReturn(checkIn.plusHours(8));
+        when(attendance.getScheduledBreakMinutes()).thenReturn(30);
+        when(attendance.getActualBreakMinutes()).thenReturn(60);
+        when(attendance.getBreakStartedAt()).thenReturn(null);
+        when(attendance.isCheckedOut()).thenReturn(false);
+        when(attendanceRepository.save(attendance)).thenReturn(attendance);
+
+        attendanceService.checkOut(new CheckOutRequest(employeeId));
+
+        verify(attendance).setWorkingMinutes(480);
+        verify(attendance).setOvertimeMinutes(30);
+    }
+
     @Test void checkOut_shouldCalculateOvertimeAgainstScheduledEnd() {
         UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID();
         Employee employee=employee(employeeId);
