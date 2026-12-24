@@ -16,6 +16,7 @@ import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.mapper.EmployeeMapper;
@@ -124,6 +125,34 @@ public class EmployeeServiceImpl implements EmployeeService {
                         pageable
                 )
                 .map(EmployeeMapper::toResponse);
+    }
+
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasRole('MANAGER')")
+    public Page<ManagerTeamMemberResponse> findMyTeam(Pageable pageable) {
+        User currentUser = userRepository.findByIdAndOrganization_Id(
+                tenantService.getUserId(), tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        Employee manager = currentUser.getEmployee();
+        if (manager == null || !Boolean.TRUE.equals(manager.getIsManager())) {
+            throw new BusinessException("The current user is not assigned as a manager.");
+        }
+        return employeeRepository.findAllByManager_IdAndOrganizationId(
+                manager.getId(), tenantService.getOrganizationId(), pageable)
+                .map(employee -> new ManagerTeamMemberResponse(
+                        employee.getId(),
+                        employee.getFirstName(),
+                        employee.getLastName(),
+                        employee.getEmail(),
+                        employee.getJobTitle(),
+                        employee.getHireDate(),
+                        employee.getStatus(),
+                        employee.getDepartment().getId(),
+                        employee.getBranch().getId(),
+                        employee.getManager() == null ? null : employee.getManager().getId()
+                ));
     }
 
     @Override
