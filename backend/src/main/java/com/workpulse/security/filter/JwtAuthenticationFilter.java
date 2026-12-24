@@ -48,7 +48,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            String token = authHeader.substring(7);
+            try {
+                String token = authHeader.substring(7);
             String email = jwtService.extractUsername(token);
 
             if (email != null
@@ -101,10 +102,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
 
-            filterChain.doFilter(request, response);
+            } catch (JwtException | IllegalArgumentException ex) {
+                log.warn("Invalid JWT token: {}", ex.getMessage());
+            }
 
-        } catch (JwtException | IllegalArgumentException ex) {
-            log.warn("Invalid JWT token: {}", ex.getMessage());
             filterChain.doFilter(request, response);
         } finally {
             TenantContext.clear();
