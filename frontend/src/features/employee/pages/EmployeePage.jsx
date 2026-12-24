@@ -7,6 +7,7 @@ import {
   useCreateEmployee,
   useDepartments,
   useEmployees,
+  useOffboardEmployee,
   useUpdateEmployee,
 } from "../hooks/useEmployees";
 
@@ -172,6 +173,7 @@ export default function EmployeePage() {
   const departmentsQuery = useDepartments(canManage);
   const createMutation = useCreateEmployee();
   const updateMutation = useUpdateEmployee();
+  const offboardMutation = useOffboardEmployee();
   const [editingEmployee, setEditingEmployee] = useState(null);
   const employees = employeesQuery.data?.content ?? [];
   const departments = (departmentsQuery.data?.content ?? []).filter(
@@ -264,13 +266,30 @@ export default function EmployeePage() {
                     <td className="px-5 py-4 text-slate-600">{formatDate(employee.hireDate)}</td>
                     <td className="px-5 py-4"><EmployeeStatus status={employee.status} /></td>
                     <td className="px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={() => setEditingEmployee(employee)}
-                        className="font-medium text-blue-700 hover:text-blue-900"
-                      >
-                        Düzenle
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setEditingEmployee(employee)}
+                          className="font-medium text-blue-700 hover:text-blue-900"
+                        >
+                          Düzenle
+                        </button>
+                        {employee.status !== "INACTIVE" ? (
+                          <button
+                            type="button"
+                            disabled={offboardMutation.isPending}
+                            onClick={() => {
+                              const confirmed = window.confirm(
+                                `${employee.firstName} ${employee.lastName} adlı çalışanı işten ayrılmış olarak işaretlemek istiyor musunuz? Hesap erişimi kapatılacak.`
+                              );
+                              if (confirmed) offboardMutation.mutate(employee.id);
+                            }}
+                            className="font-medium text-red-700 hover:text-red-900 disabled:opacity-50"
+                          >
+                            İşten ayrıldı
+                          </button>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}
