@@ -138,3 +138,10 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Organization annual entitlement and carry-over settings drive the yearly allocation. Unused previous-year balance is capped by the configured carry-over limit when the next year's allocation is initialized.
 - MVP limitation: annual leave requests spanning calendar years are rejected; the current allocation uses the configured annual allowance as a calendar-year entitlement and does not yet implement statutory tenure-based Turkish Labor Law accrual. Historical backfill is limited to the current year. These policy/legal rules need explicit product/legal review before production.
 - Backend/frontend CI for the ledger implementation is pending.
+
+
+### Annual leave balance adjustments (2026-12-24)
+- Organization ADMIN can add or subtract days from an employee's current-year annual leave balance through `POST /api/v1/leaves/employees/{employeeId}/balance-adjustments`.
+- Adjustment requests require a non-zero day delta and a reason. The service blocks reductions that would make the remaining balance negative.
+- Adjustments are stored as separate ledger entries and produce an audit log event; existing ledger entries are not edited.
+- Backend CI (build + unit tests) and frontend CI passed for the core ledger and employee balance UI at commit `c2d9357`. CI for the admin adjustment endpoint is pending.
