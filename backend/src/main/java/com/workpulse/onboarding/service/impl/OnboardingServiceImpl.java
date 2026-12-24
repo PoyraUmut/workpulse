@@ -18,6 +18,7 @@ import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.organizationSettings.service.OrganizationSettingsInitializationService;
 import com.workpulse.role.service.RoleInitializationService;
 import com.workpulse.security.jwt.JwtService;
+import com.workpulse.subscription.service.SubscriptionService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,7 @@ public class OnboardingServiceImpl implements OnboardingService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuditLogService auditLogService;
+    private final SubscriptionService subscriptionService;
 
     @Override
     @Transactional
@@ -61,6 +63,7 @@ public class OnboardingServiceImpl implements OnboardingService {
         organization.setStatus(OrganizationStatus.ACTIVE);
 
         Organization savedOrg = organizationRepository.save(organization);
+        subscriptionService.initializeTrial(savedOrg);
 
         organizationSettingsInitializationService.initializeDefaultSettings(savedOrg);
         roleInitializationService.initializeDefaultRoles(savedOrg);
