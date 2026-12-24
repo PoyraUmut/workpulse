@@ -10,6 +10,8 @@ import com.workpulse.branch.entity.Branch;
 import com.workpulse.branch.enums.BranchStatus;
 import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.branch.service.BranchService;
+import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -29,6 +31,7 @@ public class BranchServiceImpl implements BranchService {
 
     private final TenantService tenantService;
     private final BranchRepository branchRepository;
+    private final EmployeeRepository employeeRepository;
     private final AuditLogService auditLogService;
 
     @Override
@@ -91,10 +94,26 @@ public class BranchServiceImpl implements BranchService {
                 tenantService.getOrganizationId(), BranchStatus.ACTIVE) <= 1) {
             throw new BusinessException("The organization must have at least one active branch.");
         }
+        if (employeeRepository.countByBranch_IdAndStatusIn(id, java.util.List.of(EmployeeStatus.ACTIVE, EmployeeStatus.ON_LEAVE)) > 0) {
+            throw new BusinessException("Reassign active employees before deactivating this branch.");
+        }
         branch.setStatus(BranchStatus.PASSIVE);
         branchRepository.save(branch);
         auditLogService.log(AuditModule.ORGANIZATION, AuditAction.UPDATE, branch.getId(),
                 "Branch deactivated: " + branch.getName());
+    }
+
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public BranchResponse activate(UUID id) {
+        Branch branch = getBranch(id);
+        if (branch.getStatus() == BranchStatus.ACTIVE) return toResponse(branch);
+        branch.setStatus(BranchStatus.ACTIVE);
+        Branch saved = branchRepository.save(branch);
+        auditLogService.log(AuditModule.ORGANIZATION, AuditAction.UPDATE, saved.getId(), "Branch activated: " + saved.getName());
+        return toResponse(saved);
     }
 
     private Branch getBranch(UUID id) {
