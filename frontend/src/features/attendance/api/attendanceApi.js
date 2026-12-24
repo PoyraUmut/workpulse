@@ -23,3 +23,13 @@ export async function checkOutCurrentEmployee() {
   const response = await api.post("/api/v1/attendance/mine/check-out");
   return response.data;
 }
+
+export async function startCurrentEmployeeBreak() {
+  const response = await api.post("/api/v1/attendance/mine/break/start");
+  return response.data;
+}
+
+export async function endCurrentEmployeeBreak() {
+  const response = await api.post("/api/v1/attendance/mine/break/end");
+  return response.data;
+}
