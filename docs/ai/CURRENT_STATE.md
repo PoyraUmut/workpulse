@@ -120,3 +120,11 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Requests covering no chargeable working days are rejected.
 - The existing approval and overlap workflows remain unchanged. A versioned leave policy, balance ledger, entitlement checks, cancellation and approval history are still required before the leave module can be considered complete.
 - CI for this latest change is pending; the S3-compatible storage work passed CI on commit `a7861ac`.
+
+
+### Leave self-service cancellation (2026-12-24)
+- Employees can cancel their own pending or approved leave request before its start date through `PUT /api/v1/leaves/{id}/cancel`.
+- Cancellation is tenant-scoped, employee-ownership checked and audited with a dedicated `CANCEL` action. Started, rejected or already cancelled requests cannot be cancelled through this endpoint.
+- Migration V13 extends the leave status and audit action database constraints.
+- The employee leave page exposes cancellation for future requests and refreshes leave/dashboard data after success.
+- Backend and frontend CI passed on the prior working-day calculation commit `b27a313`; CI for cancellation and V13 is running.
