@@ -33,6 +33,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.MonthDay;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -252,11 +253,15 @@ public class LeaveServiceImpl implements LeaveService {
         holidayRepository.findAllByOrganizationIdAndRecurringTrue(organizationId)
                 .stream()
                 .map(Holiday::getDate)
-                .forEach(holidayDate -> {
+                .map(MonthDay::from)
+                .forEach(monthDay -> {
                     for (int year = startDate.getYear(); year <= endDate.getYear(); year++) {
-                        LocalDate recurringDate = holidayDate.withYear(year);
-                        if (!recurringDate.isBefore(startDate) && !recurringDate.isAfter(endDate)) {
-                            holidays.add(recurringDate);
+                        try {
+                            LocalDate recurringDate = monthDay.atYear(year);
+                            if (!recurringDate.isBefore(startDate) && !recurringDate.isAfter(endDate)) {
+                                holidays.add(recurringDate);
+                            }
+                        } catch (java.time.DateTimeException ignored) {
                         }
                     }
                 });
