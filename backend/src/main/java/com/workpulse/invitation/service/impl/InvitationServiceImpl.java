@@ -83,7 +83,7 @@ public class InvitationServiceImpl implements InvitationService {
         User user = new User();
         user.setEmail(employee.getEmail());
         user.setPassword(passwordEncoder.encode(password));
-        user.setRole(UserRole.EMPLOYEE);
+        user.setRole(Boolean.TRUE.equals(employee.getIsManager()) ? UserRole.MANAGER : UserRole.EMPLOYEE);
         user.setEnabled(true);
         user.setOrganization(invitation.getOrganization());
         user.setEmployee(employee);
