@@ -51,7 +51,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     @Override
     public SubscriptionResponse scheduleCancellation() {
         Subscription subscription = findCurrent();
-        expireTrialIfNecessary(subscription);
+        synchronizeStatus(subscription);
         if (subscription.getStatus() == SubscriptionStatus.EXPIRED
                 || subscription.getStatus() == SubscriptionStatus.CANCELLED
                 || subscription.getStatus() == SubscriptionStatus.PAST_DUE) {
