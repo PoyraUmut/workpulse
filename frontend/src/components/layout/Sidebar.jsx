@@ -59,7 +59,9 @@ export default function Sidebar() {
   }
   const visibleItems = role === "ADMIN"
     ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet }]
-    : navigationItems;
+    : role === "EMPLOYEE" || role === "MANAGER"
+      ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordrom", icon: Wallet }]
+      : navigationItems;
 
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
