@@ -15,6 +15,7 @@ import com.workpulse.document.enums.DocumentCategory;
 import com.workpulse.document.mapper.DocumentMapper;
 import com.workpulse.document.repository.DocumentRepository;
 import com.workpulse.document.service.DocumentService;
+import com.workpulse.document.storage.DocumentFileValidator;
 import com.workpulse.document.storage.FileStorageService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
@@ -62,7 +63,7 @@ public class DocumentServiceImpl implements DocumentService {
         Document document = new Document();
         document.setFileName(file.getOriginalFilename());
         document.setStoredFileName(storedFileName);
-        document.setFileType(file.getContentType());
+        document.setFileType(DocumentFileValidator.detectContentType(file));
         document.setFileSize(file.getSize());
         document.setStoragePath("uploads/documents/" + storedFileName);
         document.setCategory(request.category());
