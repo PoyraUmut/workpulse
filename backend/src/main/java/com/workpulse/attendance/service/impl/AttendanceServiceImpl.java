@@ -42,13 +42,12 @@ public class AttendanceServiceImpl implements AttendanceService {
     private final AuditLogService auditLogService;
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
     public AttendanceResponse checkIn(CheckInRequest request) {
 
         log.info("Employee check-in requested. Employee Id: {}", request.employeeId());
 
         Employee employee = getEmployeeById(request.employeeId());
-        assertCanRecordAttendance(employee);
         assertCanRecordAttendance(employee);
 
         if (attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)) {
@@ -81,12 +80,13 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
     public AttendanceResponse checkOut(CheckOutRequest request) {
 
         log.info("Employee check-out requested. Employee Id: {}", request.employeeId());
 
         Employee employee = getEmployeeById(request.employeeId());
+        assertCanRecordAttendance(employee);
 
         Attendance attendance = attendanceRepository
                 .findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)
@@ -155,10 +155,33 @@ public class AttendanceServiceImpl implements AttendanceService {
         );
 
         UUID organizationId = tenantService.getOrganizationId();
-
-        return attendanceRepository
-                .findAllByEmployeeOrganizationId(organizationId, pageable)
+        if (tenantService.getRole() == UserRole.MANAGER) {
+            Employee manager = getCurrentEmployee();
+            return attendanceRepository.findAllByEmployeeManagerIdAndEmployeeOrganizationId(
+                    manager.getId(), organizationId, pageable
+            ).map(AttendanceMapper::toResponse);
+        }
+        return attendanceRepository.findAllByEmployeeOrganizationId(organizationId, pageable)
                 .map(AttendanceMapper::toResponse);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public Page<AttendanceResponse> findForCurrentEmployee(Pageable pageable) {
+        Employee employee = getCurrentEmployee();
+        return attendanceRepository.findAllByEmployeeIdAndEmployeeOrganizationId(
+                employee.getId(), tenantService.getOrganizationId(), pageable
+        ).map(AttendanceMapper::toResponse);
+    }
+
+    private Employee getCurrentEmployee() {
+        User currentUser = userRepository.findByIdAndOrganization_Id(
+                tenantService.getUserId(), tenantService.getOrganizationId()
+        ).orElseThrow(() -> new ResourceNotFoundException("User not found."));
+        if (currentUser.getEmployee() == null) {
+            throw new BusinessException("The current user is not linked to an employee record.");
+        }
+        return currentUser.getEmployee();
     }
 
     private void assertCanRecordAttendance(Employee employee) {

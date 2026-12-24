@@ -35,13 +35,20 @@ public class AttendanceController {
     }
 
     @PostMapping("/check-out")
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','MANAGER','EMPLOYEE')")
     @Operation(summary = "Employee check-out")
     public AttendanceResponse checkOut(
             @Valid @RequestBody CheckOutRequest request
     ) {
 
         return attendanceService.checkOut(request);
+    }
+
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    @Operation(summary = "Get current employee attendance records")
+    public PageResponse<AttendanceResponse> findMine(@ParameterObject Pageable pageable) {
+        return PageResponse.from(attendanceService.findForCurrentEmployee(pageable));
     }
 
     @GetMapping

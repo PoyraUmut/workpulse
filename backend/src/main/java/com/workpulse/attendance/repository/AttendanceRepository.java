@@ -20,6 +20,20 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
     Optional<Attendance> findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(Employee employee);
 
     @EntityGraph(attributePaths = "employee")
+    Page<Attendance> findAllByEmployeeIdAndEmployeeOrganizationId(
+            UUID employeeId,
+            UUID organizationId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "employee")
+    Page<Attendance> findAllByEmployeeManagerIdAndEmployeeOrganizationId(
+            UUID managerId,
+            UUID organizationId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "employee")
     Page<Attendance> findAllByEmployeeOrganizationId(
             UUID organizationId,
             Pageable pageable

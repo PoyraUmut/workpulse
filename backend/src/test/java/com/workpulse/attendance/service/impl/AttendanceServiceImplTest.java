@@ -71,7 +71,7 @@ class AttendanceServiceImplTest {
     }
 
     @Test void checkOut_shouldThrowBusinessException_whenAttendanceAlreadyCheckedOut() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance attendance=mock(Attendance.class); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.findByEmployeeAndWorkDate(employee,LocalDate.now())).thenReturn(Optional.of(attendance)); when(attendance.isCheckedOut()).thenReturn(true);
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance attendance=mock(Attendance.class); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance)); when(attendance.isCheckedOut()).thenReturn(true);
         BusinessException exception=assertThrows(BusinessException.class,()->attendanceService.checkOut(new CheckOutRequest(employeeId)));
         assertEquals("Employee has already checked out today.",exception.getMessage()); verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
     }

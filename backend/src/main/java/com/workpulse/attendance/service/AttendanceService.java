@@ -13,4 +13,6 @@ public interface AttendanceService {
     AttendanceResponse checkOut(CheckOutRequest request);
 
     Page<AttendanceResponse> findAll(Pageable pageable);
+
+    Page<AttendanceResponse> findForCurrentEmployee(Pageable pageable);
 }
