@@ -11,6 +11,7 @@ import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.dto.request.CreateLeaveRequest;
+import com.workpulse.leave.dto.request.CreateOwnLeaveRequest;
 import com.workpulse.leave.dto.response.LeaveResponse;
 import com.workpulse.leave.entity.LeaveRequest;
 import com.workpulse.leave.enums.LeaveStatus;
@@ -82,6 +83,56 @@ public class LeaveServiceImpl implements LeaveService {
         log.info("Leave request created successfully. Id: {}", savedLeave.getId());
 
         return LeaveMapper.toResponse(savedLeave);
+    }
+
+    @Override
+    @Transactional
+    public LeaveResponse createForCurrentEmployee(CreateOwnLeaveRequest request) {
+        User currentUser = userRepository
+                .findByIdAndOrganization_Id(
+                        tenantService.getUserId(),
+                        tenantService.getOrganizationId()
+                )
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+
+        Employee employee = currentUser.getEmployee();
+
+        if (employee == null) {
+            throw new BusinessException("The current user is not linked to an employee record.");
+        }
+
+        return create(new CreateLeaveRequest(
+                employee.getId(),
+                request.leaveType(),
+                request.startDate(),
+                request.endDate(),
+                request.reason()
+        ));
+    }
+
+    @Override
+    @Transactional
+    public Page<LeaveResponse> findForCurrentEmployee(Pageable pageable) {
+        User currentUser = userRepository
+                .findByIdAndOrganization_Id(
+                        tenantService.getUserId(),
+                        tenantService.getOrganizationId()
+                )
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+
+        Employee employee = currentUser.getEmployee();
+
+        if (employee == null) {
+            throw new BusinessException("The current user is not linked to an employee record.");
+        }
+
+        return leaveRepository
+                .findAllByEmployee_IdAndEmployee_Organization_Id(
+                        employee.getId(),
+                        tenantService.getOrganizationId(),
+                        pageable
+                )
+                .map(LeaveMapper::toResponse);
     }
 
     @Override
