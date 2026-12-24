@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   approveLeaveRequest,
+  cancelOwnLeaveRequest,
   createOwnLeaveRequest,
   getOrganizationLeaveRequests,
   getOwnLeaveRequests,
@@ -46,4 +47,8 @@ export function useApproveLeaveRequest() {
 
 export function useRejectLeaveRequest() {
   return useLeaveDecision(rejectLeaveRequest);
+}
+
+export function useCancelOwnLeaveRequest() {
+  return useLeaveDecision(cancelOwnLeaveRequest);
 }
