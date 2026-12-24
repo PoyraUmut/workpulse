@@ -108,7 +108,7 @@ class SubscriptionPaymentServiceImplTest {
         subscription.setTrialEndsAt(LocalDateTime.now());
         subscription.setCurrentPeriodStart(LocalDateTime.now().minusDays(30));
         subscription.setCurrentPeriodEnd(LocalDateTime.now());
-        when(paymentRepository.findById(paymentId)).thenReturn(Optional.of(payment));
+        when(paymentRepository.findByIdForUpdate(paymentId)).thenReturn(Optional.of(payment));
         when(subscriptionRepository.findByOrganization_Id(any())).thenReturn(Optional.of(subscription));
         when(tenantService.getUserId()).thenReturn(reviewerId);
         when(paymentRepository.save(payment)).thenReturn(payment);
