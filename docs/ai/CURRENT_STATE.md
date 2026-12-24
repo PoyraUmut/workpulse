@@ -1,13 +1,13 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, commit `5a5545300cb25b1f6891693c17974b4c84d8e3e8` (2026-12-24). This is an active development snapshot, not a production release. Shift planning, future assignment editing/cancellation, schedule-aware attendance, break tracking, overtime decisions, attendance correction requests and authorized recovery of open attendance records are implemented; backend and frontend CI passed on this code commit.
+**Snapshot:** GitHub `development/workpulse-mvp`, commit `0be5228bd82932342ff99cd2ba88999abd7a94d9` (2026-12-24). This is an active development snapshot, not a production release. Shift planning, future assignment editing/cancellation, database-enforced non-overlapping active assignments, schedule-aware attendance, break tracking, overtime decisions, attendance correction requests and authorized recovery of open attendance records are implemented. CI for this snapshot is running; the previous code snapshot passed backend and frontend CI.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V10.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V11.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -47,7 +47,7 @@
 | P1 | Invitation token stored raw; no complete activation flow. | Hash, single use, expiry, resend/revoke and activation endpoint. |
 | P1 | No refresh/session lifecycle, MFA or server-side revocation. | Implement before production. |
 | P1 | Attendance snapshots assigned shift times, calculates lateness and candidate overtime against net scheduled minutes, records actual breaks, supports overtime decisions and audited correction requests. | Add correction withdrawal/history refinements and stronger persistence integration tests. |
-| P1 | Shift assignments now support employee-specific date/time intervals, overnight shifts, weekly weekday recurrence (maximum 90 days), tenant scoping and overlap rejection. | Add concurrency-safe overlap enforcement, effective-dated schedule history and migration upgrade tests. Future assignment edits now deactivate the old row and create a replacement to preserve the prior assignment; cancellation deactivates the future row. |
+| P1 | Shift assignments support employee-specific date/time intervals, overnight shifts, weekly weekday recurrence (maximum 90 days), tenant scoping and overlap rejection. | Add effective-dated schedule history and migration upgrade tests. Future assignment edits deactivate the old row and create a replacement to preserve history; cancellation deactivates the future row. |
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
 | P1 | Payroll API access is now restricted to organization administrators; employee self-pay view and explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
 | P1 | Local file storage lacks private object-storage lifecycle. | Validate uploads, authorize downloads, private storage and access audit. |
@@ -70,8 +70,10 @@
 - Shift assignment API and UI support one-off and weekly recurring assignments, overnight intervals, employee self-service schedules, manager direct-report scoping, administrator organization-wide visibility and overlap rejection.
 - Future shift assignments can be edited or cancelled by tenant admins and managers. Managers are restricted to direct reports; only assignments that have not started can be changed. Editing deactivates the old row and creates a replacement row, preserving the prior assignment record. Cancellation deactivates the row without deleting history. The shift planning UI exposes both actions for future assignments.
 - Migration V6 creates tenant-scoped shift assignment storage and indexes. V7 adds scheduled attendance snapshots and lateness; V8 adds planned/actual break tracking; V9 adds overtime approval state and decision metadata; V10 adds tenant-scoped attendance correction requests with a partial unique index for one pending request per attendance.
+- Migration V11 installs PostgreSQL `btree_gist` and an exclusion constraint preventing overlapping active shift assignments for the same employee and organization. Existing overlapping active records cause the migration to stop with an explicit error rather than silently changing schedules. Service-level overlap checks remain for user-friendly validation; database violations from concurrent inserts/updates are translated to a business conflict.
+- A PostgreSQL-backed `@SpringBootTest` verifies that V11 installs the exclusion constraint and rejects an overlapping active assignment. The CI workflow provisions PostgreSQL 17 for this test.
 - Automated shift tests cover overnight assignments, weekly recurrence, overlap rejection, the 24-hour duration limit, future assignment replacement, overlap rejection during edits and cancellation. Attendance tests cover late and early shift matching, scheduled metrics, net working time, break lifecycle, active-break checkout blocking, overtime decisions, manager direct-report authorization, correction submission, interval validation, correction approval, manager scope and open-attendance recovery validation/calculation.
-- Backend build/unit tests and frontend build/lint passed on code commit `672a730`. Migration upgrade tests against an existing production-like database and full persistence integration tests have not yet been added.
+- Backend build/unit tests and frontend build/lint passed on code commit `d1e97de`. The new PostgreSQL integration test and latest service changes are awaiting CI. Broader migration-upgrade tests against representative existing data remain outstanding.
 
 ## Existing test inventory
 Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports, roles and shift assignments. Presence does not establish coverage or security correctness.
