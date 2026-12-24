@@ -234,7 +234,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         LocalDateTime checkOut = request.checkOutAt();
         LocalDateTime now = LocalDateTime.now();
         if (!checkOut.isAfter(checkIn) || checkOut.isAfter(now)
-                || Duration.between(checkIn, checkOut).toHours() > 24) {
+                || Duration.between(checkIn, checkOut).compareTo(Duration.ofHours(24)) > 0) {
             throw new BusinessException("Recovery check-out must be after check-in, in the past, and within 24 hours.");
         }
 
@@ -276,7 +276,7 @@ public class AttendanceServiceImpl implements AttendanceService {
                 AuditModule.ATTENDANCE,
                 AuditAction.CHECK_OUT,
                 updated.getId(),
-                "Open attendance recovered by an authorized manager or administrator."
+                "Open attendance recovered. Check-out: " + checkOut + ", break end: " + request.breakEndedAt()
         );
         return AttendanceMapper.toResponse(updated);
     }
