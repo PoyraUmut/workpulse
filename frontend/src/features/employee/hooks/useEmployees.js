@@ -6,17 +6,19 @@ import {
   getEmployees,
 } from "../api/employeeApi";
 
-export function useEmployees() {
+export function useEmployees(enabled = true) {
   return useQuery({
     queryKey: ["employees"],
     queryFn: getEmployees,
+    enabled,
   });
 }
 
-export function useDepartments() {
+export function useDepartments(enabled = true) {
   return useQuery({
     queryKey: ["departments"],
     queryFn: getDepartments,
+    enabled,
   });
 }
 
