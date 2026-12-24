@@ -53,7 +53,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         Subscription subscription = findCurrent();
         expireTrialIfNecessary(subscription);
         if (subscription.getStatus() == SubscriptionStatus.EXPIRED
-                || subscription.getStatus() == SubscriptionStatus.CANCELLED) {
+                || subscription.getStatus() == SubscriptionStatus.CANCELLED
+                || subscription.getStatus() == SubscriptionStatus.PAST_DUE) {
             return toResponse(subscription);
         }
         subscription.setCancelAtPeriodEnd(true);
