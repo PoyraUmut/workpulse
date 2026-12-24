@@ -17,6 +17,8 @@ import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.shift.entity.ShiftAssignment;
+import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -45,12 +47,55 @@ class AttendanceServiceImplTest {
     @Mock UserRepository userRepository;
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
+    @Mock ShiftAssignmentRepository shiftAssignmentRepository;
     @InjectMocks AttendanceServiceImpl attendanceService;
 
     @Test void checkIn_shouldSaveAuditAndReturnResponse_whenEmployeeHasNotCheckedIn() {
         UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance saved=attendance(attendanceId,employee,LocalDateTime.now()); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false); when(attendanceRepository.save(any(Attendance.class))).thenReturn(saved);
         AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
         assertEquals(attendanceId,response.id()); verify(attendanceRepository).save(any(Attendance.class)); verify(auditLogService).log(AuditModule.ATTENDANCE,AuditAction.CHECK_IN,attendanceId,"Employee checked in: ada@test.com");
+    }
+
+
+    @Test void checkIn_shouldCaptureScheduledStartAndLateMinutes_whenShiftAssignmentMatches() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        LocalDateTime scheduledStart=LocalDateTime.now().minusMinutes(17);
+        LocalDateTime scheduledEnd=scheduledStart.plusHours(8);
+        ShiftAssignment assignment=mock(ShiftAssignment.class);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false);
+        when(shiftAssignmentRepository.findMatchingAssignment(eq(employeeId),eq(organizationId),any(LocalDateTime.class))).thenReturn(Optional.of(assignment));
+        when(assignment.getStartAt()).thenReturn(scheduledStart);
+        when(assignment.getEndAt()).thenReturn(scheduledEnd);
+        when(attendanceRepository.save(any(Attendance.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
+
+        assertEquals(scheduledStart,response.scheduledStartAt());
+        assertEquals(scheduledEnd,response.scheduledEndAt());
+        org.junit.jupiter.api.Assertions.assertTrue(response.lateMinutes() >= 16);
+        org.junit.jupiter.api.Assertions.assertTrue(response.lateMinutes() <= 18);
+    }
+
+    @Test void checkOut_shouldCalculateOvertimeAgainstScheduledEnd() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        Attendance attendance=attendance(attendanceId,employee,LocalDateTime.now().minusHours(9));
+        LocalDateTime scheduledEnd=LocalDateTime.now().minusMinutes(45);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getScheduledEndAt()).thenReturn(scheduledEnd);
+        when(attendanceRepository.save(attendance)).thenReturn(attendance);
+
+        attendanceService.checkOut(new CheckOutRequest(employeeId));
+
+        org.mockito.ArgumentCaptor<Integer> overtimeCaptor=org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(attendance).setOvertimeMinutes(overtimeCaptor.capture());
+        org.junit.jupiter.api.Assertions.assertTrue(overtimeCaptor.getValue() >= 44);
+        org.junit.jupiter.api.Assertions.assertTrue(overtimeCaptor.getValue() <= 46);
     }
 
     @Test void checkIn_shouldThrowBusinessException_whenEmployeeAlreadyCheckedIn() {
