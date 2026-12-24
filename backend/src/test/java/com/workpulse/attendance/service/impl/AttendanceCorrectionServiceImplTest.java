@@ -109,7 +109,6 @@ class AttendanceCorrectionServiceImplTest {
         when(correction.getRequestedCheckOut()).thenReturn(requestedCheckOut);
         when(attendance.getActualBreakMinutes()).thenReturn(60);
         when(attendance.getScheduledStartAt()).thenReturn(null);
-        when(attendance.getScheduledEndAt()).thenReturn(null);
         when(attendanceRepository.save(attendance)).thenReturn(attendance);
         when(correctionRepository.save(correction)).thenReturn(correction);
 
