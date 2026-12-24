@@ -80,6 +80,9 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
     @Override
     @Transactional
     public LeaveBalanceResponse adjustBalance(Employee employee, int daysDelta, String reason) {
+        if (daysDelta == 0) {
+            throw new BusinessException("A balance adjustment must change the balance by at least one day.");
+        }
         int year = LocalDate.now().getYear();
         ensureAllocation(employee, year);
         LeaveBalanceResponse balance = buildBalance(employee, year);
