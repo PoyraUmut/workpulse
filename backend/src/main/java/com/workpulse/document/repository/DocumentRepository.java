@@ -1,11 +1,13 @@
 package com.workpulse.document.repository;
 
 import com.workpulse.document.entity.Document;
+import com.workpulse.document.enums.DocumentCategory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,9 +33,10 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
     );
 
     @EntityGraph(attributePaths = "employee")
-    Page<Document> findAllByEmployee_Manager_IdAndOrganization_Id(
+    Page<Document> findAllByEmployee_Manager_IdAndOrganization_IdAndCategoryNotIn(
             UUID managerId,
             UUID organizationId,
+            Collection<DocumentCategory> categories,
             Pageable pageable
     );
 
