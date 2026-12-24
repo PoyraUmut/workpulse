@@ -14,6 +14,10 @@ import com.workpulse.payroll.entity.PayrollPeriod;
 import com.workpulse.payroll.enums.PayrollPeriodStatus;
 import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.payroll.enums.PayrollStatus;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.service.NotificationService;
 import com.workpulse.common.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +40,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
 
 @ExtendWith(MockitoExtension.class)
 class PayrollServiceImplTest {
@@ -63,6 +68,9 @@ class PayrollServiceImplTest {
 
     @Mock
     private AuditLogService auditLogService;
+
+    @Mock
+    private NotificationService notificationService;
 
     @Mock
     private Employee employee;
@@ -195,6 +203,49 @@ class PayrollServiceImplTest {
         verify(payrollRepository, never()).findAllByEmployeeIdAndEmployeeOrganizationId(
                 any(), any(), any()
         );
+    }
+
+
+    @Test
+    void approve_shouldNotifyEmployeeWhenPayrollIsApproved() {
+        Payroll payroll = mock(Payroll.class);
+        when(payrollRepository.findByIdAndEmployeeOrganizationId(any(), org.mockito.ArgumentMatchers.eq(organizationId)))
+                .thenReturn(Optional.of(payroll));
+        when(payroll.getStatus()).thenReturn(PayrollStatus.PENDING);
+        when(payroll.getEmployee()).thenReturn(employee);
+        when(employee.getId()).thenReturn(employeeId);
+        when(payroll.getPayrollPeriod()).thenReturn(LocalDate.of(2026, 12, 1));
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(userId);
+        when(payrollRepository.save(payroll)).thenReturn(payroll);
+
+        payrollService.approve(UUID.randomUUID());
+
+        verify(notificationService).create(new CreateNotificationRequest(
+                "Bordronuz onaylandı", "2026-12 dönemi bordronuz onaylandı.", NotificationType.PAYROLL, userId
+        ));
+    }
+
+    @Test
+    void pay_shouldNotifyEmployeeWhenPayrollIsPaid() {
+        Payroll payroll = mock(Payroll.class);
+        when(payrollRepository.findByIdAndEmployeeOrganizationId(any(), org.mockito.ArgumentMatchers.eq(organizationId)))
+                .thenReturn(Optional.of(payroll));
+        when(payroll.getStatus()).thenReturn(PayrollStatus.APPROVED);
+        when(payroll.getEmployee()).thenReturn(employee);
+        when(employee.getId()).thenReturn(employeeId);
+        when(payroll.getPayrollPeriod()).thenReturn(LocalDate.of(2026, 12, 1));
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId))
+                .thenReturn(Optional.of(user));
+        when(user.getId()).thenReturn(userId);
+        when(payrollRepository.save(payroll)).thenReturn(payroll);
+
+        payrollService.pay(UUID.randomUUID());
+
+        verify(notificationService).create(new CreateNotificationRequest(
+                "Bordronuz ödendi", "2026-12 dönemi bordronuz ödendi.", NotificationType.PAYROLL, userId
+        ));
     }
 
     private void stubCreatePayroll() {
