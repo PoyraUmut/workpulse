@@ -3,6 +3,8 @@ package com.workpulse.leave.service.impl;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -23,6 +25,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -33,6 +36,7 @@ public class LeaveServiceImpl implements LeaveService {
     private final TenantService tenantService;
     private final LeaveRepository leaveRepository;
     private final EmployeeRepository employeeRepository;
+    private final UserRepository userRepository;
     private final AuditLogService auditLogService;
 
     @Override
@@ -113,6 +117,18 @@ public class LeaveServiceImpl implements LeaveService {
             );
         }
 
+        User approver = userRepository
+                .findByIdAndOrganization_Id(
+                        tenantService.getUserId(),
+                        tenantService.getOrganizationId()
+                )
+                .orElseThrow(() -> new ResourceNotFoundException("Approving user not found."));
+
+        if (approver.getEmployee() != null) {
+            leave.setApprovedBy(approver.getEmployee());
+        }
+
+        leave.setApprovedAt(LocalDateTime.now());
         leave.setStatus(LeaveStatus.APPROVED);
 
         LeaveRequest updatedLeave = leaveRepository.save(leave);
