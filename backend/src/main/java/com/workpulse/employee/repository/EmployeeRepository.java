@@ -14,6 +14,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
 
     boolean existsByEmail(String email);
 
+    long countByBranch_IdAndStatusIn(UUID branchId, java.util.Collection<EmployeeStatus> statuses);
+
     boolean existsByEmailAndIdNot(String email, UUID id);
 
     Optional<Employee> findByIdAndOrganizationId(
