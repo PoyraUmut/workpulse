@@ -5,6 +5,7 @@ import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import {
   useApproveLeaveRequest,
+  useCancelOwnLeaveRequest,
   useCreateOwnLeaveRequest,
   useLeaveRequests,
   useRejectLeaveRequest,
@@ -50,6 +51,7 @@ function statusLabel(status) {
     PENDING: "Bekliyor",
     APPROVED: "Onaylandı",
     REJECTED: "Reddedildi",
+    CANCELLED: "İptal edildi",
   }[status] ?? status;
 }
 
@@ -58,6 +60,7 @@ function StatusBadge({ status }) {
     PENDING: "bg-amber-50 text-amber-700",
     APPROVED: "bg-emerald-50 text-emerald-700",
     REJECTED: "bg-red-50 text-red-700",
+    CANCELLED: "bg-slate-100 text-slate-600",
   };
 
   return (
@@ -181,6 +184,7 @@ export default function LeavePage() {
   const createMutation = useCreateOwnLeaveRequest();
   const approveMutation = useApproveLeaveRequest();
   const rejectMutation = useRejectLeaveRequest();
+  const cancelMutation = useCancelOwnLeaveRequest();
 
   const requests = requestsQuery.data?.content ?? [];
   const pendingCount = requests.filter((request) => request.status === "PENDING").length;
@@ -220,6 +224,8 @@ export default function LeavePage() {
               requests={requests}
               isLoading={requestsQuery.isLoading}
               error={requestsQuery.error}
+              onCancel={(id) => cancelMutation.mutate(id)}
+              isCancelling={cancelMutation.isPending}
             />
           </section>
         </div>
@@ -258,6 +264,8 @@ function LeaveRequestList({
   onOnayla,
   onReddet,
   isDeciding = false,
+  onCancel,
+  isCancelling = false,
 }) {
   if (isLoading) {
     return <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />;
@@ -309,6 +317,19 @@ function LeaveRequestList({
               <p className="text-xs text-slate-500">
                 Onaylayan: {request.approvedByName}
               </p>
+            ) : null}
+
+            {!canDecide && onCancel && ["PENDING", "APPROVED"].includes(request.status) && request.startDate > getLocalDateValue() ? (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  disabled={isCancelling}
+                  onClick={() => onCancel(request.id)}
+                  className="rounded-lg border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-50"
+                >
+                  {isCancelling ? "İptal ediliyor..." : "İzin talebini iptal et"}
+                </button>
+              </div>
             ) : null}
 
             {canDecide && request.status === "PENDING" ? (
