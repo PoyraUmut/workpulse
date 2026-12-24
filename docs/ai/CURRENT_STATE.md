@@ -1,13 +1,13 @@
 # Current Repository State
 
-**Snapshot:** GitHub `main`, commit `fb632ce2941713065bf861891569a90267a49829` (2026-11-23). This describes committed code at that snapshot, not an uncommitted workspace or target product.
+**Snapshot:** GitHub `development/workpulse-mvp`, commit `acb0262ea9c957a58b07e9d9e1cc4576bb555bb1` (2026-12-24). This is an active development snapshot, not a production release. Backend CI for this exact commit is queued; the preceding attendance test build exposed a missing test import that was corrected before this snapshot.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 and V2.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V5.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -18,14 +18,14 @@
 - `POST /api/v1/onboarding` is public in current SecurityConfig. It creates Organization, default settings/roles, General department and ADMIN User, then returns JWT.
 - Current onboarding does **not** create Employee profile.
 - No refresh-token/session endpoint or server-side token revocation flow.
-- Invitation service/token entity/migration exist. Service creates UUID token, persists raw token, sends email through `EmailService.sendEmail`, defaults to 24-hour expiry. No invitation controller/activation endpoint exists. Hashing/revocation and complete activation are absent.
+- Invitation flow has been extended with expiring, hashed one-time tokens, activation and renewal endpoints, and employee-facing activation UI. End-to-end SMTP delivery and invitation lifecycle verification remain outstanding.
 
 ## Frontend
 - React 19/Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios, React Hook Form, Tailwind.
 - Providers, guest/protected route wrappers, login/register pages, auth session module and Axios interceptors exist.
 - Auth session uses browser `sessionStorage`; Axios attaches Bearer token, clears session/redirects on 401 and shows toast on 403.
 - Dashboard displays active employees, present today, pending leave, absent today, recent activity and quick links.
-- Employee and Leave routes render `FeatureUnavailablePage`; other core workflows are incomplete.
+- Employee, manager team, leave, branch and department feature pages exist. Attendance, shift planning, payroll and document workflows still need complete employee-facing vertical slices and end-to-end validation.
 - Frontend has dev/build/lint/preview scripts but no dedicated Vitest/RTL/Playwright setup.
 - Frontend is not a Docker Compose service.
 
@@ -46,15 +46,15 @@
 | P1 | CORS permits only local Vite origin. | Externalize and restrict per environment. |
 | P1 | Invitation token stored raw; no complete activation flow. | Hash, single use, expiry, resend/revoke and activation endpoint. |
 | P1 | No refresh/session lifecycle, MFA or server-side revocation. | Implement before production. |
-| P1 | Attendance is daily-record oriented; request employee identity and fixed overtime threshold are used. | Self identity, event/session model, schedule-aware calculation and correction. |
+| P1 | Attendance supports open-session checkout including overnight sessions; employees can only record their own attendance and managers are limited to direct reports for team history. | Add schedule-aware calculation, break support, audited corrections and stronger integration tests. |
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
-| P1 | Payroll has broad Manager access and lacks locked monthly period. | Separate salary permission; period close and controlled adjustment. |
+| P1 | Payroll API access is now restricted to organization administrators; employee self-pay view and explicit HR salary permissions are not complete. | Add effective-dated compensation, monthly close and controlled adjustment. |
 | P1 | Local file storage lacks private object-storage lifecycle. | Validate uploads, authorize downloads, private storage and access audit. |
 | P2 | Notifications are primarily CRUD; outbox incomplete. | Transactional outbox, idempotency and retries. |
 | P2 | Employee/leave frontend pages are placeholders. | Complete vertical feature slices. |
 | P2 | Frontend automated test tooling absent. | Add component and E2E tests. |
 
-## Existing test inventory
+## Latest development work\n- Manager leave approval/rejection is authorized at the controller and scoped in the service to direct reports.\n- Payroll controller and service access are restricted to `SUPER_ADMIN` and `ADMIN`; dedicated salary permission design is still required.\n- Attendance check-in/out uses authenticated employee ownership for `EMPLOYEE` and `MANAGER`, prevents multiple open sessions, supports overnight checkout, exposes `/api/v1/attendance/mine`, and limits manager history to direct reports.\n- Automated attendance tests cover ownership rejection and manager direct-report scoping. Backend CI for the latest commit is pending; do not treat this snapshot as verified until it passes.\n\n## Existing test inventory
 Service tests exist for attendance, audit, auth, dashboard, department, document storage, email, employee, holiday, notification, organization, organization settings, permission, reports and roles. Presence does not establish coverage or security correctness.
 
 ## Do not infer
