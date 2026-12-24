@@ -4,6 +4,7 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
@@ -18,6 +19,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
 
     boolean existsByEmailAndIdNot(String email, UUID id);
 
+    @EntityGraph(attributePaths = "manager")
     Optional<Employee> findByIdAndOrganizationId(
             UUID id,
             UUID organizationId
