@@ -4,10 +4,10 @@ import { useSelector } from "react-redux";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import {
-  useOnaylaLeaveRequest,
+  useApproveLeaveRequest,
   useCreateOwnLeaveRequest,
   useLeaveRequests,
-  useReddetLeaveRequest,
+  useRejectLeaveRequest,
 } from "../hooks/useLeaveRequests";
 
 const LEAVE_TYPES = [
@@ -59,7 +59,7 @@ function StatusBadge({ status }) {
   );
 }
 
-function LeaveRequestForm({ onSubmit, isBekliyor }) {
+function LeaveRequestForm({ onSubmit, isPending }) {
   const [leaveType, setLeaveType] = useState("ANNUAL");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -155,8 +155,8 @@ function LeaveRequestForm({ onSubmit, isBekliyor }) {
         />
       </label>
 
-      <Button type="submit" disabled={isBekliyor}>
-        {isBekliyor ? "Gönderiliyor..." : "Talep gönder"}
+      <Button type="submit" disabled={isPending}>
+        {isPending ? "Gönderiliyor..." : "Talep gönder"}
       </Button>
     </form>
   );
@@ -170,8 +170,8 @@ export default function LeavePage() {
 
   const requestsQuery = useLeaveRequests(isEmployee);
   const createMutation = useCreateOwnLeaveRequest();
-  const approveMutation = useOnaylaLeaveRequest();
-  const rejectMutation = useReddetLeaveRequest();
+  const approveMutation = useApproveLeaveRequest();
+  const rejectMutation = useRejectLeaveRequest();
 
   const requests = requestsQuery.data?.content ?? [];
   const pendingCount = requests.filter((request) => request.status === "PENDING").length;
@@ -191,7 +191,7 @@ export default function LeavePage() {
         <div className="grid gap-6 xl:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.5fr)]">
           <LeaveRequestForm
             onSubmit={(request, callbacks) => createMutation.mutate(request, callbacks)}
-            isBekliyor={createMutation.isBekliyor}
+            isPending={createMutation.isPending}
           />
           <section className="space-y-4">
             <div className="flex items-center justify-between">
@@ -209,7 +209,7 @@ export default function LeavePage() {
         <section className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-sm text-slate-500">Bekliyor requests</p>
+              <p className="text-sm text-slate-500">Bekleyen talepler</p>
               <p className="mt-2 text-3xl font-semibold text-slate-800">{pendingCount}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -224,7 +224,7 @@ export default function LeavePage() {
             canDecide={canDecide}
             onOnayla={(id) => approveMutation.mutate(id)}
             onReddet={(id) => rejectMutation.mutate(id)}
-            isDeciding={approveMutation.isBekliyor || rejectMutation.isBekliyor}
+            isDeciding={approveMutation.isPending || rejectMutation.isPending}
           />
         </section>
       )}
@@ -280,7 +280,7 @@ function LeaveRequestList({
 
             <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
               <span>{formatDate(request.startDate)} – {formatDate(request.endDate)}</span>
-              <span>{request.toplamDays} {request.toplamDays === 1 ? "gün" : "güns"}</span>
+              <span>{request.totalDays} {request.totalDays === 1 ? "gün" : "gün"}</span>
             </div>
 
             {request.reason ? (
@@ -289,7 +289,7 @@ function LeaveRequestList({
 
             {request.approvedByName ? (
               <p className="text-xs text-slate-500">
-                {request.status === "APPROVED" ? "Onaylandı" : "Reviewed"} by {request.approvedByName}
+                {request.status === "APPROVED" ? "Onaylandı" : "İşlem yapıldı"} tarafından {request.approvedByName}
               </p>
             ) : null}
 
