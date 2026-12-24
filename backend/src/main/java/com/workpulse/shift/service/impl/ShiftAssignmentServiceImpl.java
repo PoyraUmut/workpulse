@@ -13,6 +13,7 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.shift.dto.request.CreateShiftAssignmentRequest;
+import com.workpulse.shift.dto.request.UpdateShiftAssignmentRequest;
 import com.workpulse.shift.dto.response.ShiftAssignmentResponse;
 import com.workpulse.shift.entity.Shift;
 import com.workpulse.shift.entity.ShiftAssignment;
@@ -96,6 +97,87 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         }
 
         return savedAssignments.stream().map(ShiftAssignmentMapper::toResponse).toList();
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ShiftAssignmentResponse update(UUID assignmentId, UpdateShiftAssignmentRequest request) {
+        ShiftAssignment existing = getManageableFutureAssignment(assignmentId);
+        validateUpdatedInterval(request.startAt(), request.endAt());
+
+        UUID organizationId = tenantService.getOrganizationId();
+        Shift shift = shiftRepository.findByIdAndOrganization_Id(request.shiftId(), organizationId)
+                .filter(value -> Boolean.TRUE.equals(value.getActive()))
+                .orElseThrow(() -> new ResourceNotFoundException("Active shift not found."));
+
+        if (shiftAssignmentRepository.existsOverlappingAssignmentExcludingId(
+                existing.getId(), existing.getEmployee().getId(), organizationId,
+                request.startAt(), request.endAt()
+        )) {
+            throw new BusinessException("The employee already has an overlapping shift assignment.");
+        }
+
+        existing.setActive(false);
+        shiftAssignmentRepository.save(existing);
+
+        ShiftAssignment replacement = new ShiftAssignment();
+        replacement.setEmployee(existing.getEmployee());
+        replacement.setShift(shift);
+        replacement.setOrganization(existing.getOrganization());
+        replacement.setStartAt(request.startAt());
+        replacement.setEndAt(request.endAt());
+        replacement.setActive(true);
+        ShiftAssignment saved = shiftAssignmentRepository.save(replacement);
+
+        auditLogService.log(
+                AuditModule.SHIFT,
+                AuditAction.UPDATE,
+                existing.getId(),
+                "Future shift assignment superseded by a replacement."
+        );
+        auditLogService.log(
+                AuditModule.SHIFT,
+                AuditAction.CREATE,
+                saved.getId(),
+                "Future shift assignment replacement created."
+        );
+        return ShiftAssignmentMapper.toResponse(saved);
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public void cancel(UUID assignmentId) {
+        ShiftAssignment assignment = getManageableFutureAssignment(assignmentId);
+        assignment.setActive(false);
+        ShiftAssignment saved = shiftAssignmentRepository.save(assignment);
+        auditLogService.log(
+                AuditModule.SHIFT,
+                AuditAction.UPDATE,
+                saved.getId(),
+                "Future shift assignment cancelled."
+        );
+    }
+
+    private ShiftAssignment getManageableFutureAssignment(UUID assignmentId) {
+        ShiftAssignment assignment = shiftAssignmentRepository.findByIdAndOrganization_Id(
+                assignmentId, tenantService.getOrganizationId()
+        ).filter(value -> Boolean.TRUE.equals(value.getActive()))
+                .orElseThrow(() -> new ResourceNotFoundException("Active shift assignment not found."));
+        assertCanManageEmployee(assignment.getEmployee());
+        if (!assignment.getStartAt().isAfter(LocalDateTime.now())) {
+            throw new BusinessException("Only future shift assignments can be changed or cancelled.");
+        }
+        return assignment;
+    }
+
+    private void validateUpdatedInterval(LocalDateTime startAt, LocalDateTime endAt) {
+        if (startAt == null || endAt == null || !startAt.isAfter(LocalDateTime.now())
+                || !endAt.isAfter(startAt)) {
+            throw new BusinessException("Updated shift times must be valid and in the future.");
+        }
+        if (ChronoUnit.MINUTES.between(startAt, endAt) > 24 * 60) {
+            throw new BusinessException("A shift assignment cannot exceed 24 hours.");
+        }
     }
 
     @Override
