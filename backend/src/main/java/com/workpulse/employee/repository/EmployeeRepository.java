@@ -23,6 +23,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             UUID organizationId
     );
 
+    Page<Employee> findAllByManager_IdAndOrganizationId(UUID managerId, UUID organizationId, Pageable pageable);
+
     Page<Employee> findAllByOrganizationId(
             UUID organizationId,
             Pageable pageable
