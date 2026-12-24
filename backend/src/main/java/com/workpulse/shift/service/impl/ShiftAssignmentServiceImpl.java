@@ -26,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,7 +87,12 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
             assignments.add(assignment);
         }
 
-        List<ShiftAssignment> savedAssignments = shiftAssignmentRepository.saveAll(assignments);
+        List<ShiftAssignment> savedAssignments;
+        try {
+            savedAssignments = shiftAssignmentRepository.saveAllAndFlush(assignments);
+        } catch (DataIntegrityViolationException exception) {
+            throw translateOverlapViolation(exception);
+        }
         for (ShiftAssignment assignment : savedAssignments) {
             auditLogService.log(
                     AuditModule.SHIFT,
@@ -127,7 +133,12 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         replacement.setStartAt(request.startAt());
         replacement.setEndAt(request.endAt());
         replacement.setActive(true);
-        ShiftAssignment saved = shiftAssignmentRepository.save(replacement);
+        ShiftAssignment saved;
+        try {
+            saved = shiftAssignmentRepository.saveAndFlush(replacement);
+        } catch (DataIntegrityViolationException exception) {
+            throw translateOverlapViolation(exception);
+        }
 
         auditLogService.log(
                 AuditModule.SHIFT,
@@ -156,6 +167,14 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
                 saved.getId(),
                 "Future shift assignment cancelled."
         );
+    }
+
+    private BusinessException translateOverlapViolation(DataIntegrityViolationException exception) {
+        String causeMessage = String.valueOf(exception.getMostSpecificCause().getMessage());
+        if (causeMessage.contains("ex_shift_assignment_no_active_overlap")) {
+            return new BusinessException("The employee already has an overlapping shift assignment.");
+        }
+        throw exception;
     }
 
     private ShiftAssignment getManageableFutureAssignment(UUID assignmentId) {
