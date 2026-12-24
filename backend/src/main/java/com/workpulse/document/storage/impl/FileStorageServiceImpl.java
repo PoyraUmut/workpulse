@@ -1,6 +1,7 @@
 package com.workpulse.document.storage.impl;
 
 import com.workpulse.common.exception.FileStorageException;
+import com.workpulse.document.storage.DocumentFileValidator;
 import com.workpulse.document.storage.FileStorageService;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -27,6 +28,7 @@ public class FileStorageServiceImpl implements FileStorageService {
         }
 
         try {
+            DocumentFileValidator.detectContentType(file);
             Files.createDirectories(UPLOAD_PATH);
 
             String originalFileName = file.getOriginalFilename();
