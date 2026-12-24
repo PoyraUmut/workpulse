@@ -60,6 +60,7 @@ class AttendanceCorrectionServiceImplTest {
         when(userRepository.findByIdAndOrganization_Id(userId,organizationId)).thenReturn(Optional.of(user));
         when(user.getEmployee()).thenReturn(employee);
         when(attendanceRepository.findByIdAndEmployeeOrganizationId(attendanceId,organizationId)).thenReturn(Optional.of(attendance));
+        when(attendance.getId()).thenReturn(attendanceId);
         when(attendance.getEmployee()).thenReturn(employee);
         when(attendance.getWorkDate()).thenReturn(checkIn.toLocalDate());
         when(attendance.getCheckOut()).thenReturn(checkOut);
@@ -74,7 +75,7 @@ class AttendanceCorrectionServiceImplTest {
 
         assertEquals(AttendanceCorrectionStatus.PENDING,response.status());
         assertEquals("Terminal clock issue",response.reason());
-        verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.SUBMIT),any(),"Attendance correction requested.");
+        verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.SUBMIT),any(),eq("Attendance correction requested."));
     }
 
     @Test
@@ -121,7 +122,7 @@ class AttendanceCorrectionServiceImplTest {
         verify(attendance).setOvertimeApprovalStatus(OvertimeApprovalStatus.NOT_APPLICABLE);
         verify(correction).setStatus(AttendanceCorrectionStatus.APPROVED);
         verify(correction).setDecisionNote("Reviewed");
-        verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.APPROVE),eq(requestId),"Attendance correction approved.");
+        verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.APPROVE),eq(requestId),eq("Attendance correction approved."));
     }
 
     @Test
