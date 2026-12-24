@@ -6,6 +6,8 @@ import {
   getPayrolls,
   getMyPayrolls,
   payPayroll,
+  getPayrollPeriod,
+  closePayrollPeriod,
 } from "../api/payrollApi";
 
 export function usePayrolls(enabled = true) {
@@ -45,5 +47,24 @@ export function usePayPayroll() {
   return useMutation({
     mutationFn: payPayroll,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payrolls"] }),
+  });
+}
+
+export function usePayrollPeriod(year, month, enabled = true) {
+  return useQuery({
+    queryKey: ["payroll-period", year, month],
+    queryFn: () => getPayrollPeriod(year, month),
+    enabled,
+  });
+}
+
+export function useClosePayrollPeriod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ year, month }) => closePayrollPeriod(year, month),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["payrolls"] });
+      queryClient.invalidateQueries({ queryKey: ["payroll-period", variables.year, variables.month] });
+    },
   });
 }
