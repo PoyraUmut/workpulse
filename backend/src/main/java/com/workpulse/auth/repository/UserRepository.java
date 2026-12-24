@@ -20,6 +20,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmployee_Id(UUID employeeId);
 
+    Optional<User> findByEmployee_IdAndOrganization_Id(UUID employeeId, UUID organizationId);
+
     @EntityGraph(attributePaths = "employee")
     Optional<User> findByIdAndOrganization_Id(
             UUID id,
