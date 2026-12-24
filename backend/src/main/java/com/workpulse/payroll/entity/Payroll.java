@@ -41,6 +41,9 @@ public class Payroll extends AuditableEntity {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal baseSalary = BigDecimal.ZERO;
 
+    @Column(nullable = false)
+    private Integer approvedOvertimeMinutes = 0;
+
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal overtimePayment = BigDecimal.ZERO;
 
