@@ -69,7 +69,7 @@ class ShiftAssignmentServiceImplTest {
         lenient().when(shift.getId()).thenReturn(shiftId);
         lenient().when(shift.getName()).thenReturn("Morning");
         lenient().when(shift.getBreakMinutes()).thenReturn(30);
-        lenient().when(shiftAssignmentRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+        lenient().when(shiftAssignmentRepository.saveAllAndFlush(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
