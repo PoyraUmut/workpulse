@@ -9,4 +9,6 @@ public interface InvitationService {
     InvitationToken createInvitation(Employee employee, Organization organization);
 
     void sendInvitation(InvitationToken invitationToken, Employee employee, Organization organization);
+
+    void activate(String token, String password);
 }
