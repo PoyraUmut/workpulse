@@ -8,6 +8,7 @@ import com.workpulse.common.security.TenantService;
 import com.workpulse.document.dto.request.UploadDocumentRequest;
 import com.workpulse.document.enums.DocumentCategory;
 import com.workpulse.document.repository.DocumentRepository;
+import com.workpulse.organization.entity.Organization;
 import com.workpulse.document.storage.FileStorageService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
@@ -180,6 +181,34 @@ class DocumentServiceImplTest {
                 AccessDeniedException.class,
                 () -> documentService.findById(documentId)
         );
+    }
+
+
+    @Test
+    void upload_shouldUseAuthenticatedEmployee_whenEmployeeIdIsOmitted() throws Exception {
+        UUID employeeId = UUID.randomUUID();
+        Employee currentEmployee = employee(employeeId);
+        when(currentEmployee.getFullName()).thenReturn("Test Employee");
+        User currentUser = new User();
+        currentUser.setEmployee(currentEmployee);
+
+        when(tenantService.getRole()).thenReturn(UserRole.EMPLOYEE);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(currentUser));
+        when(file.isEmpty()).thenReturn(false);
+        when(file.getOriginalFilename()).thenReturn("document.pdf");
+        when(file.getBytes()).thenReturn("%PDF-1.7".getBytes());
+        when(file.getSize()).thenReturn(8L);
+        when(fileStorageService.store(file)).thenReturn("stored-document.pdf");
+        when(tenantService.getCurrentOrganization()).thenReturn(mock(Organization.class));
+        when(documentRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        documentService.upload(file, new UploadDocumentRequest(null, DocumentCategory.OTHER));
+
+        org.mockito.ArgumentCaptor<com.workpulse.document.entity.Document> captor =
+                org.mockito.ArgumentCaptor.forClass(com.workpulse.document.entity.Document.class);
+        verify(documentRepository).save(captor.capture());
+        org.junit.jupiter.api.Assertions.assertEquals(employeeId, captor.getValue().getEmployee().getId());
     }
 
     private Employee employee(UUID id) {
