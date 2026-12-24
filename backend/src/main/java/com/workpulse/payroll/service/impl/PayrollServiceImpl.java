@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -36,6 +37,7 @@ public class PayrollServiceImpl implements PayrollService {
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PayrollResponse create(CreatePayrollRequest request) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -80,12 +82,14 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PayrollResponse getById(UUID payrollId) {
 
         return PayrollMapper.toResponse(getPayroll(payrollId));
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public Page<PayrollResponse> getAll(Pageable pageable) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -99,6 +103,7 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PayrollResponse approve(UUID payrollId) {
 
         Payroll payroll = getPayroll(payrollId);
@@ -124,6 +129,7 @@ public class PayrollServiceImpl implements PayrollService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PayrollResponse pay(UUID payrollId) {
 
         Payroll payroll = getPayroll(payrollId);
