@@ -145,3 +145,14 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Adjustment requests require a non-zero day delta and a reason. The service blocks reductions that would make the remaining balance negative.
 - Adjustments are stored as separate ledger entries and produce an audit log event; existing ledger entries are not edited.
 - Backend CI (build + unit tests) and frontend CI passed for the core ledger and employee balance UI at commit `c2d9357`. CI for the admin adjustment endpoint is pending.
+
+
+### Payroll period lifecycle (2026-12-24)
+- Added organization-scoped payroll period records with OPEN/CLOSED state, close timestamp and closing user reference.
+- V15 creates the payroll period table and backfills existing payroll months as OPEN.
+- Payroll dates are normalized to the first day of their month; duplicate checks now operate on the normalized monthly period.
+- Payroll creation atomically ensures and locks its period row, preventing a concurrent close from racing with a new payroll creation.
+- Added period status endpoint `GET /api/v1/payrolls/periods/{year}/{month}` and close endpoint `POST /api/v1/payrolls/periods/{year}/{month}/close`.
+- A period can close only when at least one payroll exists and every payroll in that month is marked PAID. A closed period rejects new payroll creation.
+- Admin payroll UI shows period status and paid/total counts, and enables close only when all payrolls are paid.
+- Backend/frontend CI for the period lifecycle is pending. Payroll calculation remains a simplified gross-minus-deduction model and is not statutory Turkish payroll/tax calculation.
