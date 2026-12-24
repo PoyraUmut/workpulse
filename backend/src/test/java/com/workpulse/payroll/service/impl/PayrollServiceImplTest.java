@@ -14,6 +14,7 @@ import com.workpulse.payroll.entity.PayrollPeriod;
 import com.workpulse.payroll.enums.PayrollPeriodStatus;
 import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.common.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
@@ -101,6 +103,33 @@ class PayrollServiceImplTest {
                 LocalDate.of(2026, 12, 31),
                 OvertimeApprovalStatus.APPROVED
         );
+    }
+
+    @Test
+    void create_shouldRejectDeductionsGreaterThanGrossSalary() {
+        stubCreatePayroll();
+        CreatePayrollRequest request = createRequest();
+        request.setDeduction(new BigDecimal("31500.01"));
+
+        assertThrows(BusinessException.class, () -> payrollService.create(request));
+        verify(payrollRepository, never()).save(any(Payroll.class));
+    }
+
+    @Test
+    void create_shouldCalculateGrossAndNetSalaryFromPayrollComponents() {
+        stubCreatePayroll();
+        CreatePayrollRequest request = createRequest();
+        request.setOvertimePayment(new BigDecimal("1250.555"));
+        request.setBonus(new BigDecimal("500.005"));
+        request.setDeduction(new BigDecimal("1000.005"));
+
+        var response = payrollService.create(request);
+
+        assertEquals(new BigDecimal("31750.56"), response.getGrossSalary());
+        assertEquals(new BigDecimal("30750.56"), response.getNetSalary());
+        assertEquals(new BigDecimal("1250.56"), response.getOvertimePayment());
+        assertEquals(new BigDecimal("500.01"), response.getBonus());
+        assertEquals(new BigDecimal("1000.01"), response.getDeduction());
     }
 
     @Test
