@@ -86,6 +86,13 @@ public class LeaveController {
         return leaveService.approve(id);
     }
 
+    @PutMapping("/{id}/cancel")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    @Operation(summary = "Cancel own future leave request")
+    public LeaveResponse cancelOwn(@PathVariable UUID id) {
+        return leaveService.cancelOwn(id);
+    }
+
     @PutMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     @Operation(summary = "Reject leave request")
