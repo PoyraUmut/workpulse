@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest implementation increment adds a connected employee document workspace and authenticated employee self-upload. CI for the current branch head is running; verify the latest backend and frontend workflows before treating this increment as complete. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest implementation increment adds a connected employee document workspace and authenticated employee self-upload. Backend build/unit tests and frontend CI passed on branch head `d27cdcc9`. This is not a production release. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -208,5 +208,5 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Managers can upload for direct reports and list/download their documents. Contract and Identity categories remain restricted at the backend and are omitted from the manager upload choices.
 - UI includes loading, empty, error, upload validation, download and administrator deletion flows.
 - The existing API enforces organization scope, document category rules, file signature/extension validation and a 10 MB per-file limit. The UI is not an authorization boundary.
-- Added a backend regression test proving employee upload uses the authenticated employee when no employee ID is sent. CI for the latest branch head must pass before this increment is considered verified.
+- Added a backend regression test proving employee upload uses the authenticated employee when no employee ID is sent. Backend build/unit tests and frontend CI passed on branch head `d27cdcc9`.
 - Remaining: browser-level end-to-end coverage, malware scanning, access-log review, retention/deletion lifecycle, real private-storage integration and production object-store operations.
