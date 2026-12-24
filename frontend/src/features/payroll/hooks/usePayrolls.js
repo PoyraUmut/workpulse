@@ -4,6 +4,7 @@ import {
   approvePayroll,
   createPayroll,
   getPayrolls,
+  getMyPayrolls,
   payPayroll,
 } from "../api/payrollApi";
 
@@ -11,6 +12,14 @@ export function usePayrolls(enabled = true) {
   return useQuery({
     queryKey: ["payrolls"],
     queryFn: getPayrolls,
+    enabled,
+  });
+}
+
+export function useMyPayrolls(enabled = true) {
+  return useQuery({
+    queryKey: ["my-payrolls"],
+    queryFn: getMyPayrolls,
     enabled,
   });
 }
