@@ -14,6 +14,13 @@ export async function getEmployee(id) {
   return response.data;
 }
 
+export async function getBranches() {
+  const response = await api.get("/api/v1/branches", {
+    params: { page: 0, size: 100, sort: "name,asc" },
+  });
+  return response.data;
+}
+
 export async function getDepartments() {
   const response = await api.get("/api/v1/departments", {
     params: { page: 0, size: 100, sort: "name,asc" },
