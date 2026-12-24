@@ -7,6 +7,10 @@ import com.workpulse.common.exception.BusinessException;
 import com.workpulse.email.dto.request.EmailRequest;
 import com.workpulse.email.service.EmailService;
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
 import com.workpulse.invitation.entity.InvitationToken;
 import com.workpulse.invitation.repository.InvitationTokenRepository;
 import com.workpulse.invitation.service.InvitationService;
@@ -16,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.transaction.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -34,6 +39,8 @@ public class InvitationServiceImpl implements InvitationService {
     private final EmailService emailService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmployeeRepository employeeRepository;
+    private final TenantService tenantService;
 
     @Value("${app.invitation.expiry-hours:24}")
     private int expiryHours;
@@ -101,6 +108,28 @@ public class InvitationServiceImpl implements InvitationService {
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 is not available.", ex);
         }
+    }
+
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public void resendInvitation(UUID employeeId) {
+        Employee employee = employeeRepository.findByIdAndOrganizationId(
+                        employeeId, tenantService.getOrganizationId())
+                .filter(value -> value.getStatus() == EmployeeStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Active employee not found."));
+
+        if (userRepository.existsByEmail(employee.getEmail())) {
+            throw new BusinessException("An account already exists for this employee.");
+        }
+
+        invitationTokenRepository.findAllByEmployeeIdAndUsedFalse(employeeId).forEach(token -> {
+            token.setUsed(true);
+            invitationTokenRepository.save(token);
+        });
+
+        createInvitation(employee, employee.getOrganization());
     }
 
     @Override
