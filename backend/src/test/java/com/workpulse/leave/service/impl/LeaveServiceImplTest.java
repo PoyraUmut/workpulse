@@ -11,6 +11,7 @@ import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.holiday.repository.HolidayRepository;
 import com.workpulse.leave.entity.LeaveRequest;
 import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.leave.enums.LeaveType;
@@ -46,6 +47,9 @@ class LeaveServiceImplTest {
 
     @Mock
     private AuditLogService auditLogService;
+
+    @Mock
+    private HolidayRepository holidayRepository;
 
     @InjectMocks
     private LeaveServiceImpl leaveService;
