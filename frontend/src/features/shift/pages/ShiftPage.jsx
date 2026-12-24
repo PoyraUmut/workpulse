@@ -8,6 +8,8 @@ import {
   useMyShiftAssignments,
   useShiftAssignments,
   useShiftTemplates,
+  useUpdateShiftAssignment,
+  useCancelShiftAssignment,
 } from "../hooks/useShiftAssignments";
 
 const weekdays = [
@@ -59,6 +61,8 @@ export default function ShiftPage() {
   const [repeatUntil, setRepeatUntil] = useState("");
   const [repeatDays, setRepeatDays] = useState([]);
   const createMutation = useCreateShiftAssignments();
+  const updateMutation = useUpdateShiftAssignment();
+  const cancelMutation = useCancelShiftAssignment();
 
   const employeeOptions = isAdmin
     ? employeesQuery.data?.content ?? []
@@ -96,6 +100,36 @@ export default function ShiftPage() {
         },
       }
     );
+  };
+
+  const handleEditAssignment = (assignment) => {
+    const startAt = window.prompt(
+      "Yeni başlangıç tarih/saatini YYYY-AA-GGTHH:mm biçiminde girin.",
+      assignment.startAt.slice(0, 16)
+    );
+    if (!startAt) return;
+    const endAt = window.prompt(
+      "Yeni bitiş tarih/saatini YYYY-AA-GGTHH:mm biçiminde girin.",
+      assignment.endAt.slice(0, 16)
+    );
+    if (!endAt) return;
+
+    updateMutation.mutate(
+      {
+        assignmentId: assignment.id,
+        assignment: { shiftId: assignment.shiftId, startAt, endAt },
+      },
+      {
+        onError: (error) => window.alert(error.response?.data?.message ?? "Vardiya güncellenemedi."),
+      }
+    );
+  };
+
+  const handleCancelAssignment = (assignment) => {
+    if (!window.confirm("Bu gelecek vardiya atamasını iptal etmek istiyor musunuz?")) return;
+    cancelMutation.mutate(assignment.id, {
+      onError: (error) => window.alert(error.response?.data?.message ?? "Vardiya iptal edilemedi."),
+    });
   };
 
   const loading = templatesQuery.isLoading || (!canAssign && ownAssignmentsQuery.isLoading)
@@ -203,6 +237,7 @@ export default function ShiftPage() {
                   <th className="px-5 py-3">Başlangıç</th>
                   <th className="px-5 py-3">Bitiş</th>
                   <th className="px-5 py-3">Mola</th>
+                  {canAssign ? <th className="px-5 py-3">İşlem</th> : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -213,6 +248,30 @@ export default function ShiftPage() {
                     <td className="px-5 py-4 text-slate-600">{formatDateTime(assignment.startAt)}</td>
                     <td className="px-5 py-4 text-slate-600">{formatDateTime(assignment.endAt)}</td>
                     <td className="px-5 py-4 text-slate-600">{assignment.breakMinutes} dk</td>
+                    {canAssign ? (
+                      <td className="px-5 py-4">
+                        {new Date(assignment.startAt) > new Date() ? (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleEditAssignment(assignment)}
+                              disabled={updateMutation.isPending}
+                              className="rounded-md bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                            >
+                              Düzenle
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCancelAssignment(assignment)}
+                              disabled={cancelMutation.isPending}
+                              className="rounded-md bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                            >
+                              İptal et
+                            </button>
+                          </div>
+                        ) : <span className="text-xs text-slate-400">Başlamış</span>}
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
