@@ -6,6 +6,7 @@ export const ROUTES = {
   DASHBOARD: "/dashboard",
 
   EMPLOYEES: "/employees",
+  MY_TEAM: "/my-team",
 
   DEPARTMENTS: "/departments",
 
