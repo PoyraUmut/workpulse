@@ -40,7 +40,9 @@ public record CreateEmployeeRequest(
         @NotNull(message = "Branch id is required.")
         UUID branchId,
 
-        UUID managerId
+        UUID managerId,
+
+        Boolean isManager
 
 ) {
 }
