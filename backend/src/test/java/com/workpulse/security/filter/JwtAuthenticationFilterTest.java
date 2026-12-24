@@ -87,6 +87,7 @@ class JwtAuthenticationFilterTest {
     void rejectsTokenWhenOrganizationClaimDoesNotMatchDatabaseUser() throws Exception {
         UUID userId = UUID.randomUUID();
         UUID organizationId = UUID.randomUUID();
+        String email = "admin@workpulse.test";
         User user = createUser(userId, organizationId, true);
 
         when(jwtService.extractUsername("stale-token")).thenReturn(email);
@@ -141,7 +142,7 @@ class JwtAuthenticationFilterTest {
 
         User user = mock(User.class);
         when(user.getId()).thenReturn(userId);
-        when(email).thenReturn("admin@workpulse.test");
+        when(user.getEmail()).thenReturn("admin@workpulse.test");
         when(user.getRole()).thenReturn(UserRole.ADMIN);
         when(user.getEnabled()).thenReturn(enabled);
         when(user.getOrganization()).thenReturn(organization);
