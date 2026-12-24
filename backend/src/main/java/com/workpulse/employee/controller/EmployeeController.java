@@ -59,6 +59,13 @@ public class EmployeeController {
         return employeeService.update(id, request);
     }
 
+    @PatchMapping("/{id}/offboard")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Offboard employee and disable account access")
+    public void offboard(@PathVariable UUID id) {
+        employeeService.offboard(id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete employee")
