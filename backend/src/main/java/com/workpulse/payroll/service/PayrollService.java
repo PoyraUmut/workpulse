@@ -2,6 +2,7 @@ package com.workpulse.payroll.service;
 
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.dto.response.PayrollResponse;
+import com.workpulse.payroll.dto.response.PayrollPeriodResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -20,5 +21,9 @@ public interface PayrollService {
     PayrollResponse approve(UUID payrollId);
 
     PayrollResponse pay(UUID payrollId);
+
+    PayrollPeriodResponse getPeriodStatus(int year, int month);
+
+    PayrollPeriodResponse closePeriod(int year, int month);
 
 }
