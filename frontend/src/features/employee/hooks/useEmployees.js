@@ -6,6 +6,7 @@ import {
   getEmployee,
   getEmployees,
   updateEmployee,
+  offboardEmployee,
 } from "../api/employeeApi";
 
 export function useEmployees(enabled = true) {
@@ -37,6 +38,17 @@ export function useCreateEmployee() {
 
   return useMutation({
     mutationFn: createEmployee,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["employees"] });
+    },
+  });
+}
+
+export function useOffboardEmployee() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: offboardEmployee,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["employees"] });
     },
