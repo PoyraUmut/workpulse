@@ -19,7 +19,7 @@ Spring Boot API (modular monolith)
   ├─ Reports / subscription / support
   └─ Shared validation, audit, errors
        ├─ PostgreSQL
-       ├─ Private object storage (target)
+       ├─ Private S3-compatible object storage (implemented; MinIO/AWS S3 provider)
        └─ Email provider (outbox-driven target)
 ```
 
@@ -50,3 +50,7 @@ React feature-first. Shared app shell/router/API/session/query/UI primitives out
 
 ## Deployment target
 Managed app and PostgreSQL preferred. Private storage, TLS, external secrets, backups and health monitoring required before production. Daily encrypted DB/file backups stored separately; target RPO 24h/RTO 8h with restore drills. Separate dev/staging/prod config; never commit credentials.
+
+
+## Document storage
+The document domain depends on the `FileStorageService` abstraction. `STORAGE_PROVIDER=local` selects the path-hardened local filesystem provider; `STORAGE_PROVIDER=s3` selects the AWS SDK v2 S3 provider. S3-compatible endpoint, region and bucket are configured with `S3_ENDPOINT`, `S3_REGION` and `S3_BUCKET`; credentials use the standard AWS SDK provider chain (IAM role or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`). The Docker Compose development stack provisions MinIO and creates a private bucket. Do not expose the bucket publicly or return object URLs directly; downloads must continue through the authenticated API. Moving existing local files to object storage requires an explicit migration/backfill and verification process.
