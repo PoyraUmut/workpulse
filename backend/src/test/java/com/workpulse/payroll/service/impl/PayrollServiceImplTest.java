@@ -10,6 +10,9 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.entity.Payroll;
+import com.workpulse.payroll.entity.PayrollPeriod;
+import com.workpulse.payroll.enums.PayrollPeriodStatus;
+import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.payroll.repository.PayrollRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +39,9 @@ class PayrollServiceImplTest {
 
     @Mock
     private PayrollRepository payrollRepository;
+
+    @Mock
+    private PayrollPeriodRepository payrollPeriodRepository;
 
     @Mock
     private AttendanceRepository attendanceRepository;
@@ -150,6 +156,11 @@ class PayrollServiceImplTest {
     }
 
     private void stubCreatePayroll() {
+        PayrollPeriod payrollPeriod = new PayrollPeriod();
+        payrollPeriod.setStatus(PayrollPeriodStatus.OPEN);
+        when(payrollPeriodRepository.ensurePeriodExists(organizationId, 2026, 12)).thenReturn(1);
+        when(payrollPeriodRepository.findForUpdate(organizationId, 2026, 12))
+                .thenReturn(Optional.of(payrollPeriod));
         when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId))
                 .thenReturn(Optional.of(employee));
         when(employee.getId()).thenReturn(employeeId);
