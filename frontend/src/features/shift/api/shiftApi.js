@@ -40,3 +40,17 @@ export async function updateShiftAssignment(assignmentId, assignment) {
 export async function cancelShiftAssignment(assignmentId) {
   await api.delete("/api/v1/shift-assignments/" + assignmentId);
 }
+
+export async function createShiftTemplate(template) {
+  const response = await api.post("/api/v1/shifts", template);
+  return response.data;
+}
+
+export async function updateShiftTemplate(shiftId, template) {
+  const response = await api.put("/api/v1/shifts/" + shiftId, template);
+  return response.data;
+}
+
+export async function deactivateShiftTemplate(shiftId) {
+  await api.delete("/api/v1/shifts/" + shiftId);
+}

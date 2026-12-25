@@ -8,6 +8,9 @@ import {
   getShiftTemplates,
   updateShiftAssignment,
   cancelShiftAssignment,
+  createShiftTemplate,
+  updateShiftTemplate,
+  deactivateShiftTemplate,
 } from "../api/shiftApi";
 
 export function useShiftTemplates() {
@@ -50,5 +53,29 @@ export function useCancelShiftAssignment() {
   return useMutation({
     mutationFn: cancelShiftAssignment,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shift-assignments"] }),
+  });
+}
+
+export function useCreateShiftTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createShiftTemplate,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shift-templates"] }),
+  });
+}
+
+export function useUpdateShiftTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ shiftId, template }) => updateShiftTemplate(shiftId, template),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shift-templates"] }),
+  });
+}
+
+export function useDeactivateShiftTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deactivateShiftTemplate,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shift-templates"] }),
   });
 }
