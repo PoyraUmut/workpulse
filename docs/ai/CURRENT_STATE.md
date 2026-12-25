@@ -23,7 +23,7 @@
 - Annual leave ledger operations now take a PostgreSQL pessimistic write lock on the employee row before checking or changing the yearly balance. Approval deductions, cancellation reversals, balance adjustments and lazy allocation are serialized per employee to prevent concurrent requests from spending the same balance. Service regression tests cover lock-before-ledger access; verify PostgreSQL behavior in CI.
 
 - Shift templates and employee assignments, recurrence, overnight shifts, overlap protection, history-preserving edit/cancel.
-- Attendance check-in/out, break tracking, shift-aware lateness/early departure/overtime, approval, correction requests and authorized recovery.
+- Attendance check-in/out, break tracking, shift-aware lateness/early departure/overtime, approval, correction requests and authorized recovery. Check-in rejects a second attendance record for the same employee/work date, including after a prior check-out, before reaching the database unique constraint.
 - Payroll creation, effective-dated salary history, approved adjustments, overtime-minute snapshots, approval/payment, monthly period close and employee/manager own-payroll view.
 - Turkish statutory payroll calculation foundation and employee statutory profile.
 - Employee document workspace with role/category restrictions, signature/type validation, local and S3-compatible storage.
