@@ -17,6 +17,7 @@ import com.workpulse.subscription.repository.SubscriptionPaymentRepository;
 import com.workpulse.subscription.repository.SubscriptionRepository;
 import com.workpulse.subscription.service.SubscriptionPaymentService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public SubscriptionPaymentResponse submit(SubmitSubscriptionPaymentRequest request) {
         UUID organizationId = tenantService.getOrganizationId();
         if (paymentRepository.existsByOrganization_IdAndStatus(organizationId, PaymentStatus.PENDING)) {
@@ -59,6 +61,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
     public List<SubscriptionPaymentResponse> findMine() {
         return paymentRepository.findAllByOrganization_IdOrderByCreatedAtDesc(tenantService.getOrganizationId())
                 .stream().map(this::toResponse).toList();
@@ -66,12 +69,14 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public List<SubscriptionPaymentResponse> findPending() {
         return paymentRepository.findAllByStatusOrderByCreatedAtAsc(PaymentStatus.PENDING)
                 .stream().map(this::toResponse).toList();
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public SubscriptionPaymentResponse approve(UUID paymentId, ReviewSubscriptionPaymentRequest request) {
         SubscriptionPayment payment = findPendingPayment(paymentId);
         if (request.verifiedAmount().compareTo(payment.getAmount()) != 0) {
@@ -104,6 +109,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public SubscriptionPaymentResponse reject(UUID paymentId, String reviewNote) {
         SubscriptionPayment payment = findPendingPayment(paymentId);
         payment.setStatus(PaymentStatus.REJECTED);
