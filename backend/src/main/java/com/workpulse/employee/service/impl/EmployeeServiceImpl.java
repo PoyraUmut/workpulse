@@ -212,6 +212,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         log.info("Updating employee. Id: {}", id);
 
         Employee employee = getEmployeeById(id);
+        if (employee.getStatus() == EmployeeStatus.INACTIVE) {
+            throw new BusinessException("Inactive employees can only be changed through the rehire workflow.");
+        }
 
         if (!employee.getEmail().equalsIgnoreCase(request.email())) {
             throw new BusinessException("Employee email cannot be changed after creation.");
