@@ -20,6 +20,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
 
     boolean existsByEmployeeAndCheckOutIsNull(Employee employee);
 
+    boolean existsByEmployeeAndWorkDate(Employee employee, LocalDate workDate);
+
     Optional<Attendance> findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(Employee employee);
 
     @EntityGraph(attributePaths = "employee")
