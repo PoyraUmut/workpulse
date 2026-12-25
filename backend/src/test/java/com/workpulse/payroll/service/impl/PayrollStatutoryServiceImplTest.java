@@ -277,6 +277,24 @@ class PayrollStatutoryServiceImplTest {
     }
 
     @Test
+    void calculateAndSave_shouldRejectLegalRulesFromAnotherTaxYear() {
+        rules.setTaxYear(2027);
+        Payroll payroll = payroll(new BigDecimal("50000.00"));
+
+        assertThrows(BusinessException.class, () -> service.calculateAndSave(payroll, 30));
+    }
+
+    @Test
+    void calculateAndSave_shouldRejectIncompleteIncomeTaxBrackets() {
+        List<PayrollTaxBracket> invalidBrackets = brackets();
+        invalidBrackets.get(1).setLowerBound(new BigDecimal("191000.00"));
+        when(taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(2026)).thenReturn(invalidBrackets);
+        Payroll payroll = payroll(new BigDecimal("50000.00"));
+
+        assertThrows(BusinessException.class, () -> service.calculateAndSave(payroll, 30));
+    }
+
+    @Test
     void calculateAndSave_shouldRejectBaseSalaryBelowProratedMinimumWage() {
         Payroll payroll = payroll(new BigDecimal("30000.00"));
 
