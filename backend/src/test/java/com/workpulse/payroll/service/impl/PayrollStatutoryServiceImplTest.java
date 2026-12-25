@@ -1,6 +1,7 @@
 package com.workpulse.payroll.service.impl;
 
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.payroll.entity.EmployeePayrollProfile;
 import com.workpulse.payroll.entity.Payroll;
@@ -37,6 +38,9 @@ import static org.mockito.Mockito.doReturn;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class PayrollStatutoryServiceImplTest {
+
+    @Mock
+    private AttendanceRepository attendanceRepository;
 
     @Mock
     private EmployeePayrollProfileRepository profileRepository;
@@ -105,6 +109,7 @@ class PayrollStatutoryServiceImplTest {
         lenient().when(snapshotRepository.sumPriorIncomeTaxBase(any(), any(), any())).thenReturn(BigDecimal.ZERO);
         lenient().when(snapshotRepository.sumPriorIncomeTaxBeforeExemption(any(), any(), any())).thenReturn(BigDecimal.ZERO);
         lenient().when(snapshotRepository.sumPriorMinimumWageIncomeTaxBase(any(), any(), any())).thenReturn(BigDecimal.ZERO);
+        lenient().when(attendanceRepository.countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(any(), any(), any(), any())).thenReturn(0L);
         lenient().when(snapshotRepository.save(any(PayrollStatutorySnapshot.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
@@ -177,6 +182,33 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("3000.00"), snapshot.getNonCashBenefits());
         assertEquals(new BigDecimal("37140.67"), payroll.getNetSalary());
         assertEquals(20, snapshot.getWorkedDays());
+    }
+
+    @Test
+    void calculateAndSave_shouldSplitAprilMealCardExemptionByTheAprilSeventeenthRuleChange() {
+        profile.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.MEAL_CARD);
+        PayrollLegalParameter postChangeRules = new PayrollLegalParameter();
+        postChangeRules.setMealSgkExemptionDaily(new BigDecimal("300.00"));
+        postChangeRules.setMealSgkExemptionRate(new BigDecimal("100.0000"));
+        when(legalParameterRepository.findEffective(LocalDate.of(2026, 4, 17)))
+                .thenReturn(List.of(postChangeRules));
+        when(attendanceRepository.countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
+                employeeId, organizationId, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 30))).thenReturn(20L);
+        when(attendanceRepository.countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
+                employeeId, organizationId, LocalDate.of(2026, 4, 1), LocalDate.of(2026, 4, 16))).thenReturn(10L);
+        when(attendanceRepository.countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
+                employeeId, organizationId, LocalDate.of(2026, 4, 17), LocalDate.of(2026, 4, 30))).thenReturn(10L);
+        Payroll payroll = payroll(new BigDecimal("40000.00"));
+        payroll.setPayrollPeriod(LocalDate.of(2026, 4, 1));
+        payroll.setMealAllowance(new BigDecimal("6000.00"));
+        payroll.setGrossSalary(new BigDecimal("46000.00"));
+
+        PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 20);
+
+        assertEquals(new BigDecimal("42290.50"), snapshot.getSgkBase());
+        assertEquals(20, snapshot.getMealEligibleDays());
+        assertEquals(10, snapshot.getMealEligibleDaysBeforeChange());
+        assertEquals(10, snapshot.getMealEligibleDaysAfterChange());
     }
 
     @Test
