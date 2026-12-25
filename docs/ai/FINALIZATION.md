@@ -60,7 +60,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-03 — Backend-connected integration and E2E coverage
 
-**Status:** partially complete. Leave, shift/attendance, and payroll now have backend HTTP/PostgreSQL vertical integration tests. The shift test verifies manager-created shift assignment and employee clock-in/out; the payroll test verifies statutory snapshot persistence, approval, payment and employee own-payslip retrieval. Backend CI passes 312 tests. Add the remaining API journeys below and then browser-to-backend coverage.
+**Status:** partially complete. Leave, shift/attendance, and payroll now have backend HTTP/PostgreSQL vertical integration tests. The shift test verifies manager-created shift assignment and employee clock-in/out; the payroll test verifies statutory snapshot persistence, approval, payment and employee own-payslip retrieval. Backend CI passes 312 tests. Add the remaining API journeys below and then browser-to-backend coverage. Coverage measure for the seven listed critical journeys: 3/7 (43%) have at least one backend HTTP/PostgreSQL vertical slice; 1/7 (14%) currently meets its listed API journey scope (leave). Shift/attendance and payroll are partial vertical slices, not complete monthly workflows.
 
 Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
 
