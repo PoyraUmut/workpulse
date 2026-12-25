@@ -123,12 +123,16 @@ class OrganizationDataExportServiceTest {
 
         List<String> entries = new ArrayList<>();
         String employeeCsv = null;
+        String payrollCsv = null;
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(output.toByteArray()), StandardCharsets.UTF_8)) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 entries.add(entry.getName());
                 if (entry.getName().equals("employees.csv")) {
                     employeeCsv = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+                }
+                if (entry.getName().equals("payroll.csv")) {
+                    payrollCsv = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
                 }
             }
         }
@@ -138,6 +142,7 @@ class OrganizationDataExportServiceTest {
                 "attendance.csv", "attendance-corrections.csv", "shifts.csv", "payroll.csv",
                 "payroll-periods.csv", "documents.csv", "export-metadata.csv")));
         assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
+        assertTrue(payrollCsv != null && payrollCsv.contains("\"employee_sgk\"") && payrollCsv.contains("\"employer_total_cost\""));
         verify(fileStorageService, never()).load(any());
     }
 

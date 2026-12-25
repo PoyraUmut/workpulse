@@ -174,14 +174,46 @@ public class OrganizationDataExportService {
                             assignment.getStartAt(), assignment.getEndAt(), assignment.getActive(),
                             assignment.getCreatedAt()));
 
-            writePages(zip, "payroll.csv", new String[]{"payroll_id", "employee_id", "employee_name", "payroll_period", "base_salary", "approved_overtime_minutes", "overtime_payment", "bonus", "meal_allowance", "transport_allowance", "deduction", "gross_salary", "net_salary", "status", "payment_date"},
+            writePages(zip, "payroll.csv", new String[]{
+                            "payroll_id", "employee_id", "employee_name", "payroll_period", "base_salary",
+                            "approved_overtime_minutes", "overtime_payment", "bonus", "meal_allowance",
+                            "transport_allowance", "deduction", "gross_salary", "non_cash_benefits",
+                            "net_salary", "tax_year", "worked_days", "sgk_base", "employee_sgk",
+                            "employee_unemployment", "income_tax_base", "cumulative_income_tax_base",
+                            "income_tax_before_exemption", "minimum_wage_income_tax_exemption", "income_tax",
+                            "stamp_tax_before_exemption", "minimum_wage_stamp_tax_exemption", "stamp_tax",
+                            "employer_sgk", "employer_unemployment", "employer_incentive_amount",
+                            "employer_total_cost", "status", "payment_date"
+                    },
                     pageable -> payrollRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
-                    (writer, payroll) -> writeRow(writer,
-                            payroll.getId(), payroll.getEmployee().getId(), payroll.getEmployee().getFullName(),
-                            payroll.getPayrollPeriod(), payroll.getBaseSalary(), payroll.getApprovedOvertimeMinutes(),
-                            payroll.getOvertimePayment(), payroll.getBonus(), payroll.getMealAllowance(),
-                            payroll.getTransportAllowance(), payroll.getDeduction(), payroll.getGrossSalary(),
-                            payroll.getNetSalary(), payroll.getStatus(), payroll.getPaymentDate()));
+                    (writer, payroll) -> {
+                        var statutory = payroll.getStatutorySnapshot();
+                        writeRow(writer,
+                                payroll.getId(), payroll.getEmployee().getId(), payroll.getEmployee().getFullName(),
+                                payroll.getPayrollPeriod(), payroll.getBaseSalary(), payroll.getApprovedOvertimeMinutes(),
+                                payroll.getOvertimePayment(), payroll.getBonus(), payroll.getMealAllowance(),
+                                payroll.getTransportAllowance(), payroll.getDeduction(), payroll.getGrossSalary(),
+                                statutory == null ? "" : statutory.getNonCashBenefits(),
+                                payroll.getNetSalary(),
+                                statutory == null ? "" : statutory.getTaxYear(),
+                                statutory == null ? "" : statutory.getWorkedDays(),
+                                statutory == null ? "" : statutory.getSgkBase(),
+                                statutory == null ? "" : statutory.getEmployeeSgk(),
+                                statutory == null ? "" : statutory.getEmployeeUnemployment(),
+                                statutory == null ? "" : statutory.getIncomeTaxBase(),
+                                statutory == null ? "" : statutory.getCumulativeIncomeTaxBase(),
+                                statutory == null ? "" : statutory.getIncomeTaxBeforeExemption(),
+                                statutory == null ? "" : statutory.getMinimumWageIncomeTaxExemption(),
+                                statutory == null ? "" : statutory.getIncomeTax(),
+                                statutory == null ? "" : statutory.getStampTaxBeforeExemption(),
+                                statutory == null ? "" : statutory.getMinimumWageStampTaxExemption(),
+                                statutory == null ? "" : statutory.getStampTax(),
+                                statutory == null ? "" : statutory.getEmployerSgk(),
+                                statutory == null ? "" : statutory.getEmployerUnemployment(),
+                                statutory == null ? "" : statutory.getEmployerIncentiveAmount(),
+                                statutory == null ? "" : statutory.getEmployerTotalCost(),
+                                payroll.getStatus(), payroll.getPaymentDate());
+                    });
 
             writePages(zip, "payroll-periods.csv", new String[]{"period_id", "year", "month", "status", "closed_at", "closed_by_user_id", "created_at"},
                     pageable -> payrollPeriodRepository.findAllByOrganization_Id(organization.getId(), pageable),
