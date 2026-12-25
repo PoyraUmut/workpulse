@@ -47,6 +47,10 @@ class PayrollStatutoryMigrationIntegrationTest {
                 "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'payroll_legal_parameters' and column_name = 'employer_two_point_incentive_rate'",
                 Integer.class
         );
+        Integer mealRuleCount = jdbcTemplate.queryForObject(
+                "select count(*) from payroll_legal_parameters where tax_year = 2026 and meal_sgk_exemption_rate = 100.0000",
+                Integer.class
+        );
         Integer minimumWageBaseColumnCount = jdbcTemplate.queryForObject(
                 "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'payroll_statutory_snapshots' and column_name = 'minimum_wage_income_tax_base'",
                 Integer.class
@@ -59,6 +63,7 @@ class PayrollStatutoryMigrationIntegrationTest {
         assertThat(snapshotTableCount).isEqualTo(1);
         assertThat(incentiveColumnCount).isEqualTo(1);
         assertThat(minimumWageBaseColumnCount).isEqualTo(1);
+        assertThat(mealRuleCount).isEqualTo(1);
         assertThat(employerSgkRate).isEqualByComparingTo("23.7500");
     }
 }
