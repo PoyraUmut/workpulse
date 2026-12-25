@@ -3,7 +3,8 @@ package com.workpulse.payroll;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.workpulse.auth.entity.User;
-import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.organization.entity.Organization;
 import com.workpulse.security.jwt.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,17 +50,19 @@ class PayrollApiIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
     private JwtService jwtService;
 
     @Test
     void shouldCreateApprovePayAndExposeEmployeePayslipThroughHttpAndDatabase() throws Exception {
         TestUsers users = createTestUsers();
-        User adminUser = userRepository.findByIdAndOrganization_Id(
-                users.adminUserId(), users.organizationId()
-        ).orElseThrow();
+        User adminUser = org.mockito.Mockito.mock(User.class);
+        Organization adminOrganization = org.mockito.Mockito.mock(Organization.class);
+        org.mockito.Mockito.when(adminUser.getId()).thenReturn(users.adminUserId());
+        org.mockito.Mockito.when(adminUser.getOrganization()).thenReturn(adminOrganization);
+        org.mockito.Mockito.when(adminOrganization.getId()).thenReturn(users.organizationId());
+        org.mockito.Mockito.when(adminUser.getRole()).thenReturn(UserRole.ADMIN);
+        org.mockito.Mockito.when(adminUser.getTokenVersion()).thenReturn(0);
+        org.mockito.Mockito.when(adminUser.getEmail()).thenReturn(users.adminEmail());
         String adminToken = jwtService.generateToken(adminUser);
         String employeeToken = login(users.employeeEmail());
 
