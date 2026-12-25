@@ -67,7 +67,7 @@ test("production preview serves the application and client-side routes", async (
     const response = await fetch(`${origin}${route}`);
     assert.equal(response.status, 200, `Direct navigation should serve the app for ${route}`);
     const routeHtml = await response.text();
-    assert.match(routeHtml, /<div id="root"><\\/div>/);
+    assert.match(routeHtml, /<div id="root"><\/div>/);
   }
 
   const scriptPath = html.match(/<script[^>]+src="([^"]+)"/)?.[1];
