@@ -49,16 +49,15 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 
 ## Manual verification — MinIO application credentials
 
-This work is committed to the repository, but CI currently validates only Docker Compose interpolation; it does not start MinIO or prove the bucket policy against a live S3 API. Complete these steps on a developer machine before deployment:
+CI now starts a real MinIO container, applies the same initialization script used by Compose, and checks application-credential upload/download/delete plus denial of bucket-wide listing and administrative API access. This does not yet exercise the Spring Boot S3 client or the complete Compose startup path. Complete these additional steps on a developer machine before deployment:
 
 1. Update the root local `.env` (never commit it) with `MINIO_APP_USER` and `MINIO_APP_PASSWORD`, using unique strong credentials separate from `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`.
 2. Pull the latest branch and review the Compose diff and environment variable names.
 3. Start the full stack and confirm the MinIO initialization container exits successfully before the backend starts.
 4. Verify the dedicated application user exists and has the `workpulse-documents` policy attached. Confirm the bucket remains private.
-5. Using the application credentials, verify object upload, download, listing and deletion in the document bucket. Verify access to a different bucket and MinIO administrative APIs is denied.
-6. Exercise document upload/download/delete through the WorkPulse application, not only through the MinIO client. Inspect backend logs for authorization or signature errors.
-7. Restart the stack and repeat the checks to verify initialization is repeatable. Do not rotate an existing application user's password by editing `.env` alone; verify/update the MinIO user credentials in the server first.
-8. Record the tested Compose/MinIO versions and outcome here or in the release checklist. Do not mark this integration gate complete based on Compose config validation alone.
+5. Exercise document upload/download/delete through the WorkPulse application, thereby testing the Spring Boot AWS SDK configuration rather than only the MinIO CLI. Inspect backend logs for authorization or signature errors.
+6. Restart the stack and repeat the checks to verify Compose initialization is repeatable. Do not rotate an existing application user's password by editing `.env` alone; verify/update the MinIO user credentials in the server first.
+7. Record the tested Compose/MinIO versions and outcome here or in the release checklist. Do not mark the full integration gate complete based on CI's MinIO CLI policy test alone.
 
 For an existing deployment, take a backup before changing storage credentials. Keep root credentials for administrative backup/restore scripts; the backend must use only the dedicated application credentials. Never paste real secrets into issues, commits or chat logs.
 
