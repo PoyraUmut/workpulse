@@ -25,6 +25,10 @@ import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.employee.service.EmployeeService;
 import com.workpulse.invitation.service.InvitationService;
 import com.workpulse.organization.entity.Organization;
+import com.workpulse.payroll.entity.EmployeeSalaryHistory;
+import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
+import java.time.LocalDate;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -47,6 +51,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final AuditLogService auditLogService;
     private final InvitationService invitationService;
     private final UserRepository userRepository;
+    private final EmployeeSalaryHistoryRepository salaryHistoryRepository;
 
     @Override
     @Transactional
@@ -92,6 +97,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setManager(resolveManager(request.managerId(), null));
         employee.setIsManager(Boolean.TRUE.equals(request.isManager()));
         Employee savedEmployee = employeeRepository.save(employee);
+        EmployeeSalaryHistory initialSalary = new EmployeeSalaryHistory();
+        initialSalary.setEmployee(savedEmployee);
+        initialSalary.setOrganization(organization);
+        initialSalary.setEffectiveFrom(request.hireDate());
+        initialSalary.setSalary(request.salary());
+        initialSalary.setReason("Initial salary from employee profile");
+        initialSalary.setCreatedByUserId(tenantService.getUserId());
+        salaryHistoryRepository.save(initialSalary);
 
         invitationService.createInvitation(savedEmployee, organization);
 
@@ -196,6 +209,24 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setPhone(request.phone());
         employee.setJobTitle(request.jobTitle());
         employee.setHireDate(request.hireDate());
+        if (!Objects.equals(employee.getSalary(), request.salary())) {
+            LocalDate effectiveFrom = LocalDate.now();
+            EmployeeSalaryHistory salaryHistory = salaryHistoryRepository
+                    .findByEmployee_IdAndOrganization_IdAndEffectiveFrom(
+                            employee.getId(), tenantService.getOrganizationId(), effectiveFrom
+                    )
+                    .orElseGet(() -> {
+                        EmployeeSalaryHistory history = new EmployeeSalaryHistory();
+                        history.setEmployee(employee);
+                        history.setOrganization(tenantService.getCurrentOrganization());
+                        history.setEffectiveFrom(effectiveFrom);
+                        history.setCreatedByUserId(tenantService.getUserId());
+                        return history;
+                    });
+            salaryHistory.setSalary(request.salary());
+            salaryHistory.setReason("Salary updated from employee profile");
+            salaryHistoryRepository.save(salaryHistory);
+        }
         employee.setSalary(request.salary());
 
         Branch branch = branchRepository.findByIdAndOrganizationId(

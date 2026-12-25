@@ -22,6 +22,8 @@ import com.workpulse.payroll.dto.response.PayrollPeriodResponse;
 import com.workpulse.payroll.enums.PayrollStatus;
 import com.workpulse.payroll.mapper.PayrollMapper;
 import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.payroll.entity.EmployeeSalaryHistory;
+import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
 import com.workpulse.payroll.service.PayrollService;
 import com.workpulse.notification.dto.request.CreateNotificationRequest;
 import com.workpulse.notification.enums.NotificationType;
@@ -46,6 +48,7 @@ import java.util.UUID;
 public class PayrollServiceImpl implements PayrollService {
 
     private final PayrollRepository payrollRepository;
+    private final EmployeeSalaryHistoryRepository salaryHistoryRepository;
     private final PayrollPeriodRepository payrollPeriodRepository;
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
@@ -92,7 +95,17 @@ public class PayrollServiceImpl implements PayrollService {
             );
         }
 
+        BigDecimal effectiveSalary = salaryHistoryRepository
+                .findFirstByEmployee_IdAndOrganization_IdAndEffectiveFromLessThanEqualOrderByEffectiveFromDesc(
+                        employee.getId(), organizationId, payrollMonth.atEndOfMonth()
+                )
+                .map(EmployeeSalaryHistory::getSalary)
+                .orElse(employee.getSalary() == null ? request.getBaseSalary() : employee.getSalary());
+        if (effectiveSalary == null) {
+            throw new BusinessException("No effective salary is available for this payroll period.");
+        }
         Payroll payroll = PayrollMapper.toEntity(request, employee);
+        payroll.setBaseSalary(effectiveSalary);
         payroll.setPayrollPeriod(normalizedPeriod);
         Long approvedOvertimeMinutes = attendanceRepository.sumApprovedOvertimeMinutes(
                 employee.getId(),
