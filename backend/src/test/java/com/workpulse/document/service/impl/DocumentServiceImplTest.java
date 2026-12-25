@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import com.workpulse.common.exception.ResourceNotFoundException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Optional;
@@ -68,6 +69,21 @@ class DocumentServiceImplTest {
 
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(tenantService.getUserId()).thenReturn(userId);
+    }
+
+    @Test
+    void download_shouldNotExposeDocumentFromAnotherOrganization() {
+        UUID documentId = UUID.randomUUID();
+        when(documentRepository.findByIdAndOrganizationId(documentId, organizationId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> documentService.download(documentId)
+        );
+
+        verify(documentRepository).findByIdAndOrganizationId(documentId, organizationId);
+        verifyNoInteractions(fileStorageService);
     }
 
     @Test
