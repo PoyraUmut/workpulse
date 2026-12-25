@@ -78,13 +78,13 @@ For the local development database only:
 docker compose -f docker/docker-compose.yml up -d postgres
 ```
 
-For the complete production-profile stack (PostgreSQL, private MinIO object storage, and backend), copy `.env.example` to `.env`, replace every placeholder with real secrets and SMTP/CORS settings, then run from the repository root:
+For the complete production-profile stack (PostgreSQL, private MinIO object storage, and backend), copy `.env.example` to `.env`, replace every placeholder with real secrets and SMTP/CORS settings, then run from the repository root. The backend uses the separate `MINIO_APP_USER` / `MINIO_APP_PASSWORD` identity; keep `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` for infrastructure administration and backup/restore only:
 
 ```powershell
 docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 ```
 
-The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, MinIO administrator credentials, separate MinIO application credentials, and frontend-origin configuration. The backend uses only the dedicated application account, which is restricted to the private document bucket; keep the root credentials for infrastructure administration and backup operations. Do not use the example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet.
+The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, MinIO administrator credentials, separate MinIO application credentials, and frontend-origin configuration. The backend uses only the dedicated application account, which is restricted to the private document bucket; keep the root credentials for infrastructure administration and backup operations. Do not use the example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet. After pulling the MinIO least-privilege change, complete the live MinIO verification checklist in [Testing & Acceptance](docs/ai/TESTING.md); Compose validation in CI does not prove live bucket-policy behavior.
 
 ### Backups
 
