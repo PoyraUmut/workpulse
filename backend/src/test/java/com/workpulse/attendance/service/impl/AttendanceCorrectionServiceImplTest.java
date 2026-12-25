@@ -18,6 +18,9 @@ import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.organization.entity.Organization;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.service.NotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -43,6 +46,7 @@ class AttendanceCorrectionServiceImplTest {
     @Mock UserRepository userRepository;
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
+    @Mock NotificationService notificationService;
     @InjectMocks AttendanceCorrectionServiceImpl correctionService;
 
     @Test
@@ -95,6 +99,10 @@ class AttendanceCorrectionServiceImplTest {
         Employee employee=employee(employeeId);
         Attendance attendance=mock(Attendance.class);
         AttendanceCorrectionRequest correction=mock(AttendanceCorrectionRequest.class);
+        User employeeUser=mock(User.class);
+        UUID employeeUserId=UUID.randomUUID();
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId,organizationId)).thenReturn(Optional.of(employeeUser));
+        when(employeeUser.getId()).thenReturn(employeeUserId);
         LocalDateTime requestedCheckIn=LocalDateTime.of(2026,12,24,9,0);
         LocalDateTime requestedCheckOut=requestedCheckIn.plusHours(9);
         when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
@@ -122,6 +130,12 @@ class AttendanceCorrectionServiceImplTest {
         verify(correction).setStatus(AttendanceCorrectionStatus.APPROVED);
         verify(correction).setDecisionNote("Reviewed");
         verify(auditLogService).log(eq(AuditModule.ATTENDANCE),eq(AuditAction.APPROVE),eq(requestId),eq("Attendance correction approved."));
+        verify(notificationService).create(new CreateNotificationRequest(
+                "Puantaj düzeltme talebiniz onaylandı",
+                "Puantaj kaydınız için düzeltme talebiniz onaylandı.",
+                NotificationType.ATTENDANCE,
+                employeeUserId
+        ));
     }
 
     @Test

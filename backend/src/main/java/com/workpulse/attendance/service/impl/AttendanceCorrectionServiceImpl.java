@@ -20,6 +20,9 @@ import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,6 +44,7 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
     private final UserRepository userRepository;
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     @Override
     @PreAuthorize("hasAnyRole('EMPLOYEE', 'MANAGER')")
@@ -125,6 +129,11 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
                 updated.getId(),
                 "Attendance correction approved."
         );
+        notifyEmployee(
+                updated.getEmployee(),
+                "Puantaj düzeltme talebiniz onaylandı",
+                "Puantaj kaydınız için düzeltme talebiniz onaylandı."
+        );
         return AttendanceCorrectionMapper.toResponse(updated);
     }
 
@@ -141,7 +150,21 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
                 updated.getId(),
                 "Attendance correction rejected."
         );
+        notifyEmployee(
+                updated.getEmployee(),
+                "Puantaj düzeltme talebiniz reddedildi",
+                "Puantaj kaydınız için düzeltme talebiniz reddedildi."
+        );
         return AttendanceCorrectionMapper.toResponse(updated);
+    }
+
+    private void notifyEmployee(Employee employee, String title, String message) {
+        userRepository.findByEmployee_IdAndOrganization_Id(
+                employee.getId(),
+                tenantService.getOrganizationId()
+        ).ifPresent(user -> notificationService.create(
+                new CreateNotificationRequest(title, message, NotificationType.ATTENDANCE, user.getId())
+        ));
     }
 
     private void applyCorrection(Attendance attendance, AttendanceCorrectionRequest correction) {
