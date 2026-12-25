@@ -30,6 +30,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 ## Live leave API integration
 - The unauthenticated request is expected to return HTTP 401. The API security chain now configures an explicit authentication entry point instead of relying on Spring Security's default 403 response.
 - `LeaveApiIntegrationTest` starts the Spring Boot application on a random HTTP port with the `dev` profile and uses the real security filter chain against PostgreSQL-backed application startup. It verifies HTTP 401 for unauthenticated employee leave listing, leave submission, leave-balance access, and manager approval requests.
+- The same integration suite seeds an isolated organization, manager, employee, branch, and department in PostgreSQL; signs both users in through `POST /api/v1/auth/login`; submits a sick-leave request through the employee HTTP endpoint; verifies the pending row and employee list; approves it through the manager HTTP endpoint; and verifies the persisted approval identity/status and employee notification.
 - This is the first live HTTP/backend integration slice, not yet the full authenticated browser-to-database leave submission and manager approval journey. The mocked Playwright leave scenarios remain separate and must not be described as backend-connected E2E.
 
 ## Leave service authorization regression tests
