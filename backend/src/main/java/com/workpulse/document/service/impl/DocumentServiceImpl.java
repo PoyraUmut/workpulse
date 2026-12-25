@@ -68,7 +68,7 @@ public class DocumentServiceImpl implements DocumentService {
             }
             employee = getAccessibleEmployee(request.employeeId());
         }
-        assertCanAccessCategory(request.category());
+        assertCanAccessCategory(request.category(), employee);
         Organization organization = tenantService.getCurrentOrganization();
         String contentType = DocumentFileValidator.detectContentType(file);
         String storedFileName = fileStorageService.store(file);
@@ -150,7 +150,7 @@ public class DocumentServiceImpl implements DocumentService {
 
         Document document = getDocument(id);
         assertCanAccess(document.getEmployee());
-        assertCanAccessCategory(document.getCategory());
+        assertCanAccessCategory(document.getCategory(), document.getEmployee());
 
         auditLogService.log(
                 AuditModule.DOCUMENT,
