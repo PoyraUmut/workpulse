@@ -1,5 +1,7 @@
 package com.workpulse.report.controller;
 
+import com.workpulse.common.security.TenantContext;
+import com.workpulse.common.security.TenantInfo;
 import com.workpulse.report.service.OrganizationDataExportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -24,8 +26,19 @@ public class OrganizationDataExportController {
     @GetMapping("/organization")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<StreamingResponseBody> exportOrganization() {
-        StreamingResponseBody responseBody = outputStream ->
+        TenantInfo tenantInfo = TenantContext.getCurrentUser();
+        if (tenantInfo == null) {
+            throw new IllegalStateException("Authenticated tenant context is required for organization export.");
+        }
+
+        StreamingResponseBody responseBody = outputStream -> {
+            TenantContext.setCurrentUser(tenantInfo);
+            try {
                 organizationDataExportService.writeExport(outputStream);
+            } finally {
+                TenantContext.clear();
+            }
+        };
 
         String fileName = "workpulse-export-" + LocalDate.now(ZoneOffset.UTC) + ".zip";
         return ResponseEntity.ok()
