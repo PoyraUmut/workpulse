@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Improved
 - Backup now creates a SHA-256 manifest for every downloaded document object alongside the PostgreSQL dump checksum.
-- Restore verifies both the database dump and every document object before prompting for confirmation or executing destructive database/object-store operations.
+- Restore verifies both the database dump and every document object before prompting for confirmation or executing destructive database/object-store operations. A legitimately empty document bucket is supported, while an empty manifest alongside existing files is rejected.
 - The manifest detects incomplete or corrupted local backup copies; it does not replace a real isolated recovery drill or prove that the live R2 bucket was fully synchronized.
 
 ### S3 storage adapter regression coverage — 2026-12-25
