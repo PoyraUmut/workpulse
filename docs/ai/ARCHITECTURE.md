@@ -19,7 +19,7 @@ Spring Boot API (modular monolith)
   ├─ Reports / subscription / support
   └─ Shared validation, audit, errors
        ├─ PostgreSQL
-       ├─ Private S3-compatible object storage (implemented; MinIO/AWS S3 provider)
+       ├─ Private S3-compatible object storage (AWS SDK v2 adapter; Cloudflare R2 deployment target)
        └─ Email provider (outbox-driven target)
 ```
 
@@ -53,4 +53,4 @@ Managed app and PostgreSQL preferred. Private storage, TLS, external secrets, ba
 
 
 ## Document storage
-The document domain depends on the `FileStorageService` abstraction. `STORAGE_PROVIDER=local` selects the path-hardened local filesystem provider; `STORAGE_PROVIDER=s3` selects the AWS SDK v2 S3 provider. S3-compatible endpoint, region and bucket are configured with `S3_ENDPOINT`, `S3_REGION` and `S3_BUCKET`; credentials use the standard AWS SDK provider chain (IAM role or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`). The Docker Compose development stack provisions MinIO and creates a private bucket. Do not expose the bucket publicly or return object URLs directly; downloads must continue through the authenticated API. Moving existing local files to object storage requires an explicit migration/backfill and verification process.
+The document domain depends on the `FileStorageService` abstraction. `STORAGE_PROVIDER=local` selects the path-hardened local filesystem provider; `STORAGE_PROVIDER=s3` selects the AWS SDK v2 S3 provider. The production Docker Compose stack selects S3 storage and targets Cloudflare R2. S3-compatible endpoint, region and bucket are configured with `S3_ENDPOINT`, `S3_REGION` and `S3_BUCKET`; credentials use the standard AWS SDK provider chain through bucket-scoped `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` values. For R2, use the account-specific endpoint and `auto` region. The adapter enables path-style addressing and limits automatic request checksums to required cases for provider compatibility. Compose does not provision MinIO or create a bucket; the private R2 bucket and scoped Object Read & Write token must be provisioned separately. Do not expose the bucket publicly or return object URLs directly; downloads must continue through the authenticated API. Moving existing local files to object storage requires an explicit migration/backfill and verification process.
