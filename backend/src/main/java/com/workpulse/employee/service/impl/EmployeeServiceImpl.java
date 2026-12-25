@@ -7,6 +7,7 @@ import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.service.RefreshTokenService;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.common.exception.BusinessException;
@@ -52,6 +53,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final AuditLogService auditLogService;
     private final InvitationService invitationService;
     private final UserRepository userRepository;
+    private final RefreshTokenService refreshTokenService;
     private final EmployeeSalaryHistoryRepository salaryHistoryRepository;
 
     @Override
@@ -292,7 +294,11 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
 
         userRepository.findByEmployee_Id(employee.getId()).ifPresent(user -> {
+            if (Boolean.TRUE.equals(user.getEnabled())) {
+                user.setTokenVersion(Math.addExact(user.getTokenVersion(), 1));
+            }
             user.setEnabled(false);
+            refreshTokenService.revokeAll(user);
             userRepository.save(user);
         });
     }
