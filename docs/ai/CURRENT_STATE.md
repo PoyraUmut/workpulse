@@ -55,7 +55,7 @@
 - Email outbox/retry/idempotency needs a complete operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend build/lint CI exists; there is no dedicated component/E2E test suite yet.
-- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The V40 branch-head CI run passed all 229 backend tests; representative existing-database upgrade testing remains outstanding.
+- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The branch-head CI run at 7a164ad passed all 229 backend tests and frontend CI. Subsequent changes restrict organization-wide payroll reports to Admin and add a cross-tenant document download regression test; their CI verification is pending.
 
 ## Release blockers
 
