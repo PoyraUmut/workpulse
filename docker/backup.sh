@@ -29,7 +29,7 @@ export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
 umask 077
 BACKUP_TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP_DIR="$ROOT_DIR/backups/$BACKUP_TIMESTAMP"
-mkdir -p "$BACKUP_DIR"
+mkdir -p "$BACKUP_DIR/documents"
 
 COMPOSE=(docker compose --env-file .env -f docker/docker-compose.yml)
 
