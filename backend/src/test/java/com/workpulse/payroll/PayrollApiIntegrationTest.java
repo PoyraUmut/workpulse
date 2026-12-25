@@ -89,7 +89,7 @@ class PayrollApiIntegrationTest {
         assertThat(createdPayroll.get("status").asText()).isEqualTo("PENDING");
         assertThat(createdPayroll.get("grossSalary").decimalValue()).isPositive();
         assertThat(createdPayroll.get("netSalary").decimalValue()).isPositive();
-        assertThat(createdPayroll.get("statutory").isNull()).isFalse();
+        assertThat(createdPayroll.hasNonNull("statutory")).isTrue();
 
         Integer snapshotCount = jdbcTemplate.queryForObject(
                 "select count(*) from payroll_statutory_snapshots where payroll_id = ?",
