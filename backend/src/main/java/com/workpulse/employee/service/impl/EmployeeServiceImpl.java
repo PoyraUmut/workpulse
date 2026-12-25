@@ -302,9 +302,11 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new BusinessException("Reassign direct reports before offboarding this manager.");
         }
         if (employee.getStatus() != EmployeeStatus.INACTIVE) {
-            LocalDate endDate = request == null || request.endDate() == null
-                    ? LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone()))
-                    : request.endDate();
+            LocalDate today = LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone()));
+            LocalDate endDate = request == null || request.endDate() == null ? today : request.endDate();
+            if (endDate.isAfter(today)) {
+                throw new BusinessException("Termination date cannot be in the future.");
+            }
             EmployeeEmploymentPeriod period = employmentPeriodRepository
                     .findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(
                             employee.getId(), tenantService.getOrganizationId()
