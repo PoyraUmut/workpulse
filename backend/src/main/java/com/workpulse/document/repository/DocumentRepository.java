@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -22,6 +24,26 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
     @EntityGraph(attributePaths = "employee")
     Page<Document> findAllByOrganizationId(
             UUID organizationId,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = "employee")
+    @Query("""
+            select d
+            from Document d
+            where d.organization.id = :organizationId
+              and (
+                  d.employee.id = :managerId
+                  or (
+                      d.employee.manager.id = :managerId
+                      and d.category not in :restrictedCategories
+                  )
+              )
+            """)
+    Page<Document> findAllForManager(
+            @Param("managerId") UUID managerId,
+            @Param("organizationId") UUID organizationId,
+            @Param("restrictedCategories") Collection<DocumentCategory> restrictedCategories,
             Pageable pageable
     );
 
