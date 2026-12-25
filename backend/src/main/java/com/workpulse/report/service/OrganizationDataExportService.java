@@ -309,12 +309,23 @@ public class OrganizationDataExportService {
             return "";
         }
         String text = String.valueOf(value);
-        if (!(value instanceof Number) && !text.isEmpty()
-                && ("=+-@".indexOf(text.charAt(0)) >= 0
-                || text.charAt(0) == 9 || text.charAt(0) == 10 || text.charAt(0) == 13)) {
+        if (!(value instanceof Number) && startsWithSpreadsheetFormula(text)) {
             text = "'" + text;
         }
         return "\"" + text.replace("\"", "\"\"") + "\"";
+    }
+
+    private boolean startsWithSpreadsheetFormula(String text) {
+        int index = 0;
+        while (index < text.length()) {
+            char character = text.charAt(index);
+            if (Character.isWhitespace(character) || Character.isSpaceChar(character) || character == '\uFEFF') {
+                index++;
+            } else {
+                break;
+            }
+        }
+        return index < text.length() && "=+-@".indexOf(text.charAt(index)) >= 0;
     }
 
     private String safeFileName(String fileName) {
