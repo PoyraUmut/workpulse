@@ -138,11 +138,11 @@ class S3FileStorageServiceImplTest {
 
         storageService.store(file);
 
-        verify(s3Client).putObject(argThat(request ->
+        verify(s3Client).putObject(org.mockito.ArgumentMatchers.<PutObjectRequest>argThat(request ->
                 request.bucket().equals("workpulse-documents")
                         && request.contentType().equals("application/pdf")
                         && request.contentLength().equals((long) content.length)
-                        && request.key().matches("[0-9a-fA-F-]{36}\\\\.pdf")
+                        && request.key().matches("[0-9a-fA-F-]{36}\\.pdf")
         ), any(software.amazon.awssdk.core.sync.RequestBody.class));
     }
 
@@ -155,7 +155,7 @@ class S3FileStorageServiceImplTest {
 
         storageService.load(storedName);
 
-        verify(s3Client).getObjectAsBytes(argThat(request ->
+        verify(s3Client).getObjectAsBytes(org.mockito.ArgumentMatchers.<GetObjectRequest>argThat(request ->
                 request.bucket().equals("workpulse-documents")
                         && request.key().equals(storedName)
         ));
@@ -179,7 +179,7 @@ class S3FileStorageServiceImplTest {
 
         storageService.delete(storedName);
 
-        verify(s3Client).deleteObject(argThat(request ->
+        verify(s3Client).deleteObject(org.mockito.ArgumentMatchers.<DeleteObjectRequest>argThat(request ->
                 request.bucket().equals("workpulse-documents")
                         && request.key().equals(storedName)
         ));
