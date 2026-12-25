@@ -2,6 +2,8 @@ package com.workpulse.employee.controller;
 
 import com.workpulse.common.dto.PageResponse;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.employee.dto.request.OffboardEmployeeRequest;
+import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
@@ -72,8 +74,21 @@ public class EmployeeController {
     @PatchMapping("/{id}/offboard")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Offboard employee and disable account access")
-    public void offboard(@PathVariable UUID id) {
-        employeeService.offboard(id);
+    public void offboard(
+            @PathVariable UUID id,
+            @Valid @RequestBody(required = false) OffboardEmployeeRequest request
+    ) {
+        employeeService.offboard(id, request);
+    }
+
+    @PostMapping("/{id}/rehire")
+    @ResponseStatus(HttpStatus.OK)
+    @Operation(summary = "Rehire an inactive employee and issue a new account activation invitation")
+    public EmployeeResponse rehire(
+            @PathVariable UUID id,
+            @Valid @RequestBody RehireEmployeeRequest request
+    ) {
+        return employeeService.rehire(id, request);
     }
 
     @DeleteMapping("/{id}")
