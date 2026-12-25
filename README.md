@@ -4,7 +4,7 @@
 
 WorkPulse is a multi-tenant workforce and HR management platform for organizations with approximately 10–100 employees. The product is intended to support both standard-hours office teams and shift-based operations through one responsive web application.
 
-> **Project status:** Active development / pre-MVP. The repository contains a Spring Boot API, a React frontend foundation, and early authentication, onboarding, and dashboard flows. Several business modules exist in the backend, but their workflows, authorization, tenant boundaries, and frontend experiences are not yet complete enough to describe the product as production-ready. See [Current State](docs/ai/CURRENT_STATE.md).
+> **Project status:** Active development / pre-MVP. The repository contains a Spring Boot API and React workflows for employee management, leave, shifts, attendance, payroll, documents, support, and subscriptions. The major product modules are present, but statutory-payroll edge cases, cross-tenant verification, browser E2E coverage, storage operations, and production recovery still block an MVP release. See [Current State](docs/ai/CURRENT_STATE.md).
 
 ## Product scope
 
@@ -15,13 +15,13 @@ The intended MVP brings together:
 - Leave types, policies, requests, approvals, and balances
 - Standard work schedules, shift templates, shift assignments, and calendars
 - Attendance sessions, breaks, corrections, and overtime approval
-- Basic compensation records and monthly payroll summaries (not statutory payroll)
+- Compensation history, monthly payroll, and internal Turkish statutory payroll calculations for supported legal profiles
 - Documents with permission-based visibility
 - In-app and email notifications
 - Dashboards, operational reports, exports, and monthly period close
 - SaaS trial, subscription, manual payment review, and support tickets
 
-The MVP is deliberately a **modular monolith** backed by PostgreSQL. It is not intended to introduce microservices, a native mobile app, statutory payroll calculations, accounting integrations, or advanced workforce optimization.
+The MVP is deliberately a **modular monolith** backed by PostgreSQL. It is not intended to introduce microservices, a native mobile app, electronic statutory declaration filing, accounting integrations, or advanced workforce optimization. Statutory payroll remains limited to supported profiles and validated legal periods; see [Product Requirements](docs/ai/PRODUCT.md) and [Current State](docs/ai/CURRENT_STATE.md).
 
 ## Technology
 
@@ -34,10 +34,10 @@ The MVP is deliberately a **modular monolith** backed by PostgreSQL. It is not i
 | Frontend | React 19, Vite 8, React Router 7 |
 | Client state/data | Redux Toolkit, TanStack Query, Axios |
 | UI | Tailwind CSS, Lucide React, Recharts, Sonner |
-| Tests | JUnit 5, Mockito (backend unit tests currently present) |
+| Tests | JUnit 5, Mockito, Node.js test runner, production-preview smoke checks |
 | Local infrastructure | Docker Compose for PostgreSQL and backend |
 
-The frontend is not currently included as a Docker Compose service. The repository's exact current implementation is documented in [Current State](docs/ai/CURRENT_STATE.md).
+The frontend is deployed separately and is not currently included as a Docker Compose service. The repository's exact current implementation is documented in [Current State](docs/ai/CURRENT_STATE.md).
 
 ## Repository layout
 
@@ -72,7 +72,37 @@ cd ../backend
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend's active profile and database configuration are defined in `backend/src/main/resources/application.properties` and profile-specific files. Inspect these files and `docker/docker-compose.yml` before running locally; do not assume that older environment-file examples still match the current Compose configuration.
+For the local development database only:
+
+```powershell
+docker compose -f docker/docker-compose.yml up -d postgres
+```
+
+The production Compose stack now uses Cloudflare R2 through the existing S3-compatible adapter; no MinIO container is required. Before startup, provision a private R2 bucket and a bucket-scoped Object Read & Write API token, then copy `.env.example` to `.env` and replace every placeholder with real secrets, the account-specific R2 endpoint, bucket and SMTP/CORS settings. See [Testing & Acceptance](docs/ai/TESTING.md) for provider setup and live verification:
+
+```powershell
+docker compose --env-file .env -f docker/docker-compose.yml up -d --build
+```
+
+The full-stack setup requires explicit database, SMTP, JWT, MFA-encryption, R2 bucket-scoped credentials, and frontend-origin configuration. Do not use example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend publicly. Install AWS CLI v2 on the host for backup/restore. CI validates configuration and shell syntax only; it does not prove live R2 access or bucket-scoped permissions. Complete the live storage and recovery checklist in [Testing & Acceptance](docs/ai/TESTING.md).
+
+### Backups
+
+After the stack is running, create a database and private R2 document-store backup:
+
+```bash
+bash docker/backup.sh
+```
+
+The script requires AWS CLI v2 and the S3 settings in `.env`. It writes timestamped database and document archives under the ignored root `backups/` directory and stores a SHA-256 checksum for the database dump. The restore script verifies this checksum before stopping the backend or changing data. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
+
+To restore a selected backup, stop writes to the system and run:
+
+```bash
+bash docker/restore.sh YYYYMMDDTHHMMSSZ
+```
+
+The restore script requires typing `RESTORE`, stops the backend, restores the PostgreSQL dump and synchronizes document objects from the selected backup (deleting objects not present in that backup), then starts the backend. It is destructive to the current database and object bucket. Rehearse it against an isolated environment first; no successful restore drill has yet been recorded.
 
 ### Frontend
 
@@ -95,7 +125,7 @@ npm run lint
 npm run build
 ```
 
-The frontend package currently does not declare a dedicated test runner. Do not claim frontend unit/E2E coverage until the corresponding tooling and tests have been added.
+The frontend CI runs Node-based regression tests for navigation, authentication-session storage and API error handling, a production build, preview-route smoke checks, Playwright Chromium browser checks and lint. Current Playwright scenarios include login validation, protected-route redirection, mocked login/dashboard navigation, employee leave submission and manager leave approval. The API is mocked in these browser scenarios; they do not replace backend-connected E2E tests or prove persisted business workflows.
 
 ## API documentation
 
@@ -116,6 +146,7 @@ The canonical documentation for AI coding agents and contributors lives in [docs
 | [API](docs/ai/API.md) | Existing API surface versus proposed target API |
 | [Frontend](docs/ai/FRONTEND.md) | Frontend architecture, routes, UX rules, and missing screens |
 | [Roadmap](docs/ai/ROADMAP.md) | Sequenced delivery plan and release gates |
+| [MVP Finalization](docs/ai/FINALIZATION.md) | Canonical implementation checklist, deferred local tasks and pilot/production acceptance |
 | [Development Guide](docs/ai/DEVELOPMENT.md) | Rules for contributors and AI coding agents |
 | [Testing & Acceptance](docs/ai/TESTING.md) | Test strategy, acceptance criteria, and release checklist |
 
