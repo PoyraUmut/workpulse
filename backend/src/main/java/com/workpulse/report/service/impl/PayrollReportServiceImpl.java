@@ -6,6 +6,7 @@ import com.workpulse.report.dto.response.PayrollSummaryResponse;
 import com.workpulse.report.service.PayrollReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.UUID;
 
@@ -17,6 +18,7 @@ public class PayrollReportServiceImpl implements PayrollReportService {
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public PayrollSummaryResponse getPayrollSummary() {
 
         UUID organizationId = tenantService.getOrganizationId();
