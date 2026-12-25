@@ -91,7 +91,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 | Priority | Gap | Required exit |
 |---|---|---|
 | P1 | Core journeys lack backend-connected browser E2E coverage | Onboarding, leave, shift/attendance, payroll, documents and subscription journeys pass against PostgreSQL and a running API |
-| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V44 |
+| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V45 |
 | P1 | Effective-dated branch/department/manager assignment history is not yet represented | Assignment changes are stored with effective dates and history can be read without rewriting prior records |
 | P1 | Live private object storage is not verified | Private R2 bucket, scoped token, upload/download/delete and wrong-bucket denial pass |
 | P1 | Backup/restore and production operations are not verified | Daily encrypted/off-site backup, isolated restore drill, measured RPO <= 24h / RTO <= 8h, monitoring and runbooks |
