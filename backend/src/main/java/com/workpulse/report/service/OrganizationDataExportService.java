@@ -68,7 +68,7 @@ public class OrganizationDataExportService {
     private final DocumentRepository documentRepository;
     private final FileStorageService fileStorageService;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void writeExport(OutputStream outputStream) throws IOException {
         if (tenantService.getRole() != UserRole.ADMIN) {
             throw new AccessDeniedException("Only the organization owner can export organization data.");
