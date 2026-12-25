@@ -65,6 +65,13 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
             @Param("approvalStatus") OvertimeApprovalStatus approvalStatus
     );
 
+    long countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
+            UUID employeeId,
+            UUID organizationId,
+            LocalDate startDate,
+            LocalDate endDate
+    );
+
     long countByWorkDate(LocalDate workDate);
 
     long countByEmployeeOrganizationIdAndWorkDate(
