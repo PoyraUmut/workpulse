@@ -59,14 +59,15 @@ class S3CompatibleStorageIntegrationTest {
             );
 
             storedFileName = storage.store(file);
-            assertTrue(storedFileName.matches("[0-9a-fA-F-]{36}\\.pdf"));
-            assertArrayEquals(content, storage.load(storedFileName).getInputStream().readAllBytes());
+            String objectKey = storedFileName;
+            assertTrue(objectKey.matches("[0-9a-fA-F-]{36}\\.pdf"));
+            assertArrayEquals(content, storage.load(objectKey).getInputStream().readAllBytes());
             assertThrows(S3Exception.class, () -> anonymousClient.getObjectAsBytes(
-                    GetObjectRequest.builder().bucket(bucket).key(storedFileName).build()
+                    GetObjectRequest.builder().bucket(bucket).key(objectKey).build()
             ));
 
-            storage.delete(storedFileName);
-            assertThrows(FileStorageException.class, () -> storage.load(storedFileName));
+            storage.delete(objectKey);
+            assertThrows(FileStorageException.class, () -> storage.load(objectKey));
         } finally {
             try {
                 if (bucketCreated) {
