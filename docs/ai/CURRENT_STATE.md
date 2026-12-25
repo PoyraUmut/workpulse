@@ -34,7 +34,7 @@
 - Invitation tokens are expiring, one-time and stored as hashes.
 - Tenant business access is not granted to platform Super Admin by default; support access is a separate workflow.
 - MFA and additional authentication hardening are considered sufficient for the current MVP scope. Do not expand this area without a concrete release-blocking defect.
-- Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths. Payroll summary, branch reads and department reads have explicit administrator-only method guards; document download and those read guards have regression coverage.
+- Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths. Organization-wide report summaries, payroll summary, branch reads and department reads have explicit administrator-only method guards; document download and these read guards have regression coverage.
 
 ## Payroll — current implementation and known gaps
 
