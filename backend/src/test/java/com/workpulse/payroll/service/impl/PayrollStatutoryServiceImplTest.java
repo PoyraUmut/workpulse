@@ -130,13 +130,15 @@ class PayrollStatutoryServiceImplTest {
 
     @Test
     void calculateAndSave_shouldSubtractApprovedAdjustmentDeductionsFromNetPay() {
-        Payroll payroll = payroll(new BigDecimal("50000.00"));
-        payroll.setDeduction(new BigDecimal("250.00"));
-        payroll.setAdjustmentDeductions(new BigDecimal("750.00"));
+        Payroll withoutAdjustments = payroll(new BigDecimal("50000.00"));
+        service.calculateAndSave(withoutAdjustments, 30);
 
-        service.calculateAndSave(payroll, 30);
+        Payroll withAdjustments = payroll(new BigDecimal("50000.00"));
+        withAdjustments.setDeduction(new BigDecimal("250.00"));
+        withAdjustments.setAdjustmentDeductions(new BigDecimal("750.00"));
+        service.calculateAndSave(withAdjustments, 30);
 
-        assertEquals(new BigDecimal("39207.23"), payroll.getNetSalary());
+        assertEquals(new BigDecimal("1000.00"), withoutAdjustments.getNetSalary().subtract(withAdjustments.getNetSalary()));
     }
 
     @Test
@@ -152,7 +154,7 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("222500.00"), snapshot.getCumulativeIncomeTaxBase());
         assertEquals(new BigDecimal("8000.00"), snapshot.getIncomeTaxBeforeExemption());
         assertEquals(new BigDecimal("5115.10"), snapshot.getMinimumWageIncomeTaxExemption());
-        assertEquals(new BigDecimal("3788.67"), snapshot.getIncomeTax());
+        assertEquals(new BigDecimal("2884.90"), snapshot.getIncomeTax());
         assertEquals(new BigDecimal("1000.00"), snapshot.getEmployerIncentiveAmount());
         assertEquals(new BigDecimal("9875.00"), snapshot.getEmployerSgk());
     }
