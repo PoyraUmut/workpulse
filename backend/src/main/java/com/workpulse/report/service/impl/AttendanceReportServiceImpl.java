@@ -10,6 +10,7 @@ import com.workpulse.report.service.AttendanceReportService;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -25,6 +26,7 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public AttendanceSummaryResponse getAttendanceSummary() {
         UUID organizationId = tenantService.getOrganizationId();
         LocalDate today = LocalDate.now();
