@@ -60,7 +60,7 @@
 ## Documents and operations
 
 - The Spring Boot S3 adapter and unit tests exist, but the current MinIO Community Edition container dependency is no longer reproducible from its configured image registry. Storage provider migration is a release blocker; live application-level integration, least-privilege enforcement, malware scanning, retention lifecycle, versioning/backup policy and local-to-cloud migration remain open.
-- Email outbox/retry/idempotency needs a complete operational verification.
+- Email outbox now recovers a concurrent duplicate enqueue race through the database unique constraint and returns the existing message ID; a regression test covers the constraint-conflict path. SMTP delivery semantics, retry/backoff under real provider failures, stale-claim recovery and duplicate-delivery monitoring still need operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs Node-based regression tests for role-specific navigation, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests the production preview and lints. A dedicated React component and full browser-interaction E2E suite is still outstanding.
 - Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. CI for commit `a8f78b7437d6b02608e87c1d61283e7de58a730b` passed for both backend and frontend. Later changes to deployment documentation, authentication-session cleanup and Compose secret handling have separate CI runs; verify the latest branch-head runs before treating them as green.
