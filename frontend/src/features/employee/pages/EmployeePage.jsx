@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
+
+import { readRoleFromAccessToken } from "../../../lib/jwt";
 
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
@@ -12,17 +14,6 @@ import {
   useResendEmployeeInvitation,
   useUpdateEmployee,
 } from "../hooks/useEmployees";
-
-function readRoleFromToken(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    const normalized = decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=");
-    return JSON.parse(normalized).role ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function formatDate(value) {
   return new Intl.DateTimeFormat("tr-TR", {
@@ -201,7 +192,7 @@ function CreateEmployeeForm({ departments, branches, employees, onSubmit, isPend
 
 export default function EmployeePage() {
   const session = useSelector((state) => state.auth.session);
-  const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
+  const role = readRoleFromAccessToken(session?.accessToken ?? "");
   const canManage = role === "ADMIN" || role === "SUPER_ADMIN";
   const employeesQuery = useEmployees(canManage);
   const departmentsQuery = useDepartments(canManage);
