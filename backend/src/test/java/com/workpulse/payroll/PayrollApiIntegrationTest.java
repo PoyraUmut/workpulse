@@ -2,6 +2,9 @@ package com.workpulse.payroll;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.security.jwt.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,10 +48,19 @@ class PayrollApiIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private JwtService jwtService;
+
     @Test
     void shouldCreateApprovePayAndExposeEmployeePayslipThroughHttpAndDatabase() throws Exception {
         TestUsers users = createTestUsers();
-        String adminToken = login(users.adminEmail());
+        User adminUser = userRepository.findByIdAndOrganization_Id(
+                users.adminUserId(), users.organizationId()
+        ).orElseThrow();
+        String adminToken = jwtService.generateToken(adminUser);
         String employeeToken = login(users.employeeEmail());
 
         ResponseEntity<String> creation = restTemplate.exchange(
@@ -164,7 +176,7 @@ class PayrollApiIntegrationTest {
                 "EMPLOYEE", true, false, 0, false, now, now
         );
 
-        return new TestUsers(employeeId, adminEmail, employeeEmail);
+        return new TestUsers(organizationId, employeeId, adminUserId, adminEmail, employeeEmail);
     }
 
     private String login(String email) throws Exception {
@@ -194,6 +206,6 @@ class PayrollApiIntegrationTest {
         return "http://localhost:" + port + path;
     }
 
-    private record TestUsers(UUID employeeId, String adminEmail, String employeeEmail) {
+    private record TestUsers(UUID organizationId, UUID employeeId, UUID adminUserId, String adminEmail, String employeeEmail) {
     }
 }
