@@ -1,44 +1,7 @@
-import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell, CreditCard, LifeBuoy } from "lucide-react";
 import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 
-import { ROUTES } from "../../lib/routes";
-
-const adminNavigationItems = [
-  { to: ROUTES.DASHBOARD, label: "Kontrol Paneli", icon: LayoutDashboard },
-  { to: ROUTES.EMPLOYEES, label: "Çalışanlar", icon: UsersRound },
-  { to: ROUTES.DEPARTMENTS, label: "Departmanlar", icon: Building2 },
-  { to: ROUTES.BRANCHES, label: "Şubeler", icon: MapPin },
-  { to: ROUTES.ATTENDANCE, label: "Puantaj ve Mesai", icon: Clock3 },
-  { to: ROUTES.LEAVES, label: "İzin Yönetimi", icon: CalendarDays },
-  { to: ROUTES.SHIFTS, label: "Vardiya Planlama", icon: CalendarClock },
-  { to: ROUTES.DOCUMENTS, label: "Belgeler", icon: Files },
-  { to: ROUTES.NOTIFICATIONS, label: "Bildirimler", icon: Bell },
-  { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet },
-  { to: ROUTES.SUBSCRIPTION, label: "Abonelik", icon: CreditCard },
-  { to: ROUTES.SUPPORT, label: "Destek", icon: LifeBuoy },
-];
-
-const managerNavigationItems = [
-  { to: ROUTES.DASHBOARD, label: "Kontrol Paneli", icon: LayoutDashboard },
-  { to: ROUTES.MY_TEAM, label: "Ekibim", icon: UserRoundCog },
-  { to: ROUTES.ATTENDANCE, label: "Puantaj ve Mesai", icon: Clock3 },
-  { to: ROUTES.LEAVES, label: "İzin Yönetimi", icon: CalendarDays },
-  { to: ROUTES.SHIFTS, label: "Vardiya Planlama", icon: CalendarClock },
-  { to: ROUTES.DOCUMENTS, label: "Belgeler", icon: Files },
-  { to: ROUTES.NOTIFICATIONS, label: "Bildirimler", icon: Bell },
-  { to: ROUTES.PAYROLL, label: "Bordrom", icon: Wallet },
-];
-
-const employeeNavigationItems = [
-  { to: ROUTES.DASHBOARD, label: "Kontrol Paneli", icon: LayoutDashboard },
-  { to: ROUTES.ATTENDANCE, label: "Puantajım", icon: Clock3 },
-  { to: ROUTES.LEAVES, label: "İzinlerim", icon: CalendarDays },
-  { to: ROUTES.SHIFTS, label: "Vardiyalarım", icon: CalendarClock },
-  { to: ROUTES.DOCUMENTS, label: "Belgelerim", icon: Files },
-  { to: ROUTES.NOTIFICATIONS, label: "Bildirimler", icon: Bell },
-  { to: ROUTES.PAYROLL, label: "Bordrom", icon: Wallet },
-];
+import { getNavigationItems } from "./navigationItems";
 
 export default function Sidebar() {
   const accessToken = useSelector((state) => state.auth.session?.accessToken ?? "");
@@ -51,18 +14,7 @@ export default function Sidebar() {
     role = null;
   }
 
-  const visibleItems = role === "SUPER_ADMIN"
-    ? [
-        { to: ROUTES.PLATFORM_PAYMENTS, label: "Ödeme İncelemeleri", icon: CreditCard },
-        { to: ROUTES.SUPPORT, label: "Destek Masası", icon: LifeBuoy },
-      ]
-    : role === "ADMIN"
-      ? adminNavigationItems
-      : role === "MANAGER"
-        ? managerNavigationItems
-        : role === "EMPLOYEE"
-          ? employeeNavigationItems
-          : [];
+  const visibleItems = getNavigationItems(role);
 
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
