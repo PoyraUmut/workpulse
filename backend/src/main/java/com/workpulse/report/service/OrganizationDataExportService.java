@@ -1,6 +1,7 @@
 package com.workpulse.report.service;
 
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.attendance.repository.AttendanceCorrectionRepository;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
@@ -11,9 +12,11 @@ import com.workpulse.document.repository.DocumentRepository;
 import com.workpulse.document.storage.FileStorageService;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.repository.LeaveRepository;
+import com.workpulse.leave.repository.LeaveBalanceEntryRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -48,9 +51,12 @@ public class OrganizationDataExportService {
     private final OrganizationRepository organizationRepository;
     private final EmployeeRepository employeeRepository;
     private final LeaveRepository leaveRepository;
+    private final LeaveBalanceEntryRepository leaveBalanceEntryRepository;
     private final AttendanceRepository attendanceRepository;
+    private final AttendanceCorrectionRepository attendanceCorrectionRepository;
     private final ShiftAssignmentRepository shiftAssignmentRepository;
     private final PayrollRepository payrollRepository;
+    private final PayrollPeriodRepository payrollPeriodRepository;
     private final DocumentRepository documentRepository;
     private final FileStorageService fileStorageService;
 
@@ -98,6 +104,14 @@ public class OrganizationDataExportService {
                             leave.getApprovedBy() == null ? "" : leave.getApprovedBy().getFullName(),
                             leave.getApprovedAt(), leave.getCreatedAt()));
 
+            writePages(zip, "leave-balance-ledger.csv", new String[]{"entry_id", "employee_id", "employee_name", "leave_year", "entry_type", "days_delta", "leave_request_id", "description", "created_at"},
+                    pageable -> leaveBalanceEntryRepository.findAllByOrganization_Id(organization.getId(), pageable),
+                    (writer, entry) -> writeRow(writer,
+                            entry.getId(), entry.getEmployee().getId(), entry.getEmployee().getFullName(),
+                            entry.getLeaveYear(), entry.getEntryType(), entry.getDaysDelta(),
+                            entry.getLeaveRequest() == null ? "" : entry.getLeaveRequest().getId(),
+                            entry.getDescription(), entry.getCreatedAt()));
+
             writePages(zip, "attendance.csv", new String[]{"attendance_id", "employee_id", "employee_name", "work_date", "check_in", "check_out", "scheduled_start", "scheduled_end", "scheduled_break_minutes", "actual_break_minutes", "late_minutes", "working_minutes", "overtime_minutes", "overtime_approval_status", "overtime_decided_by_user_id", "overtime_decided_at", "status", "notes"},
                     pageable -> attendanceRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
                     (writer, attendance) -> writeRow(writer,
@@ -109,6 +123,15 @@ public class OrganizationDataExportService {
                             attendance.getWorkingMinutes(), attendance.getOvertimeMinutes(),
                             attendance.getOvertimeApprovalStatus(), attendance.getOvertimeDecidedByUserId(),
                             attendance.getOvertimeDecidedAt(), attendance.getStatus(), attendance.getNotes()));
+
+            writePages(zip, "attendance-corrections.csv", new String[]{"request_id", "attendance_id", "employee_id", "employee_name", "requested_check_in", "requested_check_out", "reason", "status", "decided_by_user_id", "decided_at", "decision_note", "created_at"},
+                    pageable -> attendanceCorrectionRepository.findAllByOrganization_Id(organization.getId(), pageable),
+                    (writer, correction) -> writeRow(writer,
+                            correction.getId(), correction.getAttendance().getId(), correction.getEmployee().getId(),
+                            correction.getEmployee().getFullName(), correction.getRequestedCheckIn(),
+                            correction.getRequestedCheckOut(), correction.getReason(), correction.getStatus(),
+                            correction.getDecidedByUserId(), correction.getDecidedAt(),
+                            correction.getDecisionNote(), correction.getCreatedAt()));
 
             writePages(zip, "shifts.csv", new String[]{"assignment_id", "employee_id", "employee_name", "shift_name", "shift_start_time", "shift_end_time", "start_at", "end_at", "active", "created_at"},
                     pageable -> shiftAssignmentRepository.findAllForOrganization(organization.getId(), pageable),
@@ -128,12 +151,18 @@ public class OrganizationDataExportService {
                             payroll.getTransportAllowance(), payroll.getDeduction(), payroll.getGrossSalary(),
                             payroll.getNetSalary(), payroll.getStatus(), payroll.getPaymentDate()));
 
+            writePages(zip, "payroll-periods.csv", new String[]{"period_id", "year", "month", "status", "closed_at", "closed_by_user_id", "created_at"},
+                    pageable -> payrollPeriodRepository.findAllByOrganization_Id(organization.getId(), pageable),
+                    (writer, period) -> writeRow(writer,
+                            period.getId(), period.getYear(), period.getMonth(), period.getStatus(),
+                            period.getClosedAt(), period.getClosedByUserId(), period.getCreatedAt()));
+
             writeDocumentManifest(zip, organization.getId());
             writeDocuments(zip, organization.getId());
             writeCsv(zip, "export-metadata.csv", writer -> writeRow(writer,
                     "generated_at_utc", "organization_id", "format", "included_data",
                     LocalDateTime.now(ZoneOffset.UTC), organization.getId(), "CSV and original document files",
-                    "organization, employees, leaves, attendance, shifts, payroll, document manifest and files"));
+                    "organization, employees, leaves, leave balance ledger, attendance, attendance corrections, shifts, payroll, payroll periods, document manifest and files"));
             zip.finish();
         }
     }
