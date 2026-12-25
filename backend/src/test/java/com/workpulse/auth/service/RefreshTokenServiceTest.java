@@ -34,6 +34,7 @@ class RefreshTokenServiceTest {
     void rotateRevokesCurrentTokenAndPersistsReplacement() throws Exception {
         String rawToken = "existing-refresh-token";
         User user = mock(User.class);
+        when(user.getEnabled()).thenReturn(true);
         RefreshToken current = new RefreshToken();
         current.setUser(user);
         current.setExpiresAt(LocalDateTime.now().plusDays(1));
