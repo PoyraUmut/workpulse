@@ -5,6 +5,7 @@ import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.auth.security.CustomUserDetailsService;
 import com.workpulse.common.security.TenantContext;
+import com.workpulse.common.security.TenantInfo;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.security.jwt.JwtService;
 import jakarta.servlet.FilterChain;
@@ -75,6 +76,24 @@ class JwtAuthenticationFilterTest {
         assertEquals(email, authenticationDuringRequest[0].getName());
         verify(userDetailsService).loadUserByUser(user);
         verify(userRepository, times(1)).findByEmail(email);
+    }
+
+    @Test
+    void clearsStaleTenantContextWhenRequestHasNoBearerToken() throws Exception {
+        TenantContext.setCurrentUser(new TenantInfo(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UserRole.MANAGER,
+                "manager@workpulse.test"
+        ));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+
+        filter.apply(request, new MockHttpServletResponse(),
+                (servletRequest, servletResponse) ->
+                        assertNull(TenantContext.getCurrentUser()));
+
+        assertNull(TenantContext.getCurrentUser());
+        verifyNoInteractions(jwtService, userRepository, userDetailsService);
     }
 
     @Test
