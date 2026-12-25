@@ -1,6 +1,7 @@
 package com.workpulse.report.service.impl;
 
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.enums.EmployeeStatus;
@@ -77,9 +78,11 @@ public class DashboardReportServiceImpl implements DashboardReportService {
                 LeaveStatus.REJECTED
         );
 
-        long todayPresentEmployees = attendanceRepository.countByEmployeeOrganizationIdAndWorkDate(
+        long todayPresentEmployees = attendanceRepository.countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(
                 organizationId,
-                LocalDate.now()
+                EmployeeStatus.ACTIVE,
+                LocalDate.now(),
+                AttendanceStatus.PRESENT
         );
 
         return DashboardReportResponse.builder()

@@ -1,6 +1,7 @@
 package com.workpulse.report.service.impl;
 
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
@@ -33,9 +34,11 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
         );
 
         long todayPresentEmployees =
-                attendanceRepository.countByEmployeeOrganizationIdAndWorkDate(
+                attendanceRepository.countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(
                         organizationId,
-                        LocalDate.now()
+                        EmployeeStatus.ACTIVE,
+                        LocalDate.now(),
+                        AttendanceStatus.PRESENT
                 );
 
         long todayAbsentEmployees = Math.max(0, activeEmployees - todayPresentEmployees);

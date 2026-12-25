@@ -1,6 +1,7 @@
 package com.workpulse.report.service.impl;
 
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
@@ -20,15 +21,15 @@ class AttendanceReportServiceImplTest {
  @Mock AttendanceRepository attendanceRepository; @Mock EmployeeRepository employeeRepository; @Mock TenantService tenantService; @InjectMocks AttendanceReportServiceImpl attendanceReportService;
  @Test void getAttendanceSummary_shouldCalculateRateAndClampAbsences() {
   // Arrange
-  UUID id=UUID.randomUUID(); LocalDate today=LocalDate.now(); when(tenantService.getOrganizationId()).thenReturn(id); when(employeeRepository.countByOrganizationIdAndStatus(id,EmployeeStatus.ACTIVE)).thenReturn(4L); when(attendanceRepository.countByEmployeeOrganizationIdAndWorkDate(id,today)).thenReturn(5L);
+  UUID id=UUID.randomUUID(); LocalDate today=LocalDate.now(); when(tenantService.getOrganizationId()).thenReturn(id); when(employeeRepository.countByOrganizationIdAndStatus(id,EmployeeStatus.ACTIVE)).thenReturn(4L); when(attendanceRepository.countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(id,EmployeeStatus.ACTIVE,today,AttendanceStatus.PRESENT)).thenReturn(3L);
   // Act
   AttendanceSummaryResponse r=attendanceReportService.getAttendanceSummary();
   // Assert
-  assertEquals(5L,r.todayPresentEmployees()); assertEquals(0L,r.todayAbsentEmployees()); assertEquals(new BigDecimal("125.00"),r.attendanceRate()); verify(tenantService).getOrganizationId(); verify(employeeRepository).countByOrganizationIdAndStatus(id,EmployeeStatus.ACTIVE); verify(attendanceRepository).countByEmployeeOrganizationIdAndWorkDate(id,today); verifyNoMoreInteractions(tenantService,employeeRepository,attendanceRepository);
+  assertEquals(3L,r.todayPresentEmployees()); assertEquals(1L,r.todayAbsentEmployees()); assertEquals(new BigDecimal("75.00"),r.attendanceRate()); verify(tenantService).getOrganizationId(); verify(employeeRepository).countByOrganizationIdAndStatus(id,EmployeeStatus.ACTIVE); verify(attendanceRepository).countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(id,EmployeeStatus.ACTIVE,today,AttendanceStatus.PRESENT); verifyNoMoreInteractions(tenantService,employeeRepository,attendanceRepository);
  }
  @Test void getAttendanceSummary_shouldReturnZeroRate_whenNoActiveEmployees() {
   // Arrange
-  UUID id=UUID.randomUUID(); LocalDate today=LocalDate.now(); when(tenantService.getOrganizationId()).thenReturn(id); when(employeeRepository.countByOrganizationIdAndStatus(id,EmployeeStatus.ACTIVE)).thenReturn(0L); when(attendanceRepository.countByEmployeeOrganizationIdAndWorkDate(id,today)).thenReturn(0L);
+  UUID id=UUID.randomUUID(); LocalDate today=LocalDate.now(); when(tenantService.getOrganizationId()).thenReturn(id); when(employeeRepository.countByOrganizationIdAndStatus(id,EmployeeStatus.ACTIVE)).thenReturn(0L); when(attendanceRepository.countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(id,EmployeeStatus.ACTIVE,today,AttendanceStatus.PRESENT)).thenReturn(0L);
   // Act
   AttendanceSummaryResponse r=attendanceReportService.getAttendanceSummary();
   // Assert
