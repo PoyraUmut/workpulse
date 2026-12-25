@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+
+import java.sql.Timestamp;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
@@ -144,17 +147,47 @@ public class MfaServiceImpl implements MfaService {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean verifyLoginCode(UUID userId, String code) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException("Authenticator or recovery code is invalid."));
         if (!Boolean.TRUE.equals(user.getMfaEnabled())) {
             return false;
         }
-        if (code != null && code.matches("\\d{6}")) {
-            return verifyTotp(decrypt(user.getMfaSecretEncrypted()), code);
+
+        jdbcTemplate.update(
+                "INSERT INTO mfa_login_attempts (user_id, failed_attempts, updated_at) VALUES (?, 0, CURRENT_TIMESTAMP) ON CONFLICT (user_id) DO NOTHING",
+                userId
+        );
+        Timestamp lockedUntil = jdbcTemplate.queryForObject(
+                "SELECT locked_until FROM mfa_login_attempts WHERE user_id = ? FOR UPDATE",
+                Timestamp.class,
+                userId
+        );
+        if (lockedUntil != null && lockedUntil.after(new Timestamp(System.currentTimeMillis()))) {
+            return false;
         }
-        return consumeRecoveryCode(userId, code);
+        if (lockedUntil != null) {
+            jdbcTemplate.update(
+                    "UPDATE mfa_login_attempts SET failed_attempts = 0, locked_until = NULL, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+                    userId
+            );
+        }
+
+        boolean valid = code != null && code.matches("\\d{6}")
+                ? verifyTotp(decrypt(user.getMfaSecretEncrypted()), code)
+                : consumeRecoveryCode(userId, code);
+
+        if (valid) {
+            jdbcTemplate.update("DELETE FROM mfa_login_attempts WHERE user_id = ?", userId);
+            return true;
+        }
+
+        jdbcTemplate.update(
+                "UPDATE mfa_login_attempts SET failed_attempts = failed_attempts + 1, locked_until = CASE WHEN failed_attempts + 1 >= 5 THEN CURRENT_TIMESTAMP + INTERVAL '15 minutes' ELSE NULL END, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?",
+                userId
+        );
+        return false;
     }
 
     private User currentUser() {
