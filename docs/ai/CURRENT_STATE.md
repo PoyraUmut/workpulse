@@ -40,6 +40,7 @@
 ## Authentication and authorization
 
 - JWT identity, organization, role and enabled status are checked against the current database user.
+- Performance review operations enforce organization Admin / platform Super Admin access at the service boundary. Holiday mutations enforce the same admin roles, while holiday reads remain available to authenticated organization members; regression tests assert these policies.
 - Organization listing, lookup, creation, update and deletion require platform Super Admin at the service boundary. Role administration requires organization Admin or platform Super Admin. Global permission definitions are readable to authenticated users, while permission mutations require platform Super Admin; regression tests assert these method policies.
 - Refresh-token/session lifecycle, server-side token revocation and MFA enrollment/recovery are present in the current branch.
 - Invitation tokens are expiring, one-time and stored as hashes.
