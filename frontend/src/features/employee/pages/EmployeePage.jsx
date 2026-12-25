@@ -13,6 +13,7 @@ import {
   useOffboardEmployee,
   useResendEmployeeInvitation,
   useRehireEmployee,
+  useEmployeeEmploymentPeriods,
   useUpdateEmployee,
 } from "../hooks/useEmployees";
 
@@ -42,6 +43,7 @@ function EmployeeStatus({ status }) {
 }
 
 function EmployeeForm({ employee, rehire = false, departments = [], branches = [], employees = [], onSubmit, isPending, onCancel }) {
+  const employmentPeriodsQuery = useEmployeeEmploymentPeriods(employee?.id, Boolean(employee));
   const [form, setForm] = useState({
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
@@ -179,6 +181,30 @@ function EmployeeForm({ employee, rehire = false, departments = [], branches = [
           </select>
         </label>
       </div>
+
+      {employee ? (
+        <section className="rounded-lg border border-slate-200 p-4">
+          <h3 className="text-sm font-semibold text-slate-800">İstihdam geçmişi</h3>
+          {employmentPeriodsQuery.isLoading ? (
+            <p className="mt-2 text-sm text-slate-500">Geçmiş yükleniyor...</p>
+          ) : employmentPeriodsQuery.error ? (
+            <p className="mt-2 text-sm text-red-700" role="alert">İstihdam geçmişi yüklenemedi.</p>
+          ) : employmentPeriodsQuery.data?.length ? (
+            <ol className="mt-3 space-y-3">
+              {employmentPeriodsQuery.data.map((period) => (
+                <li key={period.id} className="border-l-2 border-slate-200 pl-3">
+                  <p className="text-sm font-medium text-slate-800">
+                    {formatDate(period.startDate)} – {period.current ? "Devam ediyor" : period.endDate ? formatDate(period.endDate) + (period.endDateEstimated ? " (tahmini)" : "") : "Ayrılış tarihi eski kayıtlarda bulunmuyor"}
+                  </p>
+                  {period.terminationReason ? <p className="mt-1 text-xs text-slate-500">{period.terminationReason}</p> : null}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">Henüz istihdam geçmişi bulunmuyor.</p>
+          )}
+        </section>
+      ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="submit" disabled={isPending}>
