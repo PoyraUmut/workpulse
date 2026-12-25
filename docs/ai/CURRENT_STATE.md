@@ -31,7 +31,7 @@
 
 - Frontend CI runs Node regression tests for role navigation, authentication-session storage and API error handling, then builds the production bundle and smoke-tests the preview server, direct `/login` route and generated JavaScript asset. This is a deployment smoke test, not a full browser-interaction E2E suite.
 
-- A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS and MinIO settings; example placeholders must be replaced before deployment.
+- A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS and MinIO settings; example placeholders must be replaced before deployment. The README documents generating the MFA key as Base64 of exactly 32 random bytes.
 - The full-stack Compose command is documented in the root README. Frontend deployment remains separate. PostgreSQL, MinIO and backend ports bind to localhost; MinIO credentials are required explicitly. Backend CI validates Compose interpolation and configuration.
 - Manual timestamped backup and confirmation-guarded restore scripts now cover PostgreSQL and the private MinIO document bucket under the ignored root `backups/` directory. Daily scheduling, encrypted/off-site replication, retention cleanup, and a successful isolated restore drill remain release blockers.
 
@@ -62,7 +62,7 @@
 - S3-compatible storage and private MinIO are implemented; automated S3 client tests exist, but real MinIO integration, malware scanning, retention lifecycle, versioning/backup policy and local-to-S3 migration remain open.
 - Email outbox/retry/idempotency needs a complete operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
-- Frontend CI runs five Node-based unit tests for role-specific navigation, then builds and lints. A dedicated React component and browser E2E suite is still outstanding.
+- Frontend CI runs Node-based regression tests for role-specific navigation, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests the production preview and lints. A dedicated React component and full browser-interaction E2E suite is still outstanding.
 - Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The branch-head CI run at `d0760aee671610d4cbb88f7e7421e48e46e17cba` passed all 234 backend tests and frontend CI. A duplicate backend run for the same commit failed during the Maven build step before tests; a separate run completed successfully. Subsequent audit-log, subscription, leave service authorization, payroll tenant-isolation test, and production Compose configuration changes are awaiting CI verification.
 
 ## Release blockers
