@@ -125,7 +125,7 @@ npm run lint
 npm run build
 ```
 
-The frontend uses Node's built-in test runner for navigation, authentication-session storage and API error handling checks. `npm run test:smoke` starts the built Vite preview and verifies the root page, direct `/login` route and generated JavaScript asset. These checks do not replace full browser-interaction E2E tests.
+The frontend CI runs Node-based regression tests for navigation, authentication-session storage and API error handling, a production build, preview-route smoke checks, Playwright Chromium browser checks and lint. Current Playwright scenarios include login validation, protected-route redirection, mocked login/dashboard navigation, employee leave submission and manager leave approval. The API is mocked in these browser scenarios; they do not replace backend-connected E2E tests or prove persisted business workflows.
 
 ## API documentation
 
