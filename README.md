@@ -78,23 +78,23 @@ For the local development database only:
 docker compose -f docker/docker-compose.yml up -d postgres
 ```
 
-The complete production-profile stack is currently blocked: its MinIO Community Edition images are no longer available from the configured Docker Hub registry. Do not expect a clean full-stack Compose startup until the storage-provider migration in [Testing & Acceptance](docs/ai/TESTING.md) is completed. The PostgreSQL-only local development workflow remains available separately. After the storage migration, copy `.env.example` to `.env`, replace every placeholder with real secrets and SMTP/CORS settings, and follow the updated deployment instructions:
+The production Compose stack now uses Cloudflare R2 through the existing S3-compatible adapter; no MinIO container is required. Before startup, provision a private R2 bucket and a bucket-scoped Object Read & Write API token, then copy `.env.example` to `.env` and replace every placeholder with real secrets, the account-specific R2 endpoint, bucket and SMTP/CORS settings. See [Testing & Acceptance](docs/ai/TESTING.md) for provider setup and live verification:
 
 ```powershell
 docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 ```
 
-The future full-stack setup will require explicit database, SMTP, JWT, MFA-encryption, object-storage credentials, and frontend-origin configuration. Do not use example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet. After pulling the MinIO least-privilege change, complete the live MinIO verification checklist in [Testing & Acceptance](docs/ai/TESTING.md); Compose validation in CI does not prove live bucket-policy behavior.
+The full-stack setup requires explicit database, SMTP, JWT, MFA-encryption, R2 bucket-scoped credentials, and frontend-origin configuration. Do not use example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend publicly. Install AWS CLI v2 on the host for backup/restore. CI validates configuration and shell syntax only; it does not prove live R2 access or bucket-scoped permissions. Complete the live storage and recovery checklist in [Testing & Acceptance](docs/ai/TESTING.md).
 
 ### Backups
 
-After the stack is running, create a database and private document-store backup:
+After the stack is running, create a database and private R2 document-store backup:
 
 ```bash
 bash docker/backup.sh
 ```
 
-The script writes timestamped archives under the ignored root `backups/` directory and stores a SHA-256 checksum for the database dump. The restore script verifies this checksum before stopping the backend or changing data. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
+The script requires AWS CLI v2 and the S3 settings in `.env`. It writes timestamped database and document archives under the ignored root `backups/` directory and stores a SHA-256 checksum for the database dump. The restore script verifies this checksum before stopping the backend or changing data. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
 
 To restore a selected backup, stop writes to the system and run:
 
@@ -102,7 +102,7 @@ To restore a selected backup, stop writes to the system and run:
 bash docker/restore.sh YYYYMMDDTHHMMSSZ
 ```
 
-The restore script requires typing `RESTORE`, stops the backend, restores the PostgreSQL dump and document objects, then starts the backend. It is destructive to the current database and object bucket. Rehearse it against an isolated environment first; no successful restore drill has yet been recorded.
+The restore script requires typing `RESTORE`, stops the backend, restores the PostgreSQL dump and synchronizes document objects from the selected backup (deleting objects not present in that backup), then starts the backend. It is destructive to the current database and object bucket. Rehearse it against an isolated environment first; no successful restore drill has yet been recorded.
 
 ### Frontend
 
