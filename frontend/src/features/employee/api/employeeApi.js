@@ -41,8 +41,8 @@ export async function updateEmployee({ id, employee }) {
   return response.data;
 }
 
-export async function offboardEmployee(id) {
-  await api.patch(`/api/v1/employees/${id}/offboard`);
+export async function offboardEmployee({ id, request }) {
+  await api.patch(`/api/v1/employees/${id}/offboard`, request);
 }
 
 export async function rehireEmployee({ id, rehire }) {
