@@ -146,6 +146,7 @@ The canonical documentation for AI coding agents and contributors lives in [docs
 | [API](docs/ai/API.md) | Existing API surface versus proposed target API |
 | [Frontend](docs/ai/FRONTEND.md) | Frontend architecture, routes, UX rules, and missing screens |
 | [Roadmap](docs/ai/ROADMAP.md) | Sequenced delivery plan and release gates |
+| [MVP Finalization](docs/ai/FINALIZATION.md) | Canonical implementation checklist, deferred local tasks and pilot/production acceptance |
 | [Development Guide](docs/ai/DEVELOPMENT.md) | Rules for contributors and AI coding agents |
 | [Testing & Acceptance](docs/ai/TESTING.md) | Test strategy, acceptance criteria, and release checklist |
 
