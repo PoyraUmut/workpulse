@@ -43,7 +43,7 @@ class EmployeeServiceImplTest {
   // Act
   EmployeeResponse response=employeeService.create(r);
   // Assert
-  assertEquals(empId,response.id()); assertEquals(r.email(),response.email()); verify(employeeRepository).existsByEmail(r.email()); verify(tenantService).getCurrentOrganization(); verify(tenantService).getUserId(); verify(departmentRepository).findByIdAndOrganizationId(depId,orgId); verify(branchRepository).findByIdAndOrganizationId(branchId,orgId); verify(employeeRepository).save(any(Employee.class)); verify(invitationService).createInvitation(saved,org); verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.CREATE,empId,"Employee created: Ada Lovelace"); verifyNoMoreInteractions(employeeRepository,departmentRepository,branchRepository,tenantService,auditLogService,invitationService);
+  assertEquals(empId,response.id()); assertEquals(r.email(),response.email()); verify(employeeRepository).existsByEmail(r.email()); verify(tenantService).getCurrentOrganization(); verify(tenantService).getUserId(); verify(departmentRepository).findByIdAndOrganizationId(depId,orgId); verify(branchRepository).findByIdAndOrganizationId(branchId,orgId); verify(employeeRepository).save(any(Employee.class)); verify(employmentPeriodRepository).save(argThat(period -> r.hireDate().equals(period.getStartDate()) && Boolean.TRUE.equals(period.getCurrent()))); verify(invitationService).createInvitation(saved,org); verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.CREATE,empId,"Employee created: Ada Lovelace"); verifyNoMoreInteractions(employeeRepository,departmentRepository,branchRepository,tenantService,auditLogService,invitationService);
  }
  @Test void create_shouldThrowBusinessException_whenEmailExists() { CreateEmployeeRequest r=createRequest(UUID.randomUUID(),UUID.randomUUID()); when(employeeRepository.existsByEmail(r.email())).thenReturn(true); BusinessException e=assertThrows(BusinessException.class,()->employeeService.create(r)); assertEquals("Employee email already exists.",e.getMessage()); verify(employeeRepository).existsByEmail(r.email()); verifyNoMoreInteractions(employeeRepository); verifyNoInteractions(tenantService,departmentRepository,auditLogService); }
  @Test void create_shouldThrowResourceNotFoundException_whenDepartmentMissing() { UUID depId=UUID.randomUUID(),orgId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId,UUID.randomUUID()); Organization org=mock(Organization.class); when(org.getId()).thenReturn(orgId); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(tenantService.getCurrentOrganization()).thenReturn(org); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.create(r)); verifyNoInteractions(auditLogService); }
@@ -52,6 +52,18 @@ class EmployeeServiceImplTest {
  @Test void findById_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.findById(id)); verifyNoInteractions(auditLogService,departmentRepository); }
  @Test void update_shouldThrowBusinessException_whenEmailExists() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); UpdateEmployeeRequest r=updateRequest(); Employee e=mock(Employee.class); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); when(e.getEmail()).thenReturn(r.email()); when(employeeRepository.existsByEmailAndIdNot(r.email(),id)).thenReturn(true); assertThrows(BusinessException.class,()->employeeService.update(id,r)); verify(employeeRepository,never()).save(any()); verifyNoInteractions(auditLogService,departmentRepository); }
  @Test void update_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.update(id,updateRequest())); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void update_shouldRejectHireDateChanges_whenEmployeeIsAlreadyCreated() {
+  UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+  UpdateEmployeeRequest request=updateRequest();
+  Employee employee=mock(Employee.class);
+  when(tenantService.getOrganizationId()).thenReturn(orgId);
+  when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
+  when(employee.getEmail()).thenReturn(request.email());
+  when(employee.getHireDate()).thenReturn(LocalDate.of(2024,1,1));
+  BusinessException exception=assertThrows(BusinessException.class,()->employeeService.update(employeeId,request));
+  assertEquals("Hire date can only be changed through the rehire workflow.",exception.getMessage());
+  verify(employeeRepository,never()).save(any(Employee.class));
+ }
  @Test void offboard_shouldMarkEmployeeInactiveAndDisableLinkedUser() {
   UUID orgId=UUID.randomUUID(), id=UUID.randomUUID();
   Employee employee=mock(Employee.class);
@@ -117,6 +129,7 @@ class EmployeeServiceImplTest {
   when(employee.getId()).thenReturn(employeeId);
   when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
   when(employee.getEmail()).thenReturn(request.email());
+  when(employee.getHireDate()).thenReturn(request.hireDate());
   when(employee.getIsManager()).thenReturn(true);
   when(employeeRepository.existsByEmailAndIdNot(request.email(),employeeId)).thenReturn(false);
   when(departmentRepository.findByIdAndOrganizationId(departmentId,orgId)).thenReturn(Optional.of(department));
@@ -182,7 +195,7 @@ class EmployeeServiceImplTest {
   when(tenantService.getUserId()).thenReturn(UUID.randomUUID());
   when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
   when(employee.getId()).thenReturn(employeeId);
-  when(employee.getStatus()).thenReturn(EmployeeStatus.INACTIVE);
+  when(employee.getStatus()).thenReturn(EmployeeStatus.INACTIVE,EmployeeStatus.ACTIVE);
   when(employee.getOrganization()).thenReturn(organization);
   when(organization.getId()).thenReturn(orgId);
   when(previousPeriod.getCurrent()).thenReturn(false);
