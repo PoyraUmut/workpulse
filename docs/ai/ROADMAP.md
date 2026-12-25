@@ -48,15 +48,21 @@ Security review, tenant tests, clean migration/recovery plan, backup restore (RP
 
 ## Verified delivery status — 2026-12-25
 
-The roadmap below is a scope map; implementation status is summarized here to prevent completed work from being reopened as an active phase.
+The execution checklist in [FINALIZATION.md](FINALIZATION.md) is authoritative for remaining work and release acceptance. This roadmap remains the scope map.
 
-- **Phase 0 — Baseline:** core build, clean-database migration validation and API documentation are present. Representative historical-data upgrade coverage remains incomplete.
-- **Phase 1 — Security (P0): CLOSED for the bounded MVP baseline.** JWT identity/database reconciliation, request-scoped tenant context, service authorization reviews, tenant-scoped data access, V41–V44 database relationship constraints and targeted cross-tenant regression tests are in place. Latest backend and frontend CI passed on commit `dd26b32405c768d13ba78e8d96c0cf899227e87f`. Do not repeat this audit without a reproducible defect or a changed access path.
-- **Phases 2–9 — Product workflows:** the principal modules are implemented, including organization/employee, leave, scheduling, attendance, 2026 payroll, documents/notifications, reporting, subscriptions and support. The current work is verification and closing remaining workflow gaps, not rebuilding these modules.
-- **Phase 10 — Pilot/production: NOT COMPLETE.** Live Cloudflare R2 upload/download and scoped-token verification, real SMTP delivery, backup scheduling/replication/retention, isolated restore drill, production configuration, legal review and office/shift pilot validation remain release gates.
-- **Cross-cutting test gap:** current browser E2E uses mocked APIs. Backend-connected end-to-end journeys and representative historical migration-upgrade fixtures remain to be built. These are separate from the closed tenant-isolation baseline.
+- **Phase 0 — Baseline:** core builds, clean-database migration validation and API documentation exist. Representative historical-data upgrade coverage remains outstanding.
+- **Phase 1 — Security: CLOSED for the bounded MVP baseline.** JWT/database identity reconciliation, request-scoped tenant context, reviewed service authorization, scoped data access, V41–V44 ownership constraints and targeted cross-tenant regression tests are in place. Do not repeat the same audit without a reproducible defect or changed access path.
+- **Phase 2 — Organization and employee: PARTIAL.** Organization, branch, department, employee, invitation, activation and offboarding paths exist. Effective-dated branch/department/manager history and distinct rehire employment periods are not yet proven as implemented; verify or defer explicitly before pilot.
+- **Phase 3 — Leave: IMPLEMENTED CORE.** Request, approval/rejection, cancellation, balance ledger, holiday/workday calculation and PostgreSQL-backed authenticated HTTP leave workflow exist. Broader backend-connected browser E2E remains outstanding.
+- **Phase 4 — Scheduling: IMPLEMENTED CORE.** Templates, recurring and bulk assignments, overnight shifts, overlap/leave checks, manager direct-report scope and history-preserving future edits exist. Verify publish/monthly workflow with office and shift pilot scenarios.
+- **Phase 5 — Attendance: IMPLEMENTED CORE.** Self check-in/out, breaks, overnight records, correction/recovery, shift-aware calculations and overtime approval exist. Verify the full workflow with a live backend and real browser.
+- **Phase 6 — 2026 payroll: FROZEN MVP SCOPE.** Existing supported-profile statutory engine, snapshots, approval/payment and period lifecycle remain in scope. Fix only reproducible defects. Keep 2027 calculation unavailable until complete official parameters and qualified review.
+- **Phase 7 — Documents and notifications: PARTIAL OPERATIONAL VERIFICATION.** Application storage adapter, access rules, notifications and outbox exist. Live R2, real SMTP, retention/malware controls and recovery evidence remain outstanding.
+- **Phase 8 — Frontend and reports: IMPLEMENTED CORE / E2E GAP.** Main role-based workspaces exist. Mocked browser tests do not establish persistence or backend authorization; add backend-connected critical journeys.
+- **Phase 9 — SaaS and support: IMPLEMENTED CORE / COMMERCIAL CONFIGURATION GAP.** Trial, manual payment review, grace/cancellation, export and support-ticket foundations exist. Price catalog and automated payment provider remain open decisions.
+- **Phase 10 — Pilot/production: NOT COMPLETE.** Live provider checks, representative migration upgrade, encrypted/off-site backup scheduling, isolated restore drill, production configuration, legal/privacy review and office/shift pilot sign-off remain release gates.
 
-The overall MVP estimate remains approximately 75% complete until one of these remaining scope-level milestones is verified; documentation changes or isolated regression tests alone do not increase the percentage.
+The overall MVP estimate remains approximately 75% complete until a scope-level milestone is verified. Documentation edits, isolated regression tests and a green CI run alone do not increase the percentage.
 
 ## Priority
-P0: data leak/loss, unauthorized access, tenant boundary, destructive integrity or statutory miscalculation; blocks release. P1: core workflow broken; fix before MVP. P2: secondary issue with workaround. P3: polish.
+P0: data leak/loss, unauthorized access, tenant boundary, destructive integrity or statutory miscalculation; blocks release. P1: core workflow broken or not end-to-end verified; fix before pilot. P2: secondary issue with workaround. P3: polish.
