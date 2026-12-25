@@ -54,6 +54,10 @@ The CI browser suite currently covers required login fields, native email-format
 6. Document upload -> HR review -> unauthorized download denied.
 7. Termination -> account disabled -> future shifts reviewed -> history retained.
 
+### S3 storage adapter unit coverage
+
+The S3 adapter unit tests verify upload bucket/key/content type/content length, download and delete bucket/key selection, missing-object error translation, transport failures and validation rejection before network access. They use a mocked AWS SDK client and do not establish live R2 compatibility, credential scope, object privacy or backup/restore correctness.
+
 ## S3-compatible storage deployment and verification — release blocker
 
 The production Compose stack now uses the existing AWS SDK v2 S3 adapter and targets Cloudflare R2 by default. R2 documents compatibility with S3 SDKs, an account-specific endpoint, bucket-scoped Object Read & Write API tokens and the `auto` region. The application adapter already enables path-style addressing and sets AWS SDK request checksum calculation to `WHEN_REQUIRED`: AWS SDK Java 2.30+ otherwise adds a default CRC32 request checksum, while R2's compatibility matrix does not list the PutObject checksum-algorithm request headers as implemented. The repository contains no R2 account credentials and CI does not connect to a live bucket; this is a configuration migration, not a completed provider integration or recovery drill.
