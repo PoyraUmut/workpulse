@@ -68,3 +68,13 @@ export async function rejectPayrollAdjustment(adjustmentId) {
   const response = await api.post(`/api/v1/payrolls/adjustments/${adjustmentId}/reject`);
   return response.data;
 }
+
+export async function getEmployeePayrollProfile(employeeId) {
+  const response = await api.get(`/api/v1/payrolls/employees/${employeeId}/profile`);
+  return response.data;
+}
+
+export async function updateEmployeePayrollProfile({ employeeId, profile }) {
+  const response = await api.put(`/api/v1/payrolls/employees/${employeeId}/profile`, profile);
+  return response.data;
+}

@@ -14,6 +14,8 @@ import {
   createPayrollAdjustment,
   approvePayrollAdjustment,
   rejectPayrollAdjustment,
+  getEmployeePayrollProfile,
+  updateEmployeePayrollProfile,
 } from "../api/payrollApi";
 
 export function usePayrolls(enabled = true) {
@@ -141,5 +143,23 @@ export function useRejectPayrollAdjustment() {
   return useMutation({
     mutationFn: rejectPayrollAdjustment,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payroll-adjustments"] }),
+  });
+}
+
+export function useEmployeePayrollProfile(employeeId, enabled = true) {
+  return useQuery({
+    queryKey: ["employee-payroll-profile", employeeId],
+    queryFn: () => getEmployeePayrollProfile(employeeId),
+    enabled: enabled && Boolean(employeeId),
+  });
+}
+
+export function useUpdateEmployeePayrollProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateEmployeePayrollProfile,
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["employee-payroll-profile", variables.employeeId] });
+    },
   });
 }

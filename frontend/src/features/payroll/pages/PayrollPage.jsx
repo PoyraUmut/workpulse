@@ -16,6 +16,8 @@ import {
   useCreatePayrollAdjustment,
   useApprovePayrollAdjustment,
   useRejectPayrollAdjustment,
+  useEmployeePayrollProfile,
+  useUpdateEmployeePayrollProfile,
 } from "../hooks/usePayrolls";
 
 function readRoleFromToken(token) {
@@ -110,6 +112,16 @@ export default function PayrollPage() {
   const [salaryAmount, setSalaryAmount] = useState("");
   const [salaryReason, setSalaryReason] = useState("");
   const [expandedPayrollId, setExpandedPayrollId] = useState(null);
+  const payrollProfileQuery = useEmployeePayrollProfile(employeeId, isAdmin);
+  const updatePayrollProfile = useUpdateEmployeePayrollProfile();
+  const [profileInsuranceType, setProfileInsuranceType] = useState("STANDARD_4A");
+  const [profileIncentive, setProfileIncentive] = useState("NONE");
+  const [profileMealType, setProfileMealType] = useState("CASH");
+  const [profileTransportType, setProfileTransportType] = useState("CASH");
+  const [profileWorkedDays, setProfileWorkedDays] = useState("30");
+  const [previousEmployerTaxYear, setPreviousEmployerTaxYear] = useState("");
+  const [previousEmployerTaxBase, setPreviousEmployerTaxBase] = useState("0");
+  const [previousEmployerTaxWithheld, setPreviousEmployerTaxWithheld] = useState("0");
   const [adjustmentType, setAdjustmentType] = useState("EARNING");
   const [adjustmentAmount, setAdjustmentAmount] = useState("");
   const [adjustmentReason, setAdjustmentReason] = useState("");
@@ -126,6 +138,19 @@ export default function PayrollPage() {
   const payrolls = payrollsQuery.data?.content ?? [];
   const employees = employeesQuery.data?.content ?? [];
   const selectedEmployee = employees.find((employee) => employee.id === employeeId);
+  useMemo(() => {
+    const profile = payrollProfileQuery.data;
+    if (profile) {
+      setProfileInsuranceType(profile.insuranceType);
+      setProfileIncentive(profile.employerIncentive);
+      setProfileMealType(profile.mealPaymentType);
+      setProfileTransportType(profile.transportPaymentType);
+      setProfileWorkedDays(String(profile.workedDays));
+      setPreviousEmployerTaxYear(profile.previousEmployerTaxYear ? String(profile.previousEmployerTaxYear) : "");
+      setPreviousEmployerTaxBase(String(profile.previousEmployerCumulativeTaxBase ?? 0));
+      setPreviousEmployerTaxWithheld(String(profile.previousEmployerTaxWithheldBeforeExemption ?? 0));
+    }
+  }, [payrollProfileQuery.data]);
   const payrollAmounts = {
     base: Number(baseSalary || 0),
     overtime: Number(overtimePayment || 0),
@@ -310,6 +335,29 @@ export default function PayrollPage() {
         )}
       </section>
 
+
+      {employeeId ? (
+        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <h2 className="font-semibold text-slate-800">Yasal bordro profili · {selectedEmployee?.firstName} {selectedEmployee?.lastName}</h2>
+            <p className="mt-1 text-sm text-slate-500">SGK statüsü, teşvik ve yan hakların ödeme biçimi bu çalışanın yasal hesaplamasını etkiler. Teşvik seçimini yalnızca uygunluk doğrulandıysa yapın.</p>
+          </div>
+          {payrollProfileQuery.isLoading ? <p className="text-sm text-slate-500">Profil yükleniyor...</p> : null}
+          <div className="grid gap-3 md:grid-cols-3">
+            <label className="space-y-1 text-sm text-slate-600"><span>Sigortalılık</span><select value={profileInsuranceType} onChange={(event) => setProfileInsuranceType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5"><option value="STANDARD_4A">Standart 4A</option><option value="SOCIAL_SECURITY_SUPPORT">SGDP (emekli çalışan)</option></select></label>
+            <label className="space-y-1 text-sm text-slate-600"><span>İşveren teşviki</span><select value={profileIncentive} onChange={(event) => setProfileIncentive(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5"><option value="NONE">Teşvik yok</option><option value="TWO_POINT">2 puan indirim</option><option value="FIVE_POINT_MANUFACTURING">İmalat 5 puan</option></select></label>
+            <label className="space-y-1 text-sm text-slate-600"><span>Ücretli gün</span><input type="number" min="0" max="30" value={profileWorkedDays} onChange={(event) => setProfileWorkedDays(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+            <label className="space-y-1 text-sm text-slate-600"><span>Yemek ödeme şekli</span><select value={profileMealType} onChange={(event) => setProfileMealType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5"><option value="CASH">Nakit</option><option value="MEAL_CARD">Yemek kartı</option><option value="ON_PREMISES">İşyerinde yemek</option></select></label>
+            <label className="space-y-1 text-sm text-slate-600"><span>Ulaşım ödeme şekli</span><select value={profileTransportType} onChange={(event) => setProfileTransportType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5"><option value="CASH">Nakit</option><option value="PUBLIC_TRANSPORT_CARD">Toplu taşıma kartı</option><option value="EMPLOYER_TRANSPORT">İşveren servisi</option></select></label>
+            <label className="space-y-1 text-sm text-slate-600"><span>Önceki işveren vergi yılı</span><input type="number" min="2020" max="2100" value={previousEmployerTaxYear} onChange={(event) => setPreviousEmployerTaxYear(event.target.value)} placeholder="Yoksa boş bırakın" className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+            <label className="space-y-1 text-sm text-slate-600"><span>Önceki işveren kümülatif vergi matrahı (₺)</span><input type="number" min="0" step="0.01" value={previousEmployerTaxBase} onChange={(event) => setPreviousEmployerTaxBase(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+            <label className="space-y-1 text-sm text-slate-600"><span>Önceki işveren istisna öncesi vergi (₺)</span><input type="number" min="0" step="0.01" value={previousEmployerTaxWithheld} onChange={(event) => setPreviousEmployerTaxWithheld(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+          </div>
+          <button type="button" onClick={() => updatePayrollProfile.mutate({ employeeId, profile: { insuranceType: profileInsuranceType, employerIncentive: profileIncentive, mealPaymentType: profileMealType, transportPaymentType: profileTransportType, workedDays: Number(profileWorkedDays), previousEmployerTaxYear: previousEmployerTaxYear ? Number(previousEmployerTaxYear) : null, previousEmployerCumulativeTaxBase: Number(previousEmployerTaxBase), previousEmployerTaxWithheldBeforeExemption: Number(previousEmployerTaxWithheld) } })} disabled={updatePayrollProfile.isPending || Number(profileWorkedDays) < 0 || Number(profileWorkedDays) > 30} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">{updatePayrollProfile.isPending ? "Kaydediliyor..." : "Yasal profili kaydet"}</button>
+          {updatePayrollProfile.error ? <p role="alert" className="text-sm text-red-700">{updatePayrollProfile.error.response?.data?.message ?? "Profil kaydedilemedi."}</p> : null}
+        </section>
+      ) : null}
+
       <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-slate-800">Yeni bordro oluştur</h2>
         {periodQuery.data?.status === "CLOSED" ? <p className="text-sm text-amber-700">Seçilen dönem kapalı. Bu döneme yeni bordro eklenemez.</p> : null}
@@ -359,13 +407,13 @@ export default function PayrollPage() {
             <input required min="0" step="0.01" type="number" value={deduction} onChange={(event) => setDeduction(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
         </div>
-        <p className="text-xs text-slate-500">Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Mesai, yemek ve yol ödemeleri kurum politikasına göre yönetici tarafından girilir. Bu tutarlar vergi istisnası veya yasal bordro hesabı olarak yorumlanmaz.</p>
+        <p className="text-xs text-slate-500">Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Vergi, SGK, işsizlik ve damga vergisi kesintileri sunucu tarafında yürürlükteki dönem parametreleriyle hesaplanır. Yan hak istisnaları ödeme biçimine ve çalışılan güne göre uygulanır.</p>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <h3 className="text-sm font-semibold text-slate-800">Hesaplama önizlemesi</h3>
+          <h3 className="text-sm font-semibold text-slate-800">Brüt tutar önizlemesi</h3>
           <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
             <div><p className="text-slate-500">Toplam kazanç / brüt</p><p className="mt-1 font-semibold text-slate-800">{formatMoney(grossPreview)}</p></div>
             <div><p className="text-slate-500">Toplam kesinti</p><p className="mt-1 font-semibold text-slate-800">{formatMoney(payrollAmounts.deduction)}</p></div>
-            <div><p className="text-slate-500">Tahmini net ödeme</p><p className="mt-1 text-lg font-bold text-slate-900">{formatMoney(netPreview)}</p></div>
+            <div><p className="text-slate-500">Yasal net ödeme</p><p className="mt-1 text-sm font-semibold text-slate-700">Bordro oluşturulunca sunucuda hesaplanır</p></div>
           </div>
           {payrollAmounts.deduction > grossPreview ? <p role="alert" className="mt-3 text-xs text-red-700">Kesinti, toplam kazançtan fazla olamaz.</p> : null}
           {Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0) ? <p role="alert" className="mt-3 text-xs text-red-700">Tutarlar sıfır veya daha büyük geçerli sayılar olmalıdır.</p> : null}
