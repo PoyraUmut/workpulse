@@ -221,6 +221,35 @@ class PayrollStatutoryServiceImplTest {
         assertThrows(BusinessException.class, () -> service.calculateAndSave(payroll, 30));
     }
 
+
+    @Test
+    void calculateAndSave_shouldReuseOriginalProfileWhenRecalculatingAnExistingPayroll() {
+        EmployeePayrollProfile changedProfile = new EmployeePayrollProfile();
+        changedProfile.setInsuranceType(EmployeePayrollProfile.InsuranceType.SOCIAL_SECURITY_SUPPORT);
+        changedProfile.setEmployerIncentive(EmployeePayrollProfile.EmployerIncentive.NONE);
+        changedProfile.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.CASH);
+        changedProfile.setTransportPaymentType(EmployeePayrollProfile.TransportPaymentType.CASH);
+        changedProfile.setWorkedDays(30);
+        PayrollStatutorySnapshot originalSnapshot = new PayrollStatutorySnapshot();
+        originalSnapshot.setInsuranceType(EmployeePayrollProfile.InsuranceType.STANDARD_4A.name());
+        originalSnapshot.setEmployerIncentive(EmployeePayrollProfile.EmployerIncentive.TWO_POINT.name());
+        originalSnapshot.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.CASH.name());
+        originalSnapshot.setTransportPaymentType(EmployeePayrollProfile.TransportPaymentType.CASH.name());
+        originalSnapshot.setMinimumWageExemptionEnabled(true);
+        originalSnapshot.setWorkedDays(30);
+        originalSnapshot.setPreviousEmployerCumulativeTaxBase(BigDecimal.ZERO);
+        originalSnapshot.setPreviousEmployerTaxWithheldBeforeExemption(BigDecimal.ZERO);
+        when(snapshotRepository.findByPayroll_Id(any())).thenReturn(Optional.of(originalSnapshot));
+        when(profileRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId))
+                .thenReturn(Optional.of(changedProfile));
+        Payroll payroll = payroll(new BigDecimal("50000.00"));
+
+        PayrollStatutorySnapshot recalculated = service.calculateAndSave(payroll, 30);
+
+        assertEquals(new BigDecimal("7000.00"), recalculated.getEmployeeSgk());
+        assertEquals(new BigDecimal("1000.00"), recalculated.getEmployerIncentiveAmount());
+    }
+
     private Payroll payroll(BigDecimal gross) {
         Payroll payroll = new Payroll();
         payroll.setEmployee(employee);
