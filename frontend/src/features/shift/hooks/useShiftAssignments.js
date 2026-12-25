@@ -6,6 +6,7 @@ import {
   getMyShiftAssignments,
   getShiftAssignments,
   getShiftAssignmentHistory,
+  getShiftReportSummary,
   getShiftTemplates,
   updateShiftAssignment,
   cancelShiftAssignment,
@@ -85,6 +86,14 @@ export function useShiftAssignmentHistory(enabled = true) {
   return useQuery({
     queryKey: ["shift-assignments", "history"],
     queryFn: getShiftAssignmentHistory,
+    enabled,
+  });
+}
+
+export function useShiftReportSummary(enabled = true) {
+  return useQuery({
+    queryKey: ["shift-report-summary"],
+    queryFn: getShiftReportSummary,
     enabled,
   });
 }

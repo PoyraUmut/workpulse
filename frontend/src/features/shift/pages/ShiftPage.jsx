@@ -14,6 +14,7 @@ import {
   useUpdateShiftTemplate,
   useDeactivateShiftTemplate,
   useShiftAssignmentHistory,
+  useShiftReportSummary,
 } from "../hooks/useShiftAssignments";
 
 const weekdays = [
@@ -57,6 +58,7 @@ export default function ShiftPage() {
   const templatesQuery = useShiftTemplates();
   const allAssignmentsQuery = useShiftAssignments(isAdmin);
   const historyQuery = useShiftAssignmentHistory(isAdmin && historyMode);
+  const shiftSummaryQuery = useShiftReportSummary(isAdmin);
   const ownAssignmentsQuery = useMyShiftAssignments(!canAssign);
 
   const [employeeId, setEmployeeId] = useState("");
@@ -235,6 +237,22 @@ export default function ShiftPage() {
           Vardiyaları çalışanlara atayın ve çalışma takvimini takip edin. Gece vardiyaları ertesi güne uzanabilir.
         </p>
       </header>
+
+      {isAdmin ? (
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            ["Toplam atama", shiftSummaryQuery.data?.totalAssignments],
+            ["Yaklaşan", shiftSummaryQuery.data?.upcomingAssignments],
+            ["Devam eden", shiftSummaryQuery.data?.inProgressAssignments],
+            ["Tamamlanan", shiftSummaryQuery.data?.completedAssignments],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p className="text-sm text-slate-500">{label}</p>
+              <p className="mt-1 text-2xl font-semibold text-slate-800">{shiftSummaryQuery.isLoading ? "—" : value ?? 0}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       {canAssign ? (
         <>

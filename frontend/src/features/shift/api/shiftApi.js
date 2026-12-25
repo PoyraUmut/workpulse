@@ -61,3 +61,8 @@ export async function getShiftAssignmentHistory() {
   });
   return response.data;
 }
+
+export async function getShiftReportSummary() {
+  const response = await api.get("/api/v1/reports/shifts");
+  return response.data;
+}

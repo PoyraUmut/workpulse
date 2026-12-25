@@ -16,6 +16,21 @@ import java.util.UUID;
 
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
 
+    long countByOrganization_IdAndActiveTrue(UUID organizationId);
+
+    long countByOrganization_IdAndActiveTrueAndStartAtGreaterThan(
+            UUID organizationId, LocalDateTime startAt
+    );
+
+    long countByOrganization_IdAndActiveTrueAndEndAtLessThanEqual(
+            UUID organizationId, LocalDateTime endAt
+    );
+
+    long countByOrganization_IdAndActiveTrueAndStartAtLessThanEqualAndEndAtGreaterThan(
+            UUID organizationId, LocalDateTime startAt, LocalDateTime endAt
+    );
+
+
     @Query("""
             select count(distinct a.employee.id)
             from ShiftAssignment a
