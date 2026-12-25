@@ -32,6 +32,9 @@ public class AuthController {
     @Value("${app.cors.allowed-origins:http://localhost:5173}")
     private String allowedOrigins;
 
+    @Value("${app.auth.refresh-token-expiration-days:7}")
+    private long refreshTokenExpirationDays;
+
     @Value("${app.auth.refresh-cookie-secure:false}")
     private boolean refreshCookieSecure;
 
@@ -91,7 +94,7 @@ public class AuthController {
                 .secure(refreshCookieSecure)
                 .sameSite(refreshCookieSameSite)
                 .path("/api/v1/auth")
-                .maxAge(Duration.ofDays(7))
+                .maxAge(Duration.ofDays(refreshTokenExpirationDays))
                 .build();
     }
 
