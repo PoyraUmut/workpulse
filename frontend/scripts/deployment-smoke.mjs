@@ -47,10 +47,28 @@ test("production preview serves the application and client-side routes", async (
   const html = await rootResponse.text();
   assert.match(html, /<div id="root"><\/div>/);
 
-  const loginResponse = await fetch(`${origin}/login`);
-  assert.equal(loginResponse.status, 200);
-  const loginHtml = await loginResponse.text();
-  assert.match(loginHtml, /<div id="root"><\/div>/);
+  const clientRoutes = [
+    "/login",
+    "/dashboard",
+    "/employees",
+    "/my-team",
+    "/attendance",
+    "/leaves",
+    "/shifts",
+    "/payroll",
+    "/documents",
+    "/notifications",
+    "/subscription",
+    "/platform/payments",
+    "/support",
+  ];
+
+  for (const route of clientRoutes) {
+    const response = await fetch(`${origin}${route}`);
+    assert.equal(response.status, 200, `Direct navigation should serve the app for ${route}`);
+    const routeHtml = await response.text();
+    assert.match(routeHtml, /<div id="root"><\\/div>/);
+  }
 
   const scriptPath = html.match(/<script[^>]+src="([^"]+)"/)?.[1];
   assert.ok(scriptPath, "Built application script should be referenced.");
