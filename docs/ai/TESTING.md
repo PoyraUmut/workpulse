@@ -34,7 +34,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 
 **Compensation/period close:** effective salary history; base + approved additions - approved deductions; no unapproved overtime; Manager salary denied; employee own published summary; closed period immutable; approved correction; branch and Owner views consistent.
 
-**Documents/notifications:** size/type validation; private storage; out-of-scope download denied; access log; own-notification scope; outbox idempotency; email failure doesn't roll back; retries observable.
+**Documents/notifications:** size/type validation; private storage; out-of-scope download denied; access log; own-notification scope; outbox idempotency including concurrent duplicate enqueue; email failure doesn't roll back; retry/backoff and stale-claim recovery observable.
 
 **SaaS:** one 30-day trial; expiry restriction with data preserved; period-start active employee billing; receipt not approval; seven-day grace; cancellation at paid-period end; no auto-delete.
 
