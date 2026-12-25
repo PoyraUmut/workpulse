@@ -72,7 +72,19 @@ cd ../backend
 .\mvnw.cmd spring-boot:run
 ```
 
-The backend's active profile and database configuration are defined in `backend/src/main/resources/application.properties` and profile-specific files. Inspect these files and `docker/docker-compose.yml` before running locally; do not assume that older environment-file examples still match the current Compose configuration.
+For the local development database only:
+
+```powershell
+docker compose -f docker/docker-compose.yml up -d postgres
+```
+
+For the complete production-profile stack (PostgreSQL, private MinIO object storage, and backend), copy `.env.example` to `.env`, replace every placeholder with real secrets and SMTP/CORS settings, then run from the repository root:
+
+```powershell
+docker compose --env-file .env -f docker/docker-compose.yml up -d --build
+```
+
+The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, and frontend-origin configuration. Do not use the example values in a deployed environment. The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet.
 
 ### Frontend
 
