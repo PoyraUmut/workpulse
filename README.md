@@ -4,7 +4,7 @@
 
 WorkPulse is a multi-tenant workforce and HR management platform for organizations with approximately 10–100 employees. The product is intended to support both standard-hours office teams and shift-based operations through one responsive web application.
 
-> **Project status:** Active development / pre-MVP. The repository contains a Spring Boot API, a React frontend foundation, and early authentication, onboarding, and dashboard flows. Several business modules exist in the backend, but their workflows, authorization, tenant boundaries, and frontend experiences are not yet complete enough to describe the product as production-ready. See [Current State](docs/ai/CURRENT_STATE.md).
+> **Project status:** Active development / pre-MVP. The repository contains a Spring Boot API and React workflows for employee management, leave, shifts, attendance, payroll, documents, support, and subscriptions. The major product modules are present, but statutory-payroll edge cases, cross-tenant verification, browser E2E coverage, storage operations, and production recovery still block an MVP release. See [Current State](docs/ai/CURRENT_STATE.md).
 
 ## Product scope
 
