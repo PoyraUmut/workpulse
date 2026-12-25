@@ -60,7 +60,7 @@ Migration V44 adds composite foreign keys for employee-to-department, employee-t
 
 ## Tenant context lifecycle
 
-The JWT authentication filter must clear `TenantContext` on every request path, including requests without a Bearer token and requests where downstream processing throws. `JwtAuthenticationFilterTest.clearsStaleTenantContextWhenRequestHasNoBearerToken` verifies that a pre-existing thread-local tenant value is absent before the downstream chain executes and remains cleared afterward. This protects pooled servlet threads from carrying tenant identity into a later request.
+The JWT authentication filter clears any stale `TenantContext` before request processing and clears the request's tenant value again in `finally`, including requests without a Bearer token and requests where downstream processing throws. `JwtAuthenticationFilterTest.clearsStaleTenantContextWhenRequestHasNoBearerToken` verifies that a pre-existing thread-local tenant value is absent before the downstream chain executes and remains cleared afterward. The valid-token test verifies that the current request receives the tenant identity revalidated from the database and that it is removed after the chain completes. This protects pooled servlet threads from carrying tenant identity into a later request.
 
 ## CSV export safety
 
