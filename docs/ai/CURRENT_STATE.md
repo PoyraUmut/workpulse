@@ -1,13 +1,13 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds tenant payment submissions, platform Super Admin payment review, paid subscription activation, period-end cancellation and a 7-day grace lifecycle. Backend build/unit tests (190 tests) and frontend CI passed on code commit `71370875`. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds owner-only organization data export for expired subscriptions, including CSV datasets and original document files. The export implementation passed backend build and 192 unit tests plus frontend CI on code commit `f3e2c779`; final CSV safety and transaction refinements are awaiting the latest CI run. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V18.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V19.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -235,7 +235,7 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Added server-side access restriction after trial expiry. Expired/cancelled tenants can still access subscription endpoints; normal application APIs return HTTP 402 and tenant data is retained.
 - Added service tests for trial creation, expiry and cancellation scheduling.
 - Pricing tiers, billing amounts, manual transfer/payment review and paid subscription activation are intentionally not fabricated because product pricing is still an open decision.
-- Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected; export-only access and payment/support workflows are not yet implemented. Paid plan activation, payment processing and end-of-period cancellation for paid subscriptions are not available yet. Backend build/unit tests and frontend CI passed on branch head `b7500b5e`.
+- Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected. Pricing catalog/limits, bank account instructions, payment proof upload, support workflows and automated data-retention policies remain unimplemented. Backend build and unit tests plus frontend CI passed on code commit `f3e2c779` (192 tests); final small refinements are awaiting CI.
 
 
 ### Manual subscription payments and paid lifecycle (2026-12-25)
@@ -249,3 +249,13 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Backend tests cover payment submission, duplicate pending requests, approval/rejection, amount mismatch, early renewal, trial cancellation, paid expiry and grace-period transitions.
 - Frontend CI passed on branch head `71370875`. Backend build/unit tests (190 tests) and frontend CI passed on code commit `71370875`.
 - Pricing catalog/limits, bank account instructions, payment proof upload and export-only expired access remain unimplemented. No package prices or bank details are fabricated.
+
+
+### Organization data export and expired-subscription access (2026-12-25)
+- V19 adds a dedicated `users.is_organization_owner` marker. New workspace creators are marked explicitly; existing organizations are backfilled to their earliest ADMIN account so owner identity does not depend on an employee profile being present.
+- `GET /api/v1/exports/organization` streams a ZIP archive and remains reachable after trial or paid subscription expiry. The endpoint requires ADMIN role and the persisted organization-owner marker; other administrators and employees cannot export.
+- Export includes organization, branches, departments, user accounts (never passwords), employees and compensation fields, leave requests, annual leave balance ledger, attendance, attendance correction requests, all shift assignments including inactive history, payroll, payroll periods, document metadata and original uploaded document files.
+- Tabular datasets are UTF-8 CSV with headers, stable paginated ordering and spreadsheet-formula protection for text values. Negative numeric values remain numeric. Original documents are stored under a documents folder inside the ZIP.
+- The export is streamed in pages rather than assembled as one in-memory archive. Export generation is recorded in the audit log.
+- The subscription access filter permits only the exact organization export endpoint in addition to subscription management APIs after expiry; all other normal tenant APIs remain blocked with HTTP 402.
+- The subscription page displays a ZIP download action for EXPIRED/CANCELLED status. Backend build and 192 unit tests plus frontend CI passed on `f3e2c779`; final CSV numeric-safety/transaction refinements are pending CI.
