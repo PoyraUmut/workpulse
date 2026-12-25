@@ -8,6 +8,7 @@ import com.workpulse.email.service.EmailOutboxService;
 import com.workpulse.email.service.EmailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -27,21 +28,27 @@ public class EmailOutboxServiceImpl implements EmailOutboxService {
 
     @Override
     public UUID enqueue(String recipient, String subject, String body, String idempotencyKey) {
-        return transactionTemplate.execute(status ->
-                outboxRepository.findByIdempotencyKey(idempotencyKey)
-                        .map(EmailOutboxMessage::getId)
-                        .orElseGet(() -> {
-                            EmailOutboxMessage message = new EmailOutboxMessage();
-                            message.setRecipient(recipient);
-                            message.setSubject(subject);
-                            message.setBody(body);
-                            message.setIdempotencyKey(idempotencyKey);
-                            message.setStatus(EmailOutboxStatus.PENDING);
-                            message.setAttemptCount(0);
-                            message.setNextAttemptAt(LocalDateTime.now());
-                            return outboxRepository.save(message).getId();
-                        })
-        );
+        try {
+            return transactionTemplate.execute(status ->
+                    outboxRepository.findByIdempotencyKey(idempotencyKey)
+                            .map(EmailOutboxMessage::getId)
+                            .orElseGet(() -> {
+                                EmailOutboxMessage message = new EmailOutboxMessage();
+                                message.setRecipient(recipient);
+                                message.setSubject(subject);
+                                message.setBody(body);
+                                message.setIdempotencyKey(idempotencyKey);
+                                message.setStatus(EmailOutboxStatus.PENDING);
+                                message.setAttemptCount(0);
+                                message.setNextAttemptAt(LocalDateTime.now());
+                                return outboxRepository.save(message).getId();
+                            })
+            );
+        } catch (DataIntegrityViolationException exception) {
+            return outboxRepository.findByIdempotencyKey(idempotencyKey)
+                    .map(EmailOutboxMessage::getId)
+                    .orElseThrow(() -> exception);
+        }
     }
 
     @Override
