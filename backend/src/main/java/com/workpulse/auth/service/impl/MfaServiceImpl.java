@@ -9,6 +9,7 @@ import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,8 +18,12 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -28,9 +33,13 @@ public class MfaServiceImpl implements MfaService {
     private static final String ISSUER = "WorkPulse";
     private static final int SECRET_LENGTH = 20;
     private static final int TOTP_WINDOW = 1;
+    private static final char[] RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
+    private static final int RECOVERY_CODE_COUNT = 10;
+    private static final int RECOVERY_CODE_LENGTH = 12;
 
     private final UserRepository userRepository;
     private final TenantService tenantService;
+    private final JdbcTemplate jdbcTemplate;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${app.auth.mfa-encryption-key:}")
@@ -71,6 +80,7 @@ public class MfaServiceImpl implements MfaService {
         user.setMfaSecretEncrypted(user.getMfaPendingSecretEncrypted());
         user.setMfaPendingSecretEncrypted(null);
         user.setMfaEnabled(true);
+        user.setTokenVersion(Math.addExact(user.getTokenVersion(), 1));
         userRepository.save(user);
     }
 
@@ -87,10 +97,50 @@ public class MfaServiceImpl implements MfaService {
             throw new BusinessException("Multi-factor authentication cannot be disabled for this account.");
         }
 
+        jdbcTemplate.update("DELETE FROM mfa_recovery_codes WHERE user_id = ?", user.getId());
         user.setMfaEnabled(false);
         user.setMfaSecretEncrypted(null);
         user.setMfaPendingSecretEncrypted(null);
+        user.setTokenVersion(Math.addExact(user.getTokenVersion(), 1));
         userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public List<String> regenerateRecoveryCodes(String code) {
+        User user = currentUser();
+        if (!Boolean.TRUE.equals(user.getMfaEnabled())
+                || !verifyTotp(decrypt(user.getMfaSecretEncrypted()), code)) {
+            throw new BusinessException("Authenticator code is invalid.");
+        }
+
+        jdbcTemplate.update("DELETE FROM mfa_recovery_codes WHERE user_id = ?", user.getId());
+        List<String> recoveryCodes = new ArrayList<>();
+        for (int i = 0; i < RECOVERY_CODE_COUNT; i++) {
+            String recoveryCode = generateRecoveryCode();
+            jdbcTemplate.update(
+                    "INSERT INTO mfa_recovery_codes (id, user_id, code_hash, created_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)",
+                    UUID.randomUUID(),
+                    user.getId(),
+                    hashRecoveryCode(recoveryCode)
+            );
+            recoveryCodes.add(recoveryCode);
+        }
+        return recoveryCodes;
+    }
+
+    @Override
+    @Transactional
+    public boolean consumeRecoveryCode(UUID userId, String code) {
+        if (code == null || code.isBlank()) {
+            return false;
+        }
+        int updated = jdbcTemplate.update(
+                "UPDATE mfa_recovery_codes SET used_at = CURRENT_TIMESTAMP WHERE user_id = ? AND code_hash = ? AND used_at IS NULL",
+                userId,
+                hashRecoveryCode(code)
+        );
+        return updated == 1;
     }
 
     private User currentUser() {
@@ -103,6 +153,28 @@ public class MfaServiceImpl implements MfaService {
     private boolean isMfaRequired(User user) {
         return Boolean.TRUE.equals(user.getOrganizationOwner())
                 || user.getRole().name().equals("ADMIN");
+    }
+
+    private String generateRecoveryCode() {
+        StringBuilder code = new StringBuilder(RECOVERY_CODE_LENGTH + 2);
+        for (int i = 0; i < RECOVERY_CODE_LENGTH; i++) {
+            if (i == 4 || i == 8) {
+                code.append('-');
+            }
+            code.append(RECOVERY_ALPHABET[secureRandom.nextInt(RECOVERY_ALPHABET.length)]);
+        }
+        return code.toString();
+    }
+
+    private String hashRecoveryCode(String code) {
+        try {
+            String normalized = code.replace("-", "").replace(" ", "").toUpperCase();
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(normalized.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Unable to protect recovery code.", ex);
+        }
     }
 
     private boolean verifyTotp(String secret, String code) {

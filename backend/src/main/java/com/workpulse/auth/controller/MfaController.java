@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/auth/mfa")
 @RequiredArgsConstructor
@@ -38,5 +40,11 @@ public class MfaController {
     @Operation(summary = "Disable optional TOTP authentication")
     public void disable(@Valid @RequestBody MfaCodeRequest request) {
         mfaService.disable(request.code());
+    }
+
+    @PostMapping("/recovery-codes")
+    @Operation(summary = "Generate one-time recovery codes after TOTP verification")
+    public List<String> regenerateRecoveryCodes(@Valid @RequestBody MfaCodeRequest request) {
+        return mfaService.regenerateRecoveryCodes(request.code());
     }
 }
