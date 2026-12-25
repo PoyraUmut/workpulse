@@ -1,7 +1,7 @@
 # Database and Persistence
 
 ## Current schema
-PostgreSQL with Hibernate schema validation; Flyway applies migrations. The active development branch currently contains V1 through V44. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
+PostgreSQL with Hibernate schema validation; Flyway applies migrations. The active development branch currently contains V1 through V45. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
 
 Key later migrations include:
 - V3–V5: branches and employee manager relationships.
@@ -11,6 +11,7 @@ Key later migrations include:
 - V21–V26: token revocation, email outbox, refresh tokens and MFA enrollment/recovery/limits.
 - V27–V30: shift break snapshots, early departure, effective-dated salary history and payroll adjustments.
 - V41–V44: composite foreign keys enforcing same-organization employee ownership for payroll, shift, attendance correction, leave ledger, document, invitation, department, primary branch and direct-manager relationships.
+- V45: employment-period history, one-current-period-per-employee partial unique index, same-organization employee FK, period date checks and legacy inactive employee backfill with unknown termination dates explicitly marked estimated.
 - V31–V40: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 adds/backfills monthly minimum-wage tax bases; V38 adds the effective-dated 2026 meal SGK exemption change; V39 sets the 2026 employer SGK-only rate to 21.75%, with employer unemployment calculated separately; V40 snapshots actual benefit-eligible workday counts.
 
 ## Current model cautions
