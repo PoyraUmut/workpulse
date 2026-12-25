@@ -36,6 +36,8 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 
 **Documents/notifications:** size/type validation; private storage; out-of-scope download denied; access log; own-notification scope; outbox idempotency including concurrent duplicate enqueue; email failure doesn't roll back; retry/backoff and stale-claim recovery observable.
 
+Email delivery is intentionally at-least-once, not exactly-once: if the SMTP provider accepts a message and the process crashes before the outbox row is marked SENT, stale-claim recovery may retry and deliver a duplicate. Enqueue idempotency prevents duplicate outbox rows, but it cannot guarantee exactly-once SMTP delivery. Before production, verify provider delivery logs, retry/backoff behavior, alerting for permanently FAILED messages, and document the duplicate-delivery behavior for support staff.
+
 **SaaS:** one 30-day trial; expiry restriction with data preserved; period-start active employee billing; receipt not approval; seven-day grace; cancellation at paid-period end; no auto-delete.
 
 ## Critical E2E journeys
