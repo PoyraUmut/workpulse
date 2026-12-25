@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -94,8 +93,9 @@ class S3FileStorageServiceImplTest {
     }
 
     @Test
-    void load_shouldRejectPathTraversal() {
+    void load_shouldRejectPathTraversalBeforeCallingS3() {
         assertThrows(FileStorageException.class, () -> storageService.load("../../application.properties"));
+        verifyNoInteractions(s3Client);
     }
 
     @Test
@@ -105,6 +105,12 @@ class S3FileStorageServiceImplTest {
         storageService.delete(storedName);
 
         verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+    }
+
+    @Test
+    void delete_shouldRejectPathTraversalBeforeCallingS3() {
+        assertThrows(FileStorageException.class, () -> storageService.delete("../../application.properties"));
+        verifyNoInteractions(s3Client);
     }
 
     @Test
