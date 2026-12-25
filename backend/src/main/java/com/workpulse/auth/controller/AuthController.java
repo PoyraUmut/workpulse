@@ -12,10 +12,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
+import java.util.Arrays;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -26,6 +28,9 @@ public class AuthController {
     private static final String REFRESH_COOKIE_NAME = "workpulse_refresh";
 
     private final AuthService authService;
+
+    @Value("${app.cors.allowed-origins:http://localhost:5173}")
+    private String allowedOrigins;
 
     @Value("${app.auth.refresh-cookie-secure:false}")
     private boolean refreshCookieSecure;
@@ -45,8 +50,10 @@ public class AuthController {
     @PostMapping("/refresh")
     @Operation(summary = "Rotate refresh token and issue a new access token")
     public ResponseEntity<LoginResponse> refresh(
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken
+            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String refreshToken,
+            @RequestHeader(value = HttpHeaders.ORIGIN, required = false) String origin
     ) {
+        validateRefreshOrigin(origin);
         LoginResponse response = authService.refresh(refreshToken == null ? "" : refreshToken);
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(response.refreshToken()).toString())
@@ -62,6 +69,20 @@ public class AuthController {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, clearRefreshCookie().toString())
                 .build();
+    }
+
+    private void validateRefreshOrigin(String origin) {
+        if (origin == null || origin.isBlank()) {
+            return;
+        }
+
+        boolean allowed = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .anyMatch(origin::equals);
+
+        if (!allowed) {
+            throw new AccessDeniedException("Refresh requests from this origin are not allowed.");
+        }
     }
 
     private ResponseCookie refreshCookie(String value) {

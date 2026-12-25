@@ -59,6 +59,12 @@ public class RefreshTokenService {
         refreshTokenRepository.revokeAllByUserId(user.getId(), LocalDateTime.now());
     }
 
+    @Transactional
+    public int cleanupExpiredTokens() {
+        LocalDateTime now = LocalDateTime.now();
+        return refreshTokenRepository.deleteExpiredOrOldRevoked(now, now.minusDays(30));
+    }
+
     private String generateToken() {
         byte[] bytes = new byte[TOKEN_BYTES];
         SECURE_RANDOM.nextBytes(bytes);

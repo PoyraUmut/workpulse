@@ -25,7 +25,7 @@ Base path `/api/v1`; JSON REST; UUID IDs; Bearer JWT. Jakarta validation applies
 | Audit | `/audit-logs`, `/audit-logs/{id}` |
 | Dev email | `/email/test`, `/email/test-template` (development-scoped) |
 
-Current API still lacks policy-versioned leave policies, compensation history, notification outbox and MFA. Email delivery has a separate transactional email outbox; it is not the notification outbox.
+Current API still lacks policy-versioned leave policies, compensation history, notification outbox and MFA. Refresh-token cleanup runs daily; cookie refresh requests with an Origin header are restricted to configured CORS origins. Email delivery has a separate transactional email outbox; it is not the notification outbox.
 
 ## Proposed target API areas (not implemented)
 People assignments/employment/archive/rehire/invitations; leave types/policies/requests/approval/cancel/balances; schedules/templates/assignments/calendar; attendance clock/break/correction/overtime approval; compensation history/payroll periods/adjustments/period close; document versions; notification preferences; reports/exports; subscriptions/payment requests. These are design areas, not guaranteed final route names.

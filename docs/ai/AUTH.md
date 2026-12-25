@@ -8,7 +8,7 @@
 - Authenticated logout increments persisted `users.token_version` and revokes all refresh tokens for the user. Per-device session management and MFA are not implemented.
 - Frontend stores only the short-lived access token in browser `sessionStorage`; the refresh token is an HttpOnly cookie and cannot be read by JavaScript. Axios performs a single shared refresh request for concurrent 401 responses and retries the original requests.
 - Spring Security is stateless and HTTP Basic is removed from the JWT security chain.
-- CORS permits only local Vite origin.
+- CORS uses the configured `app.cors.allowed-origins` allowlist and credentialed requests. Production requires `APP_CORS_ALLOWED_ORIGINS` to be set to exact frontend origins.
 - Database Role/Permission entities exist, but method security primarily uses system `UserRole`; granular permissions are not consistently enforced.
 - JWT filter verifies signature and expiry, matches subject, user ID, organization ID, role and token version against the enabled database user, then derives authorities from that verified user record.
 
@@ -24,7 +24,7 @@ Salary access is separate from ordinary HR/Manager access. Manager has no defaul
 Derive tenant from authenticated server-side user, not request body/query/unverified claim. Validate token subject, user ID, organization ID, role/version and enabled status against DB. Role/account/membership changes invalidate or constrain old tokens. Every tenant operation constrains organization ID; linked IDs must share tenant. Branch/department scope enforced server-side. Add negative tests for cross-tenant IDs, exports, reports, audit and downloads.
 
 ## Session and MFA target
-Owner and Admin/HR mandatory MFA; Manager/Employee optional. TOTP + recovery codes; encrypt TOTP secret, hash recovery codes. Idle lock 15 minutes; access JWT 15 minutes; refresh max 7 days; rotate refresh tokens; logout revokes all current user sessions; Owner/Admin can revoke employee sessions. Disabled users lose sessions. Re-authenticate for critical role/export/payment/MFA actions. Refresh cookies are HttpOnly, Secure and SameSite=None in production (configurable); development defaults to non-Secure SameSite=Lax. Avoid persistent localStorage.
+Owner and Admin/HR mandatory MFA; Manager/Employee optional. TOTP + recovery codes; encrypt TOTP secret, hash recovery codes. Idle lock 15 minutes (enforcement pending); access JWT 15 minutes; refresh max 7 days; rotate refresh tokens; logout revokes all current user sessions; Owner/Admin can revoke employee sessions. Disabled users lose sessions. Re-authenticate for critical role/export/payment/MFA actions. Refresh cookies are HttpOnly, Secure and SameSite=None in production (configurable); development defaults to non-Secure SameSite=Lax. The refresh endpoint validates a supplied Origin against the CORS allowlist; requests without an Origin are permitted for non-browser clients. Avoid persistent localStorage.
 
 ## Invitation security
 High-entropy random token; persist only cryptographic hash. Single-use, expiry, revocation; resend invalidates prior token. Activation verifies token, expiry, employee/organization and intended email. Email failure does not roll back employee creation. Audit create/resend/activate/expire/revoke.
@@ -35,3 +35,7 @@ Super Admin has no default tenant data access. Exceptional support access is tim
 
 ## Server-side logout revocation
 Authenticated `POST /api/v1/auth/logout` increments `users.token_version` and records an AUTH/LOGOUT audit event. Access tokens carry the token version and the JWT filter compares it with the current database value. Existing tokens without the claim are treated as version zero for compatibility with pre-migration tokens. A logout therefore invalidates all tokens for that user; it is not a per-device logout.
+
+
+## Refresh-token retention
+Expired refresh tokens are removed daily. Revoked tokens are retained for 30 days for a short audit/replay window, then deleted. Logout revokes all refresh sessions for the user rather than a single device.

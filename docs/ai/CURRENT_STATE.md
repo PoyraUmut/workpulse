@@ -277,7 +277,7 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Authenticated `POST /api/v1/auth/logout` increments the user's token version and records an AUTH/LOGOUT audit event. This revokes all currently issued access tokens for that user, not just the browser's current token.
 - The frontend calls the logout endpoint before clearing its local session and always clears the local session even if the network request fails.
 - Added regression tests for logout version increment/audit and rejection of a revoked token. Backend CI and frontend build/lint passed on commit `e1bb58a`.
-- Remaining: refresh-token rotation, per-device session management, MFA and password-change-driven token revocation.
+- Refresh-token rotation is implemented with SHA-256 token hashes, seven-day expiry, HttpOnly cookies and logout-wide revocation. Per-device session management, MFA and password-change-driven token revocation remain open.
 
 
 ### Transactional email outbox foundation (2026-12-25)
@@ -286,3 +286,13 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - A scheduled dispatcher claims batches under database row locks, sends synchronously so delivery exceptions are observable, retries failures with exponential backoff (up to five attempts), and releases stale PROCESSING claims after ten minutes.
 - Email delivery is at-least-once: a process crash after SMTP accepts a message but before SENT is committed can cause a retry. Provider-level idempotency is not available in the current SMTP integration.
 - Backend/frontend CI for this increment must pass before treating it as verified. Email provider configuration and end-to-end SMTP delivery still require environment-level validation.
+
+
+### Refresh-token lifecycle and retention (2026-12-25)
+- V23 creates the refresh-token table with user ownership, unique SHA-256 hashes, expiry and revocation timestamps.
+- Login returns a 15-minute access JWT and sets the seven-day refresh credential only in an HttpOnly cookie. The browser stores only the access token in sessionStorage.
+- Refresh rotates the token under a pessimistic database lock. Invalid and expired credentials are rejected; expired credentials are marked revoked without rolling back the revocation.
+- Logout revokes all refresh credentials for the user and increments the access-token version.
+- A daily scheduled cleanup removes expired credentials and revoked credentials older than 30 days.
+- Production defaults enable Secure cookies and require APP_CORS_ALLOWED_ORIGINS; configure the exact trusted frontend origins before deployment. SameSite=None is configurable for cross-site frontend/API deployments.
+- MFA, per-device sessions, CSRF/Origin hardening for cookie-authenticated refresh requests and deployment-level cookie/CORS verification remain open.
