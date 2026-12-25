@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Employee relationship tenant constraints — 2026-12-25
+
+### Security
+- Added PostgreSQL composite foreign keys that prevent an employee from referencing a department, branch or manager belonging to another organization, even if an application-level validation is bypassed.
+- Added migration integration coverage for all three cross-organization relationship attempts.
+
 ### Tenant context request-lifecycle cleanup — 2026-12-25
 
 ### Fixed
