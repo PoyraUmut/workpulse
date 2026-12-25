@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
+
+import { readRoleFromAccessToken } from "../../../lib/jwt";
 
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
@@ -9,17 +11,6 @@ import {
   useDepartments,
   useUpdateDepartment,
 } from "../hooks/useDepartments";
-
-function readRoleFromToken(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    const normalized = decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=");
-    return JSON.parse(normalized).role ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function DepartmentForm({ department, onSubmit, isPending, onCancel }) {
   const [name, setName] = useState(department?.name ?? "");
@@ -83,7 +74,7 @@ function DepartmentForm({ department, onSubmit, isPending, onCancel }) {
 
 export default function DepartmentPage() {
   const session = useSelector((state) => state.auth.session);
-  const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
+  const role = readRoleFromAccessToken(session?.accessToken ?? "");
   const canManage = role === "ADMIN" || role === "SUPER_ADMIN";
   const departmentsQuery = useDepartments();
   const createMutation = useCreateDepartment();
