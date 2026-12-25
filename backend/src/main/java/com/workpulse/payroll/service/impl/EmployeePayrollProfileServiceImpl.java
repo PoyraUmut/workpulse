@@ -2,6 +2,9 @@ package com.workpulse.payroll.service.impl;
 
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.payroll.dto.request.UpdateEmployeePayrollProfileRequest;
@@ -24,6 +27,7 @@ public class EmployeePayrollProfileServiceImpl implements EmployeePayrollProfile
     private final EmployeePayrollProfileRepository profileRepository;
     private final EmployeeRepository employeeRepository;
     private final TenantService tenantService;
+    private final AuditLogService auditLogService;
 
     @Override
     @Transactional
@@ -47,7 +51,9 @@ public class EmployeePayrollProfileServiceImpl implements EmployeePayrollProfile
         profile.setPreviousEmployerTaxYear(request.previousEmployerTaxYear());
         profile.setPreviousEmployerCumulativeTaxBase(money(request.previousEmployerCumulativeTaxBase()));
         profile.setPreviousEmployerTaxWithheldBeforeExemption(money(request.previousEmployerTaxWithheldBeforeExemption()));
-        return toResponse(profileRepository.save(profile));
+        EmployeePayrollProfile saved = profileRepository.save(profile);
+        auditLogService.log(AuditModule.PAYROLL, AuditAction.UPDATE, employeeId, "Employee statutory payroll profile updated.");
+        return toResponse(saved);
     }
 
     private EmployeePayrollProfile findOrCreate(UUID employeeId) {
