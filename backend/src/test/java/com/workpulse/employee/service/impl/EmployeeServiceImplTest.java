@@ -7,6 +7,7 @@ import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.service.RefreshTokenService;
 import com.workpulse.common.exception.*;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.department.entity.Department;
@@ -33,7 +34,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceImplTest {
- @Mock TenantService tenantService; @Mock BranchRepository branchRepository; @Mock EmployeeRepository employeeRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @Mock InvitationService invitationService; @Mock UserRepository userRepository; @Mock EmployeeSalaryHistoryRepository salaryHistoryRepository; @InjectMocks EmployeeServiceImpl employeeService;
+ @Mock TenantService tenantService; @Mock BranchRepository branchRepository; @Mock EmployeeRepository employeeRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @Mock InvitationService invitationService; @Mock UserRepository userRepository; @Mock EmployeeSalaryHistoryRepository salaryHistoryRepository; @Mock RefreshTokenService refreshTokenService; @InjectMocks EmployeeServiceImpl employeeService;
  @Test void create_shouldSaveAuditAndReturnResponse_whenRequestIsValid() {
   // Arrange
   UUID orgId=UUID.randomUUID(), depId=UUID.randomUUID(), branchId=UUID.randomUUID(), empId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId,branchId); Organization org=mock(Organization.class); Department dep=mock(Department.class); Branch branch=mock(Branch.class); Employee saved=employee(empId,org,dep,branch,r.firstName(),r.lastName(),r.email()); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(depId); when(dep.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE); when(branch.getId()).thenReturn(branchId); when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE); when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch)); when(tenantService.getCurrentOrganization()).thenReturn(org); when(tenantService.getUserId()).thenReturn(UUID.randomUUID()); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(dep)); when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
@@ -59,11 +60,15 @@ class EmployeeServiceImplTest {
   when(employee.getLastName()).thenReturn("Lovelace");
   when(tenantService.getOrganizationId()).thenReturn(orgId);
   when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(employee));
+  when(user.getEnabled()).thenReturn(true);
+  when(user.getTokenVersion()).thenReturn(4);
   when(userRepository.findByEmployee_Id(id)).thenReturn(Optional.of(user));
   employeeService.offboard(id);
   verify(employee).setStatus(EmployeeStatus.INACTIVE);
   verify(employeeRepository).save(employee);
   verify(user).setEnabled(false);
+  verify(user).setTokenVersion(5);
+  verify(refreshTokenService).revokeAll(user);
   verify(userRepository).save(user);
   verify(auditLogService).log(AuditModule.EMPLOYEE,AuditAction.UPDATE,id,"Employee offboarded: Ada Lovelace");
  }

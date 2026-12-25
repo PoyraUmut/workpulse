@@ -34,6 +34,7 @@ class RefreshTokenServiceTest {
     void rotateRevokesCurrentTokenAndPersistsReplacement() throws Exception {
         String rawToken = "existing-refresh-token";
         User user = mock(User.class);
+        when(user.getEnabled()).thenReturn(true);
         RefreshToken current = new RefreshToken();
         current.setUser(user);
         current.setExpiresAt(LocalDateTime.now().plusDays(1));
@@ -69,6 +70,22 @@ class RefreshTokenServiceTest {
         String rawToken = "expired-refresh-token";
         RefreshToken current = new RefreshToken();
         current.setExpiresAt(LocalDateTime.now().minusSeconds(1));
+        when(repository.findActiveByTokenHashForUpdate(hash(rawToken))).thenReturn(Optional.of(current));
+
+        assertThrows(BusinessException.class, () -> service.rotate(rawToken));
+
+        assertNotNull(current.getRevokedAt());
+        verify(repository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void rotateRejectsAndRevokesRefreshTokenWhenUserIsDisabled() throws Exception {
+        String rawToken = "disabled-user-refresh-token";
+        User user = mock(User.class);
+        when(user.getEnabled()).thenReturn(false);
+        RefreshToken current = new RefreshToken();
+        current.setUser(user);
+        current.setExpiresAt(LocalDateTime.now().plusDays(1));
         when(repository.findActiveByTokenHashForUpdate(hash(rawToken))).thenReturn(Optional.of(current));
 
         assertThrows(BusinessException.class, () -> service.rotate(rawToken));
