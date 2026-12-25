@@ -5,12 +5,17 @@ import com.workpulse.attendance.enums.AttendanceCorrectionStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.UUID;
 
 public interface AttendanceCorrectionRepository extends JpaRepository<AttendanceCorrectionRequest, UUID> {
+
+    @EntityGraph(attributePaths = {"attendance", "employee"})
+    Page<AttendanceCorrectionRequest> findAllByOrganization_Id(UUID organizationId, Pageable pageable);
+
 
     @Query("""
             select case when count(r) > 0 then true else false end
