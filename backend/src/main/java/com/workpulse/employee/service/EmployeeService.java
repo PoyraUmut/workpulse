@@ -6,6 +6,7 @@ import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.dto.response.EmployeeEmploymentPeriodResponse;
+import com.workpulse.employee.dto.response.EmployeeAssignmentHistoryResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,6 +32,8 @@ public interface EmployeeService {
     EmployeeResponse rehire(UUID id, RehireEmployeeRequest request);
 
     java.util.List<EmployeeEmploymentPeriodResponse> findEmploymentPeriods(UUID id);
+
+    java.util.List<EmployeeAssignmentHistoryResponse> findAssignmentHistory(UUID id);
 
     void delete(UUID id);
 }
