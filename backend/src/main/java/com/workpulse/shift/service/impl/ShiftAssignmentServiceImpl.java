@@ -290,6 +290,15 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         ).map(ShiftAssignmentMapper::toResponse);
     }
 
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public Page<ShiftAssignmentResponse> findHistory(Pageable pageable) {
+        return shiftAssignmentRepository.findAllByOrganization_Id(
+                tenantService.getOrganizationId(), pageable
+        ).map(ShiftAssignmentMapper::toResponse);
+    }
+
     private void validateRequest(CreateShiftAssignmentRequest request) {
         if (!request.endAt().isAfter(request.startAt())) {
             throw new BusinessException("Shift end must be after shift start.");

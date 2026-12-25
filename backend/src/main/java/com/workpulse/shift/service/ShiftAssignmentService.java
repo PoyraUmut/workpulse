@@ -22,4 +22,6 @@ public interface ShiftAssignmentService {
     Page<ShiftAssignmentResponse> findForEmployee(UUID employeeId, Pageable pageable);
 
     Page<ShiftAssignmentResponse> findAll(Pageable pageable);
+
+    Page<ShiftAssignmentResponse> findHistory(Pageable pageable);
 }

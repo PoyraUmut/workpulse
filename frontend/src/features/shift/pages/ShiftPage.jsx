@@ -13,6 +13,7 @@ import {
   useCreateShiftTemplate,
   useUpdateShiftTemplate,
   useDeactivateShiftTemplate,
+  useShiftAssignmentHistory,
 } from "../hooks/useShiftAssignments";
 
 const weekdays = [
@@ -55,6 +56,7 @@ export default function ShiftPage() {
   const teamQuery = useMyTeam(isManager);
   const templatesQuery = useShiftTemplates();
   const allAssignmentsQuery = useShiftAssignments(isAdmin);
+  const historyQuery = useShiftAssignmentHistory(isAdmin && historyMode);
   const ownAssignmentsQuery = useMyShiftAssignments(!canAssign);
 
   const [employeeId, setEmployeeId] = useState("");
@@ -64,6 +66,7 @@ export default function ShiftPage() {
   const [repeatMode, setRepeatMode] = useState("NONE");
   const [repeatDayOfMonth, setRepeatDayOfMonth] = useState("1");
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [historyMode, setHistoryMode] = useState(false);
   const [templateName, setTemplateName] = useState("");
   const [templateDescription, setTemplateDescription] = useState("");
   const [templateStartTime, setTemplateStartTime] = useState("09:00");
@@ -86,7 +89,7 @@ export default function ShiftPage() {
   const assignments = !canAssign
     ? ownAssignmentsQuery.data?.content ?? []
     : isAdmin
-      ? allAssignmentsQuery.data?.content ?? []
+      ? historyMode ? historyQuery.data?.content ?? [] : allAssignmentsQuery.data?.content ?? []
       : selectedEmployeeQuery.data?.content ?? [];
 
   const handleRepeatDay = (day) => {
@@ -222,7 +225,7 @@ export default function ShiftPage() {
 
   const loading = templatesQuery.isLoading || (!canAssign && ownAssignmentsQuery.isLoading)
     || (isAdmin && employeesQuery.isLoading) || (isManager && teamQuery.isLoading)
-    || (isAdmin && allAssignmentsQuery.isLoading) || (isManager && selectedEmployeeQuery.isLoading);
+    || (isAdmin && (historyMode ? historyQuery.isLoading : allAssignmentsQuery.isLoading)) || (isManager && selectedEmployeeQuery.isLoading);
 
   return (
     <div className="space-y-6">
@@ -346,7 +349,10 @@ export default function ShiftPage() {
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-semibold text-slate-800">{canAssign ? "Vardiya takvimi" : "Vardiyalarım"}</h2>
-          <span className="text-sm text-slate-500">{assignments.length} kayıt</span>
+          <div className="flex items-center gap-3">
+            {isAdmin ? <button type="button" onClick={() => setHistoryMode((value) => !value)} className="rounded-md border border-slate-200 px-3 py-1.5 text-sm">{historyMode ? "Aktif vardiyalar" : "Geçmiş ve tüm kayıtlar"}</button> : null}
+            <span className="text-sm text-slate-500">{assignments.length} kayıt</span>
+          </div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
@@ -383,6 +389,7 @@ export default function ShiftPage() {
                   <th className="px-5 py-3">Başlangıç</th>
                   <th className="px-5 py-3">Bitiş</th>
                   <th className="px-5 py-3">Mola</th>
+                  {isAdmin && historyMode ? <th className="px-5 py-3">Durum</th> : null}
                   {canAssign ? <th className="px-5 py-3">İşlem</th> : null}
                 </tr>
               </thead>
@@ -394,6 +401,7 @@ export default function ShiftPage() {
                     <td className="px-5 py-4 text-slate-600">{formatDateTime(assignment.startAt)}</td>
                     <td className="px-5 py-4 text-slate-600">{formatDateTime(assignment.endAt)}</td>
                     <td className="px-5 py-4 text-slate-600">{assignment.breakMinutes} dk</td>
+                    {isAdmin && historyMode ? <td className="px-5 py-4">{assignment.active ? "Aktif" : "Geçmiş / iptal"}</td> : null}
                     {canAssign ? (
                       <td className="px-5 py-4">
                         {new Date(assignment.startAt) > new Date() ? (

@@ -54,3 +54,10 @@ export async function updateShiftTemplate(shiftId, template) {
 export async function deactivateShiftTemplate(shiftId) {
   await api.delete("/api/v1/shifts/" + shiftId);
 }
+
+export async function getShiftAssignmentHistory() {
+  const response = await api.get("/api/v1/shift-assignments/history", {
+    params: { page: 0, size: 200, sort: "startAt,desc" },
+  });
+  return response.data;
+}

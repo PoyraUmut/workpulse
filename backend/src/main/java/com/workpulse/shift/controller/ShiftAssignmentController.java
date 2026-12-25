@@ -64,6 +64,14 @@ public class ShiftAssignmentController {
         return PageResponse.from(shiftAssignmentService.findForEmployee(employeeId, pageable));
     }
 
+    @GetMapping("/history")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PageResponse<ShiftAssignmentResponse> findHistory(
+            @ParameterObject Pageable pageable
+    ) {
+        return PageResponse.from(shiftAssignmentService.findHistory(pageable));
+    }
+
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public PageResponse<ShiftAssignmentResponse> findAll(

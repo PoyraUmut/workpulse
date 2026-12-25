@@ -5,6 +5,7 @@ import {
   getEmployeeShiftAssignments,
   getMyShiftAssignments,
   getShiftAssignments,
+  getShiftAssignmentHistory,
   getShiftTemplates,
   updateShiftAssignment,
   cancelShiftAssignment,
@@ -77,5 +78,13 @@ export function useDeactivateShiftTemplate() {
   return useMutation({
     mutationFn: deactivateShiftTemplate,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shift-templates"] }),
+  });
+}
+
+export function useShiftAssignmentHistory(enabled = true) {
+  return useQuery({
+    queryKey: ["shift-assignments", "history"],
+    queryFn: getShiftAssignmentHistory,
+    enabled,
   });
 }
