@@ -19,7 +19,7 @@
 
 - Organization onboarding, organization settings, branches and departments.
 - Employee management, invitations/activation/renewal, manager relationships and offboarding.
-- Leave requests, manager/admin approval, cancellation, working-day and holiday calculations, annual leave ledger and balance adjustments.
+- Leave requests, manager/admin approval, cancellation, working-day and holiday calculations, annual leave ledger and balance adjustments. Regression tests enforce Manager direct-report-only leave listing and prevent employees from cancelling another employee's request.
 - Annual leave ledger operations now take a PostgreSQL pessimistic write lock on the employee row before checking or changing the yearly balance. Approval deductions, cancellation reversals, balance adjustments and lazy allocation are serialized per employee to prevent concurrent requests from spending the same balance. Service regression tests cover lock-before-ledger access; verify PostgreSQL behavior in CI.
 
 - Shift templates and employee assignments, recurrence, overnight shifts, overlap protection, history-preserving edit/cancel.
