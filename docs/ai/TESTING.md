@@ -67,5 +67,14 @@ Before local development or deployment, complete the following:
 
 These are developer/operator tasks and remain pending while the developer machine is unavailable. Do not mark the storage release gate complete until the application-level integration and isolated recovery checks pass. Never commit real credentials or paste them into chat/issues.
 
+## Statutory payroll year-boundary guard
+
+The statutory payroll engine must reject a missing effective-dated legal rule set, a rule whose `tax_year` differs from the payroll period year, and incomplete or internally inconsistent income-tax brackets (year, sequence, continuous bounds, rates and cumulative base-tax values). These checks prevent a prior year's tariff or a partially seeded new-year tariff from producing a plausible but incorrect net salary. The 2027 gross minimum wage (42,966.00 TL monthly / 1,432.20 TL daily) was published for 2027-01-01, but the repository intentionally does not seed a partial 2027 rule set while the complete applicable income-tax tariff and remaining statutory parameters are unavailable. Confirm the official tariff and all effective dates before adding the 2027 migration; obtain SMMM/legal review before production payroll use.
+
+Official references checked on 2026-12-25:
+- [Ministry of Labour and Social Security — 2027 minimum wage](https://www.csgb.gov.tr/tr/poco-pages/asgari-ucret)
+- [Official Gazette — Minimum Wage Determination Commission Decision, 25 December 2026](https://www.resmigazete.gov.tr/eskiler/2026/12/20261225.pdf)
+- [Revenue Administration — Income Tax Tariff (GVK Article 103)](https://gib.gov.tr/yardim-ve-kaynaklar/yararli-bilgiler/gelir-vergisi-tarifesi)
+
 ## Release gate
 No P0 defects; all P1 journeys pass; backend unit/integration and frontend lint/build/component/E2E pass; tenant/branch/sensitive-data authorization tests pass; migrations work on clean/upgraded PostgreSQL; backup restore meets RPO 24h/RTO 8h; no committed secrets; production CORS/auth/storage verified; no core placeholder routes; OpenAPI current; KVKK/leave/overtime/retention legally reviewed.
