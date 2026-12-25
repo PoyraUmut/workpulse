@@ -96,6 +96,14 @@ bash docker/backup.sh
 
 The script writes timestamped archives under the ignored root `backups/` directory. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
 
+To restore a selected backup, stop writes to the system and run:
+
+```bash
+bash docker/restore.sh YYYYMMDDTHHMMSSZ
+```
+
+The restore script requires typing `RESTORE`, stops the backend, restores the PostgreSQL dump and document objects, then starts the backend. It is destructive to the current database and object bucket. Rehearse it against an isolated environment first; no successful restore drill has yet been recorded.
+
 ### Frontend
 
 ```powershell
