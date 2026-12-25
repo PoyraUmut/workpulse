@@ -60,9 +60,9 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-03 — Backend-connected integration and E2E coverage
 
-**Status:** outstanding.
+**Status:** partially complete. Leave, shift/attendance, and payroll now have backend HTTP/PostgreSQL vertical integration tests. The shift test verifies manager-created shift assignment and employee clock-in/out; the payroll test verifies statutory snapshot persistence, approval, payment and employee own-payslip retrieval. Backend CI passes 312 tests. Add the remaining API journeys below and then browser-to-backend coverage.
 
-Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Build in this order:
+Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
 
 1. Organization registration/setup -> branch/department -> employee -> invitation/activation.
 2. Employee leave request -> direct manager approval -> balance ledger -> notification.
@@ -74,7 +74,7 @@ Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer v
 
 Use isolated tenant fixtures. Assert both success and denial paths, not just HTTP status. Avoid brittle tests that depend on wall-clock dates; use a controlled clock where the current code supports it, otherwise make the time assumptions explicit.
 
-**Acceptance:** the critical journeys above pass against PostgreSQL in CI; UI-to-API tests are distinguished from service-only and mocked-browser tests.
+**Acceptance:** all critical journeys above pass against PostgreSQL in CI; UI-to-API tests are distinguished from service-only and mocked-browser tests. Current API coverage: leave, shift/attendance, payroll. Remaining: onboarding/invitation, documents, subscription lifecycle and offboarding/rehire.
 
 ### F-04 — Migration upgrade safety
 
