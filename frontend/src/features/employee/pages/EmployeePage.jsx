@@ -425,7 +425,7 @@ export default function EmployeePage() {
                               İşten ayrıldı
                             </button>
                           </>
-                        ) : null}
+                        )}
                       </div>
                     </td>
                   </tr>
