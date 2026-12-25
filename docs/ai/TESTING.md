@@ -27,6 +27,10 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - Invitation token is hashed, single-use, expiring and revocable.
 - Refresh rotation invalidates prior token when implemented.
 
+## Leave service authorization regression tests
+- Manager leave-list requests must use the direct-report-and-organization repository query; the general organization-wide query must not be used for a Manager.
+- An employee attempting to cancel another employee's leave request in the same organization receives a not-found response; no leave mutation or balance-ledger reversal is performed.
+
 ## Domain matrix
 **People:** employee without login; owner without employee; optional contact email; invite expiry/resend/revoke; archive/rehire history; non-overlapping assignments and same-tenant relations.
 
