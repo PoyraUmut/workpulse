@@ -123,9 +123,8 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal minimumWageTaxBase = minimumWageGross
                 .subtract(percent(minimumWageGross, employeeSgkRate))
                 .subtract(percent(minimumWageGross, employeeUnemploymentRate)).max(BigDecimal.ZERO);
-        long priorPayrollMonths = snapshotRepository.countPriorSnapshots(
+        BigDecimal priorMinimumWageCumulativeBase = snapshotRepository.sumPriorMinimumWageIncomeTaxBase(
                 payroll.getEmployee().getId(), yearStart, period.atDay(1));
-        BigDecimal priorMinimumWageCumulativeBase = minimumWageTaxBase.multiply(BigDecimal.valueOf(priorPayrollMonths));
         BigDecimal minimumWageTaxExemption = Boolean.FALSE.equals(profile.getMinimumWageExemptionEnabled())
                 ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
                 : taxFor(priorMinimumWageCumulativeBase.add(minimumWageTaxBase), brackets)
@@ -193,6 +192,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         snapshot.setCumulativeIncomeTaxBase(cumulativeBase);
         snapshot.setIncomeTaxBeforeExemption(taxBeforeExemption.setScale(2, RoundingMode.HALF_UP));
         snapshot.setMinimumWageIncomeTaxExemption(minimumWageTaxExemption.setScale(2, RoundingMode.HALF_UP));
+        snapshot.setMinimumWageIncomeTaxBase(minimumWageTaxBase.setScale(2, RoundingMode.HALF_UP));
         snapshot.setIncomeTax(incomeTax);
         snapshot.setStampTaxBeforeExemption(stampTaxBeforeExemption);
         snapshot.setMinimumWageStampTaxExemption(minimumWageStampExemption);
