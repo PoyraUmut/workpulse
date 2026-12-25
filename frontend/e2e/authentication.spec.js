@@ -21,7 +21,8 @@ test("invalid email is rejected before an authentication request", async ({ page
   await page.getByLabel("Password").fill("test-password");
   await page.getByRole("button", { name: "Sign In" }).click();
 
-  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  const emailInput = page.getByLabel("Email");
+  expect(await emailInput.evaluate((element) => element.validity.valid)).toBe(false);
   expect(authenticationRequests).toBe(0);
 });
 
