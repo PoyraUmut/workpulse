@@ -4,12 +4,12 @@
 - `POST /api/v1/auth/login` verifies credentials and returns JWT.
 - `POST /api/v1/auth/register` is a separate registration endpoint.
 - `POST /api/v1/onboarding` is public; creates organization, settings/roles, General department and ADMIN user, then returns JWT.
-- No refresh endpoint, persistent session registry, MFA or server-side revocation.
+- Authenticated logout increments persisted `users.token_version` and revokes all current access tokens for the user. Refresh tokens, per-device session management and MFA are not implemented.
 - Frontend stores access token in browser `sessionStorage` and attaches Bearer token through Axios.
-- Spring Security is stateless; HTTP Basic is also enabled and should be reviewed/disabled unless required.
+- Spring Security is stateless and HTTP Basic is removed from the JWT security chain.
 - CORS permits only local Vite origin.
 - Database Role/Permission entities exist, but method security primarily uses system `UserRole`; granular permissions are not consistently enforced.
-- JWT filter loads UserDetails by email but populates TenantContext from token userId/organizationId/role without visibly reconciling all claims against current DB state.
+- JWT filter verifies signature and expiry, matches subject, user ID, organization ID, role and token version against the enabled database user, then derives authorities from that verified user record.
 
 ## Target roles
 Platform Super Admin; Company Owner; Admin/HR; Manager; Employee. No separate Department Manager. Manager has branch/department scopes. Owner has full tenant access. Super Admin has no default tenant-private-data access.
