@@ -34,6 +34,6 @@ class AttendanceReportServiceImplTest {
   // Act
   AttendanceSummaryResponse r=attendanceReportService.getAttendanceSummary();
   // Assert
-  assertEquals(BigDecimal.ZERO,r.attendanceRate()); verify(tenantService).getOrganizationId(); verify(employeeRepository).countByOrganizationIdAndStatus(id,EmployeeStatus.ACTIVE); verify(attendanceRepository).countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(id,EmployeeStatus.ACTIVE,today,AttendanceStatus.PRESENT); verifyNoMoreInteractions(tenantService,employeeRepository,attendanceRepository);
+  assertEquals(BigDecimal.ZERO,r.attendanceRate()); verify(tenantService).getOrganizationId(); verify(shiftAssignmentRepository).countExpectedEmployees(id,EmployeeStatus.ACTIVE,today.atStartOfDay(),today.plusDays(1).atStartOfDay(),LeaveStatus.APPROVED,today); verify(attendanceRepository).countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(id,EmployeeStatus.ACTIVE,today,AttendanceStatus.PRESENT); verifyNoMoreInteractions(tenantService,shiftAssignmentRepository,attendanceRepository);
  }
 }
