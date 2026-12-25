@@ -204,6 +204,7 @@ class EmployeeServiceImplTest {
   when(employee.getStatus()).thenReturn(EmployeeStatus.INACTIVE,EmployeeStatus.ACTIVE);
   when(employee.getOrganization()).thenReturn(organization);
   when(organization.getId()).thenReturn(orgId);
+  when(organization.getTimezone()).thenReturn("Europe/Istanbul");
   when(previousPeriod.getCurrent()).thenReturn(false);
   when(previousPeriod.getEndDate()).thenReturn(null);
   when(previousPeriod.getEndDateEstimated()).thenReturn(true);
