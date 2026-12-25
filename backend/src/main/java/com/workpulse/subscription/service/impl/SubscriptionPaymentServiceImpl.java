@@ -22,7 +22,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
@@ -140,9 +142,13 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     }
 
     private void captureEmployeeCount(SubscriptionPayment payment, LocalDateTime capturedAt) {
+        LocalDate periodStartDate = payment.getPeriodStart()
+                .atZone(ZoneOffset.UTC)
+                .withZoneSameInstant(ZoneId.of(payment.getOrganization().getTimezone()))
+                .toLocalDate();
         long employeeCount = employmentPeriodRepository.countEmployeesEmployedOnDate(
                 payment.getOrganization().getId(),
-                payment.getPeriodStart().toLocalDate()
+                periodStartDate
         );
         payment.setEmployeeCountSnapshot(Math.toIntExact(employeeCount));
         payment.setEmployeeCountCapturedAt(capturedAt);
