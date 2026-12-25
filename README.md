@@ -84,7 +84,7 @@ For the complete production-profile stack (PostgreSQL, private MinIO object stor
 docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 ```
 
-The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, MinIO, and frontend-origin configuration. Do not use the example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet.
+The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, MinIO administrator credentials, separate MinIO application credentials, and frontend-origin configuration. The backend uses only the dedicated application account, which is restricted to the private document bucket; keep the root credentials for infrastructure administration and backup operations. Do not use the example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet.
 
 ### Backups
 
