@@ -3,6 +3,7 @@ package com.workpulse.invitation.service.impl;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.service.RefreshTokenService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.enums.EmployeeStatus;
@@ -33,6 +34,7 @@ class InvitationServiceImplTest {
     private InvitationTokenRepository invitationTokenRepository;
     private EmailOutboxService emailOutboxService;
     private UserRepository userRepository;
+    private RefreshTokenService refreshTokenService;
     private PasswordEncoder passwordEncoder;
     private EmployeeRepository employeeRepository;
     private TenantService tenantService;
@@ -43,6 +45,7 @@ class InvitationServiceImplTest {
         invitationTokenRepository = mock(InvitationTokenRepository.class);
         emailOutboxService = mock(EmailOutboxService.class);
         userRepository = mock(UserRepository.class);
+        refreshTokenService = mock(RefreshTokenService.class);
         passwordEncoder = mock(PasswordEncoder.class);
         employeeRepository = mock(EmployeeRepository.class);
         tenantService = mock(TenantService.class);
@@ -50,6 +53,7 @@ class InvitationServiceImplTest {
                 invitationTokenRepository,
                 emailOutboxService,
                 userRepository,
+                refreshTokenService,
                 passwordEncoder,
                 employeeRepository,
                 tenantService
@@ -93,6 +97,10 @@ class InvitationServiceImplTest {
         when(invitation.getEmployee()).thenReturn(employee);
         when(invitation.getOrganization()).thenReturn(organization);
         when(employee.getEmail()).thenReturn("employee@workpulse.test");
+        when(employee.getId()).thenReturn(UUID.randomUUID());
+        when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+        when(organization.getId()).thenReturn(UUID.randomUUID());
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employee.getId(), organization.getId())).thenReturn(Optional.empty());
         when(userRepository.existsByEmail("employee@workpulse.test")).thenReturn(false);
         when(passwordEncoder.encode("secure-password")).thenReturn("encoded-password");
 
@@ -151,13 +159,19 @@ class InvitationServiceImplTest {
     void rejectsInvitationWhenAccountAlreadyExists() {
         InvitationToken invitation = mock(InvitationToken.class);
         Employee employee = mock(Employee.class);
+        Organization organization = mock(Organization.class);
 
         when(invitationTokenRepository.findByToken(hashToken("existing-token")))
                 .thenReturn(Optional.of(invitation));
         when(invitation.getUsed()).thenReturn(false);
         when(invitation.getExpiresAt()).thenReturn(LocalDateTime.now().plusHours(1));
         when(invitation.getEmployee()).thenReturn(employee);
+        when(invitation.getOrganization()).thenReturn(organization);
+        when(organization.getId()).thenReturn(UUID.randomUUID());
+        when(employee.getId()).thenReturn(UUID.randomUUID());
+        when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
         when(employee.getEmail()).thenReturn("existing@workpulse.test");
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employee.getId(), organization.getId())).thenReturn(Optional.empty());
         when(userRepository.existsByEmail("existing@workpulse.test")).thenReturn(true);
 
         assertThrows(
@@ -169,6 +183,41 @@ class InvitationServiceImplTest {
         verify(invitationTokenRepository, never()).save(any());
         verifyNoInteractions(passwordEncoder);
     }
+    @Test
+    void reactivatesDisabledLinkedAccountWhenRehireInvitationIsValid() {
+        InvitationToken invitation = mock(InvitationToken.class);
+        Employee employee = mock(Employee.class);
+        Organization organization = mock(Organization.class);
+        User linkedUser = mock(User.class);
+        UUID employeeId = UUID.randomUUID();
+        UUID organizationId = UUID.randomUUID();
+
+        when(invitationTokenRepository.findByToken(hashToken("rehire-token"))).thenReturn(Optional.of(invitation));
+        when(invitation.getUsed()).thenReturn(false);
+        when(invitation.getExpiresAt()).thenReturn(LocalDateTime.now().plusHours(1));
+        when(invitation.getEmployee()).thenReturn(employee);
+        when(invitation.getOrganization()).thenReturn(organization);
+        when(employee.getId()).thenReturn(employeeId);
+        when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+        when(employee.getIsManager()).thenReturn(false);
+        when(organization.getId()).thenReturn(organizationId);
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId)).thenReturn(Optional.of(linkedUser));
+        when(linkedUser.getEnabled()).thenReturn(false);
+        when(linkedUser.getTokenVersion()).thenReturn(7);
+        when(passwordEncoder.encode("new-secure-password")).thenReturn("new-encoded-password");
+
+        invitationService.activate("rehire-token", "new-secure-password");
+
+        verify(linkedUser).setPassword("new-encoded-password");
+        verify(linkedUser).setRole(UserRole.EMPLOYEE);
+        verify(linkedUser).setEnabled(true);
+        verify(linkedUser).setTokenVersion(8);
+        verify(refreshTokenService).revokeAll(linkedUser);
+        verify(userRepository).save(linkedUser);
+        verify(invitation).setUsed(true);
+        verify(invitationTokenRepository).save(invitation);
+    }
+
     private String hashToken(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
