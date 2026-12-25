@@ -3,6 +3,7 @@ package com.workpulse.email.service.impl;
 import com.workpulse.email.dto.request.EmailRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 
 import java.net.URI;
@@ -34,6 +35,7 @@ class EmailServiceSmtpIntegrationTest {
         properties.put("mail.smtp.timeout", "3000");
 
         EmailServiceImpl emailService = new EmailServiceImpl(mailSender, new SpringTemplateEngine());
+        ReflectionTestUtils.setField(emailService, "fromAddress", "no-reply@workpulse.test");
         String recipient = "storage-release-" + System.nanoTime() + "@workpulse.test";
         String subject = "WorkPulse SMTP integration " + System.nanoTime();
         emailService.sendEmail(new EmailRequest(recipient, subject, "Transactional SMTP delivery check."));
