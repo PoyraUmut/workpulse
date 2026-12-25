@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   createShiftAssignments,
+  createBulkShiftAssignments,
   getEmployeeShiftAssignments,
   getMyShiftAssignments,
   getShiftAssignments,
@@ -95,5 +96,13 @@ export function useShiftReportSummary(enabled = true) {
     queryKey: ["shift-report-summary"],
     queryFn: getShiftReportSummary,
     enabled,
+  });
+}
+
+export function useCreateBulkShiftAssignments() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createBulkShiftAssignments,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["shift-assignments"] }),
   });
 }

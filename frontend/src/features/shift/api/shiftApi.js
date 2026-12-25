@@ -66,3 +66,8 @@ export async function getShiftReportSummary() {
   const response = await api.get("/api/v1/reports/shifts");
   return response.data;
 }
+
+export async function createBulkShiftAssignments(assignments) {
+  const response = await api.post("/api/v1/shift-assignments/bulk", assignments);
+  return response.data;
+}

@@ -13,6 +13,7 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.shift.dto.request.CreateShiftAssignmentRequest;
+import com.workpulse.shift.dto.request.BulkCreateShiftAssignmentRequest;
 import com.workpulse.shift.dto.request.UpdateShiftAssignmentRequest;
 import com.workpulse.shift.dto.response.ShiftAssignmentResponse;
 import com.workpulse.shift.entity.Shift;
@@ -119,6 +120,27 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         );
 
         return savedAssignments.stream().map(ShiftAssignmentMapper::toResponse).toList();
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public List<ShiftAssignmentResponse> assignBulk(BulkCreateShiftAssignmentRequest request) {
+        if (request.employeeIds() == null || request.employeeIds().isEmpty()) {
+            throw new BusinessException("At least one employee must be selected for bulk assignment.");
+        }
+        List<ShiftAssignmentResponse> responses = new ArrayList<>();
+        for (UUID employeeId : request.employeeIds()) {
+            responses.addAll(assign(new CreateShiftAssignmentRequest(
+                    employeeId,
+                    request.shiftId(),
+                    request.startAt(),
+                    request.endAt(),
+                    request.repeatDays(),
+                    request.repeatUntil(),
+                    request.repeatDayOfMonth()
+            )));
+        }
+        return responses;
     }
 
     @Override

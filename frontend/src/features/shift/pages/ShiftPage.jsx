@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { useEmployees, useMyTeam } from "../../employee/hooks/useEmployees";
 import {
   useCreateShiftAssignments,
+  useCreateBulkShiftAssignments,
   useEmployeeShiftAssignments,
   useMyShiftAssignments,
   useShiftAssignments,
@@ -51,6 +52,7 @@ export default function ShiftPage() {
   const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
   const isAdmin = role === "ADMIN";
   const isManager = role === "MANAGER";
+  const [historyMode, setHistoryMode] = useState(false);
   const canAssign = isAdmin || isManager;
 
   const employeesQuery = useEmployees(isAdmin);
@@ -68,7 +70,8 @@ export default function ShiftPage() {
   const [repeatMode, setRepeatMode] = useState("NONE");
   const [repeatDayOfMonth, setRepeatDayOfMonth] = useState("1");
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().toISOString().slice(0, 7));
-  const [historyMode, setHistoryMode] = useState(false);
+  const [bulkAssignment, setBulkAssignment] = useState(false);
+  const [bulkEmployeeIds, setBulkEmployeeIds] = useState([]);
   const [templateName, setTemplateName] = useState("");
   const [templateDescription, setTemplateDescription] = useState("");
   const [templateStartTime, setTemplateStartTime] = useState("09:00");
@@ -78,6 +81,7 @@ export default function ShiftPage() {
   const [repeatUntil, setRepeatUntil] = useState("");
   const [repeatDays, setRepeatDays] = useState([]);
   const createMutation = useCreateShiftAssignments();
+  const bulkMutation = useCreateBulkShiftAssignments();
   const updateMutation = useUpdateShiftAssignment();
   const cancelMutation = useCancelShiftAssignment();
   const createTemplate = useCreateShiftTemplate();
@@ -173,26 +177,33 @@ export default function ShiftPage() {
     const endDate = new Date(`${startAt}T00:00:00`);
     if (endTime <= startTime) endDate.setDate(endDate.getDate() + 1);
     const endDateKey = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
-    createMutation.mutate(
-      {
-        employeeId,
-        shiftId,
-        startAt: startDateTime,
-        endAt: `${endDateKey}T${endTime}`,
-        repeatDays: repeatMode === "WEEKLY" ? repeatDays : [],
-        repeatUntil: repeatMode !== "NONE" ? repeatUntil : null,
-        repeatDayOfMonth: repeatMode === "MONTHLY" ? Number(repeatDayOfMonth) : null,
+    const assignment = {
+      shiftId,
+      startAt: startDateTime,
+      endAt: `${endDateKey}T${endTime}`,
+      repeatDays: repeatMode === "WEEKLY" ? repeatDays : [],
+      repeatUntil: repeatMode !== "NONE" ? repeatUntil : null,
+      repeatDayOfMonth: repeatMode === "MONTHLY" ? Number(repeatDayOfMonth) : null,
+    };
+    const options = {
+      onSuccess: () => {
+        setEmployeeId("");
+        setBulkEmployeeIds([]);
+        setBulkAssignment(false);
+        setStartAt("");
+        setEndAt("");
+        setRepeatUntil("");
+        setRepeatDays([]);
+        setRepeatMode("NONE");
       },
-      {
-        onSuccess: () => {
-          setStartAt("");
-          setEndAt("");
-          setRepeatUntil("");
-          setRepeatDays([]);
-          setRepeatMode("NONE");
-        },
-      }
-    );
+    };
+    if (bulkAssignment) {
+      if (!bulkEmployeeIds.length) return;
+      bulkMutation.mutate({ ...assignment, employeeIds: bulkEmployeeIds }, options);
+    } else {
+      if (!employeeId) return;
+      createMutation.mutate({ ...assignment, employeeId }, options);
+    }
   };
 
   const handleEditAssignment = (assignment) => {
@@ -297,17 +308,19 @@ export default function ShiftPage() {
         <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-semibold text-slate-800">Yeni vardiya ataması</h2>
           <div className="grid gap-4 md:grid-cols-2">
-            <label className="space-y-1 text-sm text-slate-600">
-              <span>Çalışan</span>
-              <select required value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5">
-                <option value="">Çalışan seçin</option>
-                {employeeOptions.map((employee) => (
-                  <option key={employee.id} value={employee.id}>
-                    {employee.firstName} {employee.lastName}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="space-y-2 text-sm text-slate-600">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={bulkAssignment} onChange={(event) => { setBulkAssignment(event.target.checked); setEmployeeId(""); setBulkEmployeeIds([]); }} /> Birden fazla çalışana ata</label>
+              {bulkAssignment ? (
+                <label className="block space-y-1"><span>Çalışanlar (çoklu seçim)</span><select multiple required value={bulkEmployeeIds} onChange={(event) => setBulkEmployeeIds(Array.from(event.target.selectedOptions, (option) => option.value))} className="h-32 w-full rounded-lg border border-slate-300 px-3 py-2.5">
+                  {employeeOptions.map((employee) => <option key={employee.id} value={employee.id}>{employee.firstName} {employee.lastName}</option>)}
+                </select></label>
+              ) : (
+                <label className="block space-y-1"><span>Çalışan</span><select required value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5">
+                  <option value="">Çalışan seçin</option>
+                  {employeeOptions.map((employee) => <option key={employee.id} value={employee.id}>{employee.firstName} {employee.lastName}</option>)}
+                </select></label>
+              )}
+            </div>
             <label className="space-y-1 text-sm text-slate-600">
               <span>Vardiya şablonu</span>
               <select required value={shiftId} onChange={(event) => setShiftId(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5">
@@ -346,13 +359,13 @@ export default function ShiftPage() {
             {repeatMode !== "NONE" ? <label className="block max-w-xs space-y-1 text-sm text-slate-600"><span>Tekrar bitiş tarihi (en fazla 90 gün)</span><input required type="date" value={repeatUntil} min={startAt} onChange={(event) => setRepeatUntil(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label> : null}
           </div>
 
-          {createMutation.error ? (
+          {createMutation.error || bulkMutation.error ? (
             <p role="alert" className="text-sm text-red-700">
-              {createMutation.error.response?.data?.message ?? "Vardiya atanamadı."}
+              {(createMutation.error ?? bulkMutation.error).response?.data?.message ?? "Vardiya atanamadı."}
             </p>
           ) : null}
-          <button type="submit" disabled={createMutation.isPending || !employeeId || !shiftId} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-            {createMutation.isPending ? "Kaydediliyor..." : "Vardiyayı ata"}
+          <button type="submit" disabled={createMutation.isPending || bulkMutation.isPending || (!employeeId && (!bulkAssignment || !bulkEmployeeIds.length)) || !shiftId} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+            {createMutation.isPending || bulkMutation.isPending ? "Kaydediliyor..." : bulkAssignment ? "Seçilen çalışanlara ata" : "Vardiyayı ata"}
           </button>
         </form>
         </>

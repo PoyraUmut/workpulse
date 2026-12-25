@@ -2,6 +2,7 @@ package com.workpulse.shift.controller;
 
 import com.workpulse.common.dto.PageResponse;
 import com.workpulse.shift.dto.request.CreateShiftAssignmentRequest;
+import com.workpulse.shift.dto.request.BulkCreateShiftAssignmentRequest;
 import com.workpulse.shift.dto.request.UpdateShiftAssignmentRequest;
 import com.workpulse.shift.dto.response.ShiftAssignmentResponse;
 import com.workpulse.shift.service.ShiftAssignmentService;
@@ -29,6 +30,14 @@ public class ShiftAssignmentController {
             @Valid @RequestBody CreateShiftAssignmentRequest request
     ) {
         return shiftAssignmentService.assign(request);
+    }
+
+    @PostMapping("/bulk")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public List<ShiftAssignmentResponse> assignBulk(
+            @Valid @RequestBody BulkCreateShiftAssignmentRequest request
+    ) {
+        return shiftAssignmentService.assignBulk(request);
     }
 
     @PutMapping("/{assignmentId}")
