@@ -5,7 +5,9 @@
 - `POST /api/v1/auth/register` is a separate registration endpoint.
 - `POST /api/v1/onboarding` is public; creates organization, settings/roles, General department and ADMIN user, then returns JWT.
 - `POST /api/v1/auth/refresh` validates the hashed refresh token, rotates it under a database row lock, and issues a new 15-minute access JWT. Refresh token values are stored only as SHA-256 hashes in the database and are delivered to browsers through an HttpOnly cookie.
-- Authenticated logout increments persisted `users.token_version` and revokes all refresh tokens for the user. Per-device session management and MFA are not implemented.
+- Authenticated logout increments persisted `users.token_version` and revokes all refresh tokens for the user.
+- TOTP enrollment endpoints are available at `POST /api/v1/auth/mfa/setup`, `/confirm`, and `/disable`. The setup response includes a one-time display of the Base32 secret and an otpauth URI. The pending and active TOTP secrets are encrypted with AES-256-GCM; the encryption key is supplied through `MFA_ENCRYPTION_KEY` as Base64-encoded 32-byte material. Production startup requires this environment variable.
+- Owner and ADMIN accounts cannot disable MFA after enabling it. Mandatory MFA enforcement during login and recovery codes are still pending.
 - Frontend stores only the short-lived access token in browser `sessionStorage`; the refresh token is an HttpOnly cookie and cannot be read by JavaScript. Axios performs a single shared refresh request for concurrent 401 responses and retries the original requests.
 - Spring Security is stateless and HTTP Basic is removed from the JWT security chain.
 - CORS uses the configured `app.cors.allowed-origins` allowlist and credentialed requests. Production requires `APP_CORS_ALLOWED_ORIGINS` to be set to exact frontend origins.
