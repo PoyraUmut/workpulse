@@ -131,7 +131,7 @@ class DocumentSubscriptionApiIntegrationTest {
                 new HttpEntity<>(bearerHeaders(employeeToken)),
                 String.class
         );
-        assertThat(employeeDownload.getStatusCode().value()).isIn(401, 403);
+        assertThat(employeeDownload.getStatusCode().value()).isEqualTo(403);
         assertThat(employeeDownload.getHeaders().containsKey(HttpHeaders.CONTENT_DISPOSITION)).isFalse();
 
         ResponseEntity<Void> deletion = restTemplate.exchange(
