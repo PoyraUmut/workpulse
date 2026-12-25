@@ -13,6 +13,7 @@ import com.workpulse.report.dto.response.DashboardReportResponse;
 import com.workpulse.report.service.DashboardReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
@@ -31,6 +32,7 @@ public class DashboardReportServiceImpl implements DashboardReportService {
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public DashboardReportResponse getDashboardReport() {
 
         UUID organizationId = tenantService.getOrganizationId();
