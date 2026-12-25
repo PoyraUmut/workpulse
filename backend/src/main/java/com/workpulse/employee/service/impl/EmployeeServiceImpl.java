@@ -335,8 +335,10 @@ public class EmployeeServiceImpl implements EmployeeService {
                     )
                     .orElseThrow(() -> new BusinessException("The current organization assignment could not be found."));
             if (endDate.isBefore(assignment.getEffectiveFrom())) {
+                if (!Boolean.TRUE.equals(assignment.getLegacySnapshot())) {
+                    throw new BusinessException("Termination date cannot be before the current assignment start date.");
+                }
                 assignment.setEffectiveTo(assignment.getEffectiveFrom());
-                assignment.setLegacySnapshot(true);
             } else {
                 assignment.setEffectiveTo(endDate);
             }
