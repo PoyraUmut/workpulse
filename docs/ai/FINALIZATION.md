@@ -2,7 +2,7 @@
 
 **Status:** active finalization plan  
 **Baseline:** `development/workpulse-mvp` at `81b67805e7ed8b39126b019c9e8ce5846831ad2f`  
-**Working branch:** `workpulse/finalization`  
+**Working branch:** `workpulse/rehire-history`  
 **Last reviewed:** 2026-12-25
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
