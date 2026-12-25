@@ -84,7 +84,7 @@ class PayrollStatutoryServiceImplTest {
         rules.setSgkDailyBaseMax(new BigDecimal("9909.00"));
         rules.setEmployeeSgkRate(new BigDecimal("14.0000"));
         rules.setEmployeeUnemploymentRate(new BigDecimal("1.0000"));
-        rules.setEmployerSgkRate(new BigDecimal("23.7500"));
+        rules.setEmployerSgkRate(new BigDecimal("21.7500"));
         rules.setEmployerUnemploymentRate(new BigDecimal("2.0000"));
         rules.setStampTaxRate(new BigDecimal("0.007590"));
         rules.setMealIncomeTaxExemptionDaily(new BigDecimal("300.00"));
@@ -123,9 +123,9 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("0.00"), snapshot.getIncomeTax());
         assertEquals(new BigDecimal("0.00"), snapshot.getStampTax());
         assertEquals(new BigDecimal("28075.50"), payroll.getNetSalary());
-        assertEquals(new BigDecimal("7844.63"), snapshot.getEmployerSgk());
+        assertEquals(new BigDecimal("7184.03"), snapshot.getEmployerSgk());
         assertEquals(new BigDecimal("660.60"), snapshot.getEmployerUnemployment());
-        assertEquals(new BigDecimal("41535.23"), snapshot.getEmployerTotalCost());
+        assertEquals(new BigDecimal("40874.63"), snapshot.getEmployerTotalCost());
     }
 
     @Test
@@ -154,7 +154,7 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("5115.10"), snapshot.getMinimumWageIncomeTaxExemption());
         assertEquals(new BigDecimal("3788.67"), snapshot.getIncomeTax());
         assertEquals(new BigDecimal("1000.00"), snapshot.getEmployerIncentiveAmount());
-        assertEquals(new BigDecimal("10875.00"), snapshot.getEmployerSgk());
+        assertEquals(new BigDecimal("9875.00"), snapshot.getEmployerSgk());
     }
 
 
