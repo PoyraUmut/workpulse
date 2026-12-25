@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.UUID;
 
@@ -25,6 +26,7 @@ public class PermissionServiceImpl implements PermissionService {
     private final PermissionRepository permissionRepository;
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public PermissionResponse create(CreatePermissionRequest request) {
 
         log.info("Creating permission: {}", request.getName());
@@ -69,6 +71,7 @@ public class PermissionServiceImpl implements PermissionService {
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public PermissionResponse update(UUID id, UpdatePermissionRequest request) {
 
         log.info("Updating permission. Id: {}", id);
@@ -85,6 +88,7 @@ public class PermissionServiceImpl implements PermissionService {
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public void delete(UUID id) {
 
         log.info("Deleting permission. Id: {}", id);
