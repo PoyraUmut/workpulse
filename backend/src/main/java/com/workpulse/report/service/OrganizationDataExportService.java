@@ -1,0 +1,234 @@
+package com.workpulse.report.service;
+
+import com.workpulse.attendance.entity.Attendance;
+import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.document.entity.Document;
+import com.workpulse.document.repository.DocumentRepository;
+import com.workpulse.document.storage.FileStorageService;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.leave.entity.LeaveRequest;
+import com.workpulse.leave.repository.LeaveRepository;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.organization.repository.OrganizationRepository;
+import com.workpulse.payroll.entity.Payroll;
+import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.shift.entity.ShiftAssignment;
+import com.workpulse.shift.repository.ShiftAssignmentRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+@Service
+@RequiredArgsConstructor
+public class OrganizationDataExportService {
+
+    private static final int PAGE_SIZE = 500;
+
+    private final TenantService tenantService;
+    private final UserRepository userRepository;
+    private final OrganizationRepository organizationRepository;
+    private final EmployeeRepository employeeRepository;
+    private final LeaveRepository leaveRepository;
+    private final AttendanceRepository attendanceRepository;
+    private final ShiftAssignmentRepository shiftAssignmentRepository;
+    private final PayrollRepository payrollRepository;
+    private final DocumentRepository documentRepository;
+    private final FileStorageService fileStorageService;
+
+    @Transactional(readOnly = true)
+    public void writeExport(OutputStream outputStream) throws IOException {
+        if (tenantService.getRole() != UserRole.ADMIN) {
+            throw new AccessDeniedException("Only the organization owner can export organization data.");
+        }
+
+        User user = userRepository.findByIdAndOrganization_Id(
+                tenantService.getUserId(), tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+
+        if (user.getEmployee() == null || !Boolean.TRUE.equals(user.getEmployee().getIsOwner())) {
+            throw new AccessDeniedException("Only the organization owner can export organization data.");
+        }
+
+        Organization organization = organizationRepository.findById(tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Organization not found."));
+
+        try (ZipOutputStream zip = new ZipOutputStream(outputStream, StandardCharsets.UTF_8)) {
+            writeCsv(zip, "organization.csv", writer -> writeRow(writer,
+                    "organization_id", "name", "email", "phone", "timezone", "currency", "status",
+                    organization.getId(), organization.getName(), organization.getEmail(),
+                    organization.getPhone(), organization.getTimezone(), organization.getCurrency(),
+                    organization.getStatus()));
+
+            writePages(zip, "employees.csv",
+                    pageable -> employeeRepository.findAllByOrganizationId(organization.getId(), pageable),
+                    (writer, employee) -> writeRow(writer,
+                            employee.getId(), employee.getFirstName(), employee.getLastName(), employee.getEmail(),
+                            employee.getPhone(), employee.getJobTitle(), employee.getHireDate(), employee.getStatus(),
+                            employee.getSalary(), employee.getIsOwner(), employee.getIsManager(),
+                            employee.getDepartment().getName(), employee.getBranch().getName(),
+                            employee.getManager() == null ? "" : employee.getManager().getFullName(),
+                            employee.getCreatedAt()));
+
+            writePages(zip, "leaves.csv",
+                    pageable -> leaveRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
+                    (writer, leave) -> writeRow(writer,
+                            leave.getId(), leave.getEmployee().getId(), leave.getEmployee().getFullName(),
+                            leave.getLeaveType(), leave.getStartDate(), leave.getEndDate(), leave.getTotalDays(),
+                            leave.getReason(), leave.getStatus(),
+                            leave.getApprovedBy() == null ? "" : leave.getApprovedBy().getFullName(),
+                            leave.getApprovedAt(), leave.getCreatedAt()));
+
+            writePages(zip, "attendance.csv",
+                    pageable -> attendanceRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
+                    (writer, attendance) -> writeRow(writer,
+                            attendance.getId(), attendance.getEmployee().getId(),
+                            attendance.getEmployee().getFullName(), attendance.getWorkDate(),
+                            attendance.getCheckIn(), attendance.getCheckOut(), attendance.getScheduledStartAt(),
+                            attendance.getScheduledEndAt(), attendance.getScheduledBreakMinutes(),
+                            attendance.getActualBreakMinutes(), attendance.getLateMinutes(),
+                            attendance.getWorkingMinutes(), attendance.getOvertimeMinutes(),
+                            attendance.getOvertimeApprovalStatus(), attendance.getOvertimeDecidedByUserId(),
+                            attendance.getOvertimeDecidedAt(), attendance.getStatus(), attendance.getNotes()));
+
+            writePages(zip, "shifts.csv",
+                    pageable -> shiftAssignmentRepository.findAllForOrganization(organization.getId(), pageable),
+                    (writer, assignment) -> writeRow(writer,
+                            assignment.getId(), assignment.getEmployee().getId(),
+                            assignment.getEmployee().getFullName(), assignment.getShift().getName(),
+                            assignment.getShift().getStartTime(), assignment.getShift().getEndTime(),
+                            assignment.getStartAt(), assignment.getEndAt(), assignment.getActive(),
+                            assignment.getCreatedAt()));
+
+            writePages(zip, "payroll.csv",
+                    pageable -> payrollRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
+                    (writer, payroll) -> writeRow(writer,
+                            payroll.getId(), payroll.getEmployee().getId(), payroll.getEmployee().getFullName(),
+                            payroll.getPayrollPeriod(), payroll.getBaseSalary(), payroll.getApprovedOvertimeMinutes(),
+                            payroll.getOvertimePayment(), payroll.getBonus(), payroll.getMealAllowance(),
+                            payroll.getTransportAllowance(), payroll.getDeduction(), payroll.getGrossSalary(),
+                            payroll.getNetSalary(), payroll.getStatus(), payroll.getPaymentDate()));
+
+            writeDocumentManifest(zip, organization.getId());
+            writeDocuments(zip, organization.getId());
+            writeCsv(zip, "export-metadata.csv", writer -> writeRow(writer,
+                    "generated_at_utc", "organization_id", "format", "included_data",
+                    LocalDateTime.now(ZoneOffset.UTC), organization.getId(), "CSV and original document files",
+                    "organization, employees, leaves, attendance, shifts, payroll, document manifest and files"));
+            zip.finish();
+        }
+    }
+
+    private void writeDocumentManifest(ZipOutputStream zip, java.util.UUID organizationId) throws IOException {
+        writePages(zip, "documents.csv",
+                pageable -> documentRepository.findAllByOrganizationId(organizationId, pageable),
+                (writer, document) -> writeRow(writer,
+                        document.getId(), document.getEmployee().getId(), document.getEmployee().getFullName(),
+                        document.getFileName(), document.getFileType(), document.getFileSize(),
+                        document.getCategory(), "documents/" + document.getId() + "_" + safeFileName(document.getFileName()),
+                        document.getCreatedAt()));
+    }
+
+    private void writeDocuments(ZipOutputStream zip, java.util.UUID organizationId) throws IOException {
+        int pageNumber = 0;
+        Page<Document> page;
+        do {
+            Pageable pageable = PageRequest.of(pageNumber++, PAGE_SIZE, Sort.by("createdAt").ascending());
+            page = documentRepository.findAllByOrganizationId(organizationId, pageable);
+            for (Document document : page.getContent()) {
+                String entryName = "documents/" + document.getId() + "_" + safeFileName(document.getFileName());
+                zip.putNextEntry(new ZipEntry(entryName));
+                Resource resource = fileStorageService.load(document.getStoredFileName());
+                try (var input = resource.getInputStream()) {
+                    input.transferTo(zip);
+                }
+                zip.closeEntry();
+            }
+        } while (page.hasNext());
+    }
+
+    private <T> void writePages(
+            ZipOutputStream zip,
+            String entryName,
+            Function<Pageable, Page<T>> query,
+            BiConsumer<BufferedWriter, T> rowWriter
+    ) throws IOException {
+        zip.putNextEntry(new ZipEntry(entryName));
+        BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(zip, StandardCharsets.UTF_8));
+        int pageNumber = 0;
+        Page<T> page;
+        do {
+            page = query.apply(PageRequest.of(pageNumber++, PAGE_SIZE, Sort.by("createdAt").ascending()));
+            for (T item : page.getContent()) {
+                rowWriter.accept(writer, item);
+            }
+            writer.flush();
+        } while (page.hasNext());
+        zip.closeEntry();
+    }
+
+    private void writeCsv(ZipOutputStream zip, String entryName, java.util.function.Consumer<BufferedWriter> content)
+            throws IOException {
+        zip.putNextEntry(new ZipEntry(entryName));
+        BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(zip, StandardCharsets.UTF_8));
+        content.accept(writer);
+        writer.flush();
+        zip.closeEntry();
+    }
+
+    private void writeRow(BufferedWriter writer, Object... values) {
+        try {
+            for (int index = 0; index < values.length; index++) {
+                if (index > 0) {
+                    writer.write(',');
+                }
+                writer.write(escapeCsv(values[index]));
+            }
+            writer.write("\r\n");
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to write export data.", exception);
+        }
+    }
+
+    private String escapeCsv(Object value) {
+        if (value == null) {
+            return "";
+        }
+        String text = String.valueOf(value);
+        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
+            text = "'" + text;
+        }
+        return "\"" + text.replace("\"", "\"\"") + "\"";
+    }
+
+    private String safeFileName(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return "document";
+        }
+        return fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+    }
+}
