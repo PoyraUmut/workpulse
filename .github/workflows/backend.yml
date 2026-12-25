@@ -74,6 +74,18 @@ jobs:
           docker logs workpulse-minio
           exit 1
 
+      - name: Start Mailpit for SMTP integration tests
+        run: |
+          docker run -d --name workpulse-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:v1.27.8
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8025/api/v1/info; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs workpulse-mailpit
+          exit 1
+
       - name: Run Unit Tests
         working-directory: backend
         env:
@@ -81,4 +93,7 @@ jobs:
           S3_TEST_ENDPOINT: http://localhost:9000
           S3_TEST_ACCESS_KEY: workpulse-ci
           S3_TEST_SECRET_KEY: workpulse-ci-secret
+          SMTP_TEST_HOST: localhost
+          SMTP_TEST_PORT: 1025
+          SMTP_TEST_API_ENDPOINT: http://localhost:8025/api/v1/messages
         run: ./mvnw test
