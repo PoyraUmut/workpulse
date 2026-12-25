@@ -89,6 +89,9 @@ public class PayrollStatutorySnapshot extends BaseEntity {
     @Column(name = "minimum_wage_income_tax_exemption", nullable = false, precision = 14, scale = 2)
     private BigDecimal minimumWageIncomeTaxExemption;
 
+    @Column(name = "minimum_wage_income_tax_base", nullable = false, precision = 14, scale = 2)
+    private BigDecimal minimumWageIncomeTaxBase;
+
     @Column(name = "income_tax", nullable = false, precision = 14, scale = 2)
     private BigDecimal incomeTax;
 
