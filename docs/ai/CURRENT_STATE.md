@@ -1,14 +1,14 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds owner-only organization data export for expired subscriptions, including CSV datasets and original document files. The export implementation, including final CSV numeric-safety and transaction refinements, passed backend build and 192 unit tests plus frontend CI on code commit `1240a793`. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increments add async tenant-context preservation for owner-only organization exports and a tenant-scoped support ticket workflow with a Super Admin support queue. The export implementation, including final CSV numeric-safety and transaction refinements, passed backend build and 192 unit tests plus frontend CI on code commit `1240a793`. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V19.
-- Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation and email.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V20.
+- Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation, email and support.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
 
@@ -25,7 +25,7 @@
 - Providers, guest/protected route wrappers, login/register pages, auth session module and Axios interceptors exist.
 - Auth session uses browser `sessionStorage`; Axios attaches Bearer token, clears session/redirects on 401 and shows toast on 403.
 - Dashboard displays active employees, present today, pending leave, absent today, recent activity and quick links.
-- Employee, manager team, leave, branch, department and attendance feature pages exist. Shift planning now has a Turkish page for one-off and weekly recurring assignments, employee schedule views and manager team scoping. The payroll workflow has administrator management and employee/manager self-service views. The document workspace is now connected at `/documents`: employees upload/view/download their own documents, managers handle direct reports excluding Contract/Identity, and administrators manage organization-wide documents. Full document E2E and operational storage validation remain outstanding.
+- Employee, manager team, leave, branch, department and attendance feature pages exist. Shift planning now has a Turkish page for one-off and weekly recurring assignments, employee schedule views and manager team scoping. The payroll workflow has administrator management and employee/manager self-service views. The document workspace is now connected at `/documents`: employees upload/view/download their own documents, managers handle direct reports excluding Contract/Identity, and administrators manage organization-wide documents. The support workspace is connected at `/support` for tenant administrators and platform Super Admin. Full document E2E and operational storage validation remain outstanding.
 - Frontend has dev/build/lint/preview scripts but no dedicated Vitest/RTL/Playwright setup.
 - Frontend is not a Docker Compose service.
 
@@ -235,7 +235,7 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Added server-side access restriction after trial expiry. Expired/cancelled tenants can still access subscription endpoints; normal application APIs return HTTP 402 and tenant data is retained.
 - Added service tests for trial creation, expiry and cancellation scheduling.
 - Pricing tiers, billing amounts, manual transfer/payment review and paid subscription activation are intentionally not fabricated because product pricing is still an open decision.
-- Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected. Pricing catalog/limits, bank account instructions, payment proof upload, support workflows and automated data-retention policies remain unimplemented. Backend build and unit tests plus frontend CI passed on code commit `1240a793` (192 tests).
+- Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected. Pricing catalog/limits, bank account instructions, payment proof upload and automated data-retention policies remain unimplemented. Backend build and unit tests plus frontend CI passed on code commit `1240a793` (192 tests).
 
 
 ### Manual subscription payments and paid lifecycle (2026-12-25)
@@ -259,3 +259,13 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - The export is streamed in pages rather than assembled as one in-memory archive. Export generation is recorded in the audit log.
 - The subscription access filter permits only the exact organization export endpoint in addition to subscription management APIs after expiry; all other normal tenant APIs remain blocked with HTTP 402.
 - The subscription page displays a ZIP download action for EXPIRED/CANCELLED status. Backend build and 192 unit tests plus frontend CI passed on `1240a793`.
+
+
+### Support tickets vertical slice (2026-12-25)
+- V20 creates organization-scoped support tickets and conversation messages with database constraints for category, priority, status and sender role.
+- Organization ADMIN can create tickets, list and read only tickets belonging to the authenticated organization, inspect message history and reply. Employees and managers must contact their organization administrator.
+- Platform SUPER_ADMIN has a separate support queue that can list tickets across organizations, inspect conversations, reply and update ticket status. This is a narrow support workflow; it does not grant default access to tenant HR data.
+- Ticket states are OPEN, IN_PROGRESS, WAITING_FOR_CUSTOMER, RESOLVED and CLOSED. Resolved/closed tickets cannot receive new messages; closed tickets cannot be changed.
+- The /support React page supports ticket creation, category/priority selection, conversation history, replies and platform status management.
+- Backend regression tests cover ticket creation, cross-organization read denial, closed-ticket reply denial and denial of platform queue access to organization admins. Backend CI passed on 09bd081; frontend build/lint passed on 49f93fc.
+- Remaining: notification delivery for support replies, attachment uploads, response-time/SLA reporting and frontend browser-level E2E coverage.
