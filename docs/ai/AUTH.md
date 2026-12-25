@@ -30,3 +30,7 @@ High-entropy random token; persist only cryptographic hash. Single-use, expiry, 
 
 ## Platform support and privacy
 Super Admin has no default tenant data access. Exceptional support access is time/reason/scope-bound, audited and visible to tenant; Owner approval where practical. KVKK notice, purpose/legal basis, rights and category-specific retention require legal review. Daily encrypted DB/file backups separate from app; target RPO 24h/RTO 8h verified by restore drills.
+
+
+## Server-side logout revocation
+Authenticated `POST /api/v1/auth/logout` increments `users.token_version` and records an AUTH/LOGOUT audit event. Access tokens carry the token version and the JWT filter compares it with the current database value. Existing tokens without the claim are treated as version zero for compatibility with pre-migration tokens. A logout therefore invalidates all tokens for that user; it is not a per-device logout.
