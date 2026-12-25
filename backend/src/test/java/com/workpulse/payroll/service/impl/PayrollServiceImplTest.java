@@ -11,6 +11,11 @@ import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.entity.Payroll;
 import com.workpulse.payroll.entity.PayrollPeriod;
+import com.workpulse.payroll.entity.PayrollAdjustment;
+import com.workpulse.payroll.entity.EmployeeSalaryHistory;
+import com.workpulse.payroll.dto.request.CreatePayrollAdjustmentRequest;
+import com.workpulse.payroll.enums.PayrollAdjustmentStatus;
+import com.workpulse.payroll.enums.PayrollAdjustmentType;
 import com.workpulse.payroll.enums.PayrollPeriodStatus;
 import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.payroll.repository.PayrollRepository;
@@ -258,6 +263,83 @@ class PayrollServiceImplTest {
         verify(notificationService).create(new CreateNotificationRequest(
                 "Bordronuz ödendi", "2026-12 dönemi bordronuz ödendi.", NotificationType.PAYROLL, userId
         ));
+    }
+
+
+    @Test
+    void create_shouldUseSalaryEffectiveForPayrollPeriod() {
+        stubCreatePayroll();
+        EmployeeSalaryHistory history = new EmployeeSalaryHistory();
+        history.setSalary(new BigDecimal("27500.00"));
+        when(salaryHistoryRepository.findFirstByEmployee_IdAndOrganization_IdAndEffectiveFromLessThanEqualOrderByEffectiveFromDesc(
+                employeeId, organizationId, LocalDate.of(2026, 12, 31)
+        )).thenReturn(Optional.of(history));
+
+        var response = payrollService.create(createRequest());
+
+        assertEquals(new BigDecimal("27500.00"), response.getBaseSalary());
+    }
+
+    @Test
+    void createAdjustment_shouldCarryPaidPayrollCorrectionIntoNextOpenPeriod() {
+        Payroll payroll = new Payroll();
+        payroll.setEmployee(employee);
+        payroll.setPayrollPeriod(LocalDate.of(2026, 12, 1));
+        payroll.setStatus(PayrollStatus.PAID);
+        PayrollPeriod closedPeriod = new PayrollPeriod();
+        closedPeriod.setStatus(PayrollPeriodStatus.CLOSED);
+        when(payrollRepository.findByIdAndEmployeeOrganizationId(any(), org.mockito.ArgumentMatchers.eq(organizationId)))
+                .thenReturn(Optional.of(payroll));
+        when(payrollPeriodRepository.findByOrganization_IdAndYearAndMonth(organizationId, 2026, 12))
+                .thenReturn(Optional.of(closedPeriod));
+        when(payrollPeriodRepository.findByOrganization_IdAndYearAndMonth(organizationId, 2027, 1))
+                .thenReturn(Optional.empty());
+        when(employee.getFullName()).thenReturn("Ada Lovelace");
+        when(adjustmentRepository.save(any(PayrollAdjustment.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = payrollService.createAdjustment(
+                UUID.randomUUID(),
+                new CreatePayrollAdjustmentRequest(PayrollAdjustmentType.EARNING, new BigDecimal("250.00"), "Missed allowance")
+        );
+
+        assertEquals(LocalDate.of(2027, 1, 1), response.adjustmentPeriod());
+        assertEquals(PayrollAdjustmentStatus.PENDING, response.status());
+    }
+
+    @Test
+    void approveAdjustment_shouldApplyApprovedEarningToOpenPendingPayroll() {
+        Payroll payroll = new Payroll();
+        payroll.setEmployee(employee);
+        payroll.setPayrollPeriod(LocalDate.of(2026, 12, 1));
+        payroll.setStatus(PayrollStatus.PENDING);
+        payroll.setBaseSalary(new BigDecimal("1000.00"));
+        PayrollPeriod openPeriod = new PayrollPeriod();
+        openPeriod.setStatus(PayrollPeriodStatus.OPEN);
+        PayrollAdjustment adjustment = new PayrollAdjustment();
+        adjustment.setOriginalPayroll(payroll);
+        adjustment.setEmployee(employee);
+        adjustment.setAdjustmentPeriod(LocalDate.of(2026, 12, 1));
+        adjustment.setType(PayrollAdjustmentType.EARNING);
+        adjustment.setAmount(new BigDecimal("100.00"));
+        adjustment.setReason("Correction");
+        adjustment.setStatus(PayrollAdjustmentStatus.PENDING);
+        when(employee.getId()).thenReturn(employeeId);
+        when(adjustmentRepository.findByIdAndOrganization_Id(any(), org.mockito.ArgumentMatchers.eq(organizationId)))
+                .thenReturn(Optional.of(adjustment));
+        when(payrollRepository.findByEmployeeIdAndPayrollPeriod(employeeId, LocalDate.of(2026, 12, 1)))
+                .thenReturn(Optional.of(payroll));
+        when(payrollPeriodRepository.findByOrganization_IdAndYearAndMonth(organizationId, 2026, 12))
+                .thenReturn(Optional.of(openPeriod));
+        when(payrollRepository.save(payroll)).thenReturn(payroll);
+        when(adjustmentRepository.save(adjustment)).thenReturn(adjustment);
+
+        payrollService.approveAdjustment(UUID.randomUUID());
+
+        assertEquals(new BigDecimal("1100.00"), payroll.getGrossSalary());
+        assertEquals(new BigDecimal("1100.00"), payroll.getNetSalary());
+        assertEquals(new BigDecimal("100.00"), payroll.getAdjustmentEarnings());
+        assertEquals(PayrollAdjustmentStatus.APPROVED, adjustment.getStatus());
     }
 
     private void stubCreatePayroll() {
