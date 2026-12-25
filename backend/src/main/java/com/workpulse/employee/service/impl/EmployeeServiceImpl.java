@@ -592,6 +592,15 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .orElse(null);
 
         if (current != null) {
+            boolean currentMatchesEmployee = Objects.equals(current.getBranch().getId(), employee.getBranch().getId())
+                    && Objects.equals(current.getDepartment().getId(), employee.getDepartment().getId())
+                    && Objects.equals(
+                            current.getManager() == null ? null : current.getManager().getId(),
+                            employee.getManager() == null ? null : employee.getManager().getId()
+                    );
+            if (!currentMatchesEmployee) {
+                throw new BusinessException("Employee assignment history is inconsistent with the current employee profile.");
+            }
             boolean sameAssignment = Objects.equals(current.getBranch().getId(), newBranch.getId())
                     && Objects.equals(current.getDepartment().getId(), newDepartment.getId())
                     && Objects.equals(
@@ -604,6 +613,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
 
         LocalDate effectiveDate = LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone()));
+        if (current == null && effectiveDate.isBefore(employee.getHireDate())) {
+            effectiveDate = employee.getHireDate();
+        }
         if (current != null) {
             if (effectiveDate.isBefore(current.getEffectiveFrom())) {
                 throw new BusinessException("Assignment changes cannot be effective before the current assignment starts.");
