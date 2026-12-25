@@ -7,6 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
@@ -45,8 +47,18 @@ class PayrollStatutoryMigrationIntegrationTest {
                 "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'payroll_legal_parameters' and column_name = 'employer_two_point_incentive_rate'",
                 Integer.class
         );
+        Integer minimumWageBaseColumnCount = jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'payroll_statutory_snapshots' and column_name = 'minimum_wage_income_tax_base'",
+                Integer.class
+        );
+        BigDecimal employerSgkRate = jdbcTemplate.queryForObject(
+                "select employer_sgk_rate from payroll_legal_parameters where tax_year = 2026 and effective_from = '2026-01-01'",
+                BigDecimal.class
+        );
         assertThat(profileTableCount).isEqualTo(1);
         assertThat(snapshotTableCount).isEqualTo(1);
         assertThat(incentiveColumnCount).isEqualTo(1);
+        assertThat(minimumWageBaseColumnCount).isEqualTo(1);
+        assertThat(employerSgkRate).isEqualByComparingTo("23.7500");
     }
 }
