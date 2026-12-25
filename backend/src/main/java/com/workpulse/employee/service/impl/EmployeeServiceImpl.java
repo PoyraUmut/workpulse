@@ -22,13 +22,16 @@ import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.dto.response.EmployeeEmploymentPeriodResponse;
+import com.workpulse.employee.dto.response.EmployeeAssignmentHistoryResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.entity.EmployeeEmploymentPeriod;
+import com.workpulse.employee.entity.EmployeeAssignmentHistory;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.mapper.EmployeeMapper;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.employee.repository.EmployeeEmploymentPeriodRepository;
+import com.workpulse.employee.repository.EmployeeAssignmentHistoryRepository;
 import com.workpulse.employee.service.EmployeeService;
 import com.workpulse.invitation.service.InvitationService;
 import com.workpulse.organization.entity.Organization;
@@ -56,6 +59,7 @@ public class EmployeeServiceImpl implements EmployeeService {
     private final TenantService tenantService;
     private final EmployeeRepository employeeRepository;
     private final EmployeeEmploymentPeriodRepository employmentPeriodRepository;
+    private final EmployeeAssignmentHistoryRepository assignmentHistoryRepository;
     private final DepartmentRepository departmentRepository;
     private final BranchRepository branchRepository;
     private final AuditLogService auditLogService;
@@ -116,6 +120,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         initialEmploymentPeriod.setCurrent(true);
         initialEmploymentPeriod.setEndDateEstimated(false);
         employmentPeriodRepository.save(initialEmploymentPeriod);
+        createAssignmentHistory(savedEmployee, request.hireDate(), branch, department, savedEmployee.getManager(), false);
         EmployeeSalaryHistory initialSalary = new EmployeeSalaryHistory();
         initialSalary.setEmployee(savedEmployee);
         initialSalary.setOrganization(organization);
@@ -258,9 +263,11 @@ public class EmployeeServiceImpl implements EmployeeService {
                         request.branchId(), tenantService.getOrganizationId())
                 .filter(value -> value.getStatus() == BranchStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
+        Employee manager = resolveManager(request.managerId(), employee.getId());
+        recordAssignmentChange(employee, branch, department, manager);
         employee.setDepartment(department);
         employee.setBranch(branch);
-        employee.setManager(resolveManager(request.managerId(), employee.getId()));
+        employee.setManager(manager);
         if (Boolean.TRUE.equals(employee.getIsManager()) && !Boolean.TRUE.equals(request.isManager())
                 && employeeRepository.existsByManager_Id(employee.getId())) {
             throw new BusinessException("Reassign direct reports before removing this manager designation.");
@@ -321,6 +328,20 @@ public class EmployeeServiceImpl implements EmployeeService {
             period.setEndDateEstimated(false);
             period.setCurrent(false);
             employmentPeriodRepository.save(period);
+
+            EmployeeAssignmentHistory assignment = assignmentHistoryRepository
+                    .findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(
+                            employee.getId(), tenantService.getOrganizationId()
+                    )
+                    .orElseThrow(() -> new BusinessException("The current organization assignment could not be found."));
+            if (endDate.isBefore(assignment.getEffectiveFrom())) {
+                assignment.setEffectiveTo(assignment.getEffectiveFrom());
+                assignment.setLegacySnapshot(true);
+            } else {
+                assignment.setEffectiveTo(endDate);
+            }
+            assignment.setCurrent(false);
+            assignmentHistoryRepository.save(assignment);
 
             employee.setStatus(EmployeeStatus.INACTIVE);
             employeeRepository.save(employee);
@@ -407,6 +428,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         newPeriod.setCurrent(true);
         newPeriod.setEndDateEstimated(false);
         employmentPeriodRepository.save(newPeriod);
+        createAssignmentHistory(
+                reactivatedEmployee,
+                request.hireDate(),
+                branch,
+                department,
+                reactivatedEmployee.getManager(),
+                false
+        );
 
         EmployeeSalaryHistory salaryHistory = new EmployeeSalaryHistory();
         salaryHistory.setEmployee(reactivatedEmployee);
@@ -472,6 +501,94 @@ public class EmployeeServiceImpl implements EmployeeService {
                         period.getCurrent()
                 ))
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public List<EmployeeAssignmentHistoryResponse> findAssignmentHistory(UUID id) {
+        Employee employee = getEmployeeById(id);
+        return assignmentHistoryRepository
+                .findAllByEmployee_IdAndOrganization_IdOrderByEffectiveFromDesc(
+                        employee.getId(), tenantService.getOrganizationId()
+                )
+                .stream()
+                .map(assignment -> new EmployeeAssignmentHistoryResponse(
+                        assignment.getId(),
+                        assignment.getBranch().getId(),
+                        assignment.getBranch().getName(),
+                        assignment.getDepartment().getId(),
+                        assignment.getDepartment().getName(),
+                        assignment.getManager() == null ? null : assignment.getManager().getId(),
+                        assignment.getManager() == null ? null : assignment.getManager().getFullName(),
+                        assignment.getEffectiveFrom(),
+                        assignment.getEffectiveTo(),
+                        assignment.getCurrent(),
+                        assignment.getLegacySnapshot()
+                ))
+                .toList();
+    }
+
+    private void createAssignmentHistory(
+            Employee employee,
+            LocalDate effectiveFrom,
+            Branch branch,
+            Department department,
+            Employee manager,
+            boolean legacySnapshot
+    ) {
+        EmployeeAssignmentHistory assignment = new EmployeeAssignmentHistory();
+        assignment.setEmployee(employee);
+        assignment.setOrganization(employee.getOrganization());
+        assignment.setBranch(branch);
+        assignment.setDepartment(department);
+        assignment.setManager(manager);
+        assignment.setEffectiveFrom(effectiveFrom);
+        assignment.setCurrent(true);
+        assignment.setLegacySnapshot(legacySnapshot);
+        assignmentHistoryRepository.save(assignment);
+    }
+
+    private void recordAssignmentChange(
+            Employee employee,
+            Branch newBranch,
+            Department newDepartment,
+            Employee newManager
+    ) {
+        UUID organizationId = tenantService.getOrganizationId();
+        EmployeeAssignmentHistory current = assignmentHistoryRepository
+                .findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(employee.getId(), organizationId)
+                .orElse(null);
+
+        if (current != null) {
+            boolean sameAssignment = Objects.equals(current.getBranch().getId(), newBranch.getId())
+                    && Objects.equals(current.getDepartment().getId(), newDepartment.getId())
+                    && Objects.equals(
+                            current.getManager() == null ? null : current.getManager().getId(),
+                            newManager == null ? null : newManager.getId()
+                    );
+            if (sameAssignment) {
+                return;
+            }
+        }
+
+        LocalDate effectiveDate = LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone()));
+        if (current != null) {
+            if (effectiveDate.isBefore(current.getEffectiveFrom())) {
+                throw new BusinessException("Assignment changes cannot be effective before the current assignment starts.");
+            }
+            if (effectiveDate.equals(current.getEffectiveFrom())) {
+                current.setBranch(newBranch);
+                current.setDepartment(newDepartment);
+                current.setManager(newManager);
+                assignmentHistoryRepository.save(current);
+                return;
+            }
+            current.setEffectiveTo(effectiveDate.minusDays(1));
+            current.setCurrent(false);
+            assignmentHistoryRepository.save(current);
+        }
+        createAssignmentHistory(employee, effectiveDate, newBranch, newDepartment, newManager, false);
     }
 
     private Employee resolveManager(UUID managerId, UUID employeeId) {
