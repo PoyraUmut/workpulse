@@ -34,6 +34,7 @@ All notable changes to this project will be documented in this file.
 ### Remaining
 - When April 2026 has no completed attendance records, the calculation conservatively falls back to the pre-change meal rule for the whole month; payroll administrators must ensure attendance is complete before calculating.
 - 2027 gross minimum wage is officially set to 42,966.00 TL monthly (1,432.20 TL daily) from 2027-01-01. The 2027 income-tax tariff and related annual exemption parameters are not yet published and must not be guessed or copied from 2026. The 2027 SGK prime-base limits and incentive details also require confirmation against the SGK circular before production activation.
+- Payroll review decision: the existing 2026 calculation and workflow are sufficient for the current MVP; further payroll feature work is paused unless a reproducible defect is found. 2027 calculations remain blocked until the complete official year-specific tax, SGK and incentive rules are available and validated.
 - Legal payroll still needs official-source fixtures and specialist review before production use.
 
 ---
