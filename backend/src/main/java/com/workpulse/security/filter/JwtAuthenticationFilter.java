@@ -40,6 +40,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
 
+        TenantContext.clear();
+
         try {
             String authHeader = request.getHeader("Authorization");
 
