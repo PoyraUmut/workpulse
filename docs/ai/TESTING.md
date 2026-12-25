@@ -1,7 +1,7 @@
 # Testing Strategy and Acceptance Criteria
 
 ## Current baseline
-Backend contains JUnit 5/Mockito service tests across multiple modules plus PostgreSQL-backed Spring Boot migration/constraint tests in CI. Frontend CI runs Node-based regression tests for role navigation, authentication-session handling and API error normalization, followed by production build, lint and preview-server smoke checks. Dedicated Vitest/React Testing Library component tests and a full Playwright browser E2E suite are not yet present. This section distinguishes existing coverage from the target strategy below.
+Backend contains JUnit 5/Mockito service tests across multiple modules plus PostgreSQL-backed Spring Boot migration/constraint tests in CI. Frontend CI runs Node-based regression tests for role navigation, authentication-session handling and API error normalization, followed by production build, preview-server route smoke checks, Playwright Chromium browser tests and lint. The initial Playwright suite exercises required login validation, invalid-email rejection before API submission and unauthenticated access redirection. Dedicated Vitest/React Testing Library component tests and full backend-integrated business-journey E2E coverage are not yet present. This section distinguishes existing coverage from the target strategy below.
 
 ## Test layers
 - Backend unit: JUnit 5 + Mockito.
@@ -44,6 +44,8 @@ Email delivery is intentionally at-least-once, not exactly-once: if the SMTP pro
 **SaaS:** one 30-day trial; expiry restriction with data preserved; period-start active employee billing; receipt not approval; seven-day grace; cancellation at paid-period end; no auto-delete.
 
 ## Critical E2E journeys
+The CI browser suite currently covers login form validation, invalid-email client validation and protected-route redirection with Chromium. These are browser interaction tests, not proof of successful authentication against a live backend.
+
 1. Onboarding -> setup -> branch/department -> employee -> invite/activate.
 2. Employee leave request -> Manager approval -> balance/calendar -> notification.
 3. Publish shift -> employee views -> clock in/out -> correction review.
