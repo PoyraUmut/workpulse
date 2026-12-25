@@ -28,7 +28,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 
 **Leave:** pending/rejected no deduction; approval posts exactly one ledger transaction; cancellation reversal; concurrent approval; policy snapshot; overlap/weekend/holiday/hourly/shift/overnight; approver scope.
 
-**Scheduling:** overlap/double booking; overnight and recurring shifts; leave conflict; bulk assignment errors; planned-time snapshot; Manager scope; standard-hours org without shift assignments.
+**Scheduling:** overlap/double booking; overnight and recurring shifts; leave conflict; bulk assignment errors; planned-time snapshot; Manager direct-report scope for assigning, updating, cancelling and reading employee shifts; standard-hours org without shift assignments. A regression test now verifies a Manager cannot assign a shift to an employee outside their direct reports.
 
 **Attendance:** principal-derived employee identity; one open session; valid break sequence; multiple breaks/overnight; missing checkout incomplete; correction preserves events; schedule-based approved overtime; UTC/timezone.
 
