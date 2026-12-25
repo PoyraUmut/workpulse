@@ -29,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -142,6 +143,9 @@ class LeaveServiceImplTest {
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(managerUser));
         when(managerUser.getEmployee()).thenReturn(manager);
+        when(leaveRepository.findAllByEmployee_Manager_IdAndEmployee_Organization_Id(
+                manager.getId(), organizationId, org.springframework.data.domain.Pageable.unpaged()))
+                .thenReturn(Page.empty());
 
         leaveService.findAll(org.springframework.data.domain.Pageable.unpaged());
 
@@ -160,7 +164,6 @@ class LeaveServiceImplTest {
         User currentUser = mock(User.class);
         LeaveRequest otherEmployeesLeave = pendingLeave(leaveId, otherEmployee);
         otherEmployeesLeave.setStartDate(LocalDate.now().plusDays(5));
-        when(tenantService.getRole()).thenReturn(UserRole.EMPLOYEE);
         when(tenantService.getUserId()).thenReturn(userId);
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(currentUser));
