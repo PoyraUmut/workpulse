@@ -48,3 +48,23 @@ export async function createEmployeeSalaryHistory(employeeId, entry) {
   const response = await api.post(`/api/v1/payrolls/employees/${employeeId}/salary-history`, entry);
   return response.data;
 }
+
+export async function getPayrollAdjustments(payrollId) {
+  const response = await api.get(`/api/v1/payrolls/${payrollId}/adjustments`);
+  return response.data;
+}
+
+export async function createPayrollAdjustment(payrollId, adjustment) {
+  const response = await api.post(`/api/v1/payrolls/${payrollId}/adjustments`, adjustment);
+  return response.data;
+}
+
+export async function approvePayrollAdjustment(adjustmentId) {
+  const response = await api.post(`/api/v1/payrolls/adjustments/${adjustmentId}/approve`);
+  return response.data;
+}
+
+export async function rejectPayrollAdjustment(adjustmentId) {
+  const response = await api.post(`/api/v1/payrolls/adjustments/${adjustmentId}/reject`);
+  return response.data;
+}

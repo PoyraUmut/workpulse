@@ -12,6 +12,10 @@ import {
   useClosePayrollPeriod,
   useEmployeeSalaryHistory,
   useCreateEmployeeSalaryHistory,
+  usePayrollAdjustments,
+  useCreatePayrollAdjustment,
+  useApprovePayrollAdjustment,
+  useRejectPayrollAdjustment,
 } from "../hooks/usePayrolls";
 
 function readRoleFromToken(token) {
@@ -63,6 +67,14 @@ export default function PayrollPage() {
   const [salaryEffectiveFrom, setSalaryEffectiveFrom] = useState(new Date().toISOString().slice(0, 10));
   const [salaryAmount, setSalaryAmount] = useState("");
   const [salaryReason, setSalaryReason] = useState("");
+  const [expandedPayrollId, setExpandedPayrollId] = useState(null);
+  const [adjustmentType, setAdjustmentType] = useState("EARNING");
+  const [adjustmentAmount, setAdjustmentAmount] = useState("");
+  const [adjustmentReason, setAdjustmentReason] = useState("");
+  const adjustmentsQuery = usePayrollAdjustments(expandedPayrollId, isAdmin);
+  const createAdjustment = useCreatePayrollAdjustment();
+  const approveAdjustment = useApprovePayrollAdjustment();
+  const rejectAdjustment = useRejectPayrollAdjustment();
   const salaryHistoryQuery = useEmployeeSalaryHistory(employeeId, isAdmin);
   const createSalaryHistory = useCreateEmployeeSalaryHistory();
   const [periodYear, periodMonth] = payrollPeriod.split("-").map(Number);
@@ -87,6 +99,23 @@ export default function PayrollPage() {
   const invalidPayrollAmounts = Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0)
     || hasInvalidPrecision
     || payrollAmounts.deduction > grossPreview;
+
+  const submitAdjustment = (event) => {
+    event.preventDefault();
+    createAdjustment.mutate({
+      payrollId: expandedPayrollId,
+      adjustment: {
+        type: adjustmentType,
+        amount: Number(adjustmentAmount),
+        reason: adjustmentReason.trim(),
+      },
+    }, {
+      onSuccess: () => {
+        setAdjustmentAmount("");
+        setAdjustmentReason("");
+      },
+    });
+  };
 
   const submitSalaryHistory = (event) => {
     event.preventDefault();
@@ -344,7 +373,10 @@ export default function PayrollPage() {
                     <td className="px-5 py-4 font-semibold text-slate-800">{formatMoney(payroll.netSalary)}</td>
                     <td className="px-5 py-4"><span className={`rounded-full px-3 py-1 text-xs font-semibold ${payroll.status === "PAID" ? "bg-emerald-50 text-emerald-700" : payroll.status === "APPROVED" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{payroll.status === "PAID" ? "Ödendi" : payroll.status === "APPROVED" ? "Onaylandı" : "Bekliyor"}</span></td>
                     <td className="px-5 py-4">
-                      {payroll.status === "PENDING" ? <button type="button" onClick={() => approvePayroll.mutate(payroll.id)} disabled={approvePayroll.isPending} className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Onayla</button> : payroll.status === "APPROVED" ? <button type="button" onClick={() => payPayroll.mutate(payroll.id)} disabled={payPayroll.isPending} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Ödendi işaretle</button> : <span className="text-xs text-slate-400">{payroll.paymentDate ?? "—"}</span>}
+                      <div className="flex flex-wrap gap-2">
+                        {payroll.status === "PENDING" ? <button type="button" onClick={() => approvePayroll.mutate(payroll.id)} disabled={approvePayroll.isPending} className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Onayla</button> : payroll.status === "APPROVED" ? <button type="button" onClick={() => payPayroll.mutate(payroll.id)} disabled={payPayroll.isPending} className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Ödendi işaretle</button> : <span className="text-xs text-slate-400">{payroll.paymentDate ?? "—"}</span>}
+                        <button type="button" onClick={() => setExpandedPayrollId((current) => current === payroll.id ? null : payroll.id)} className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">{expandedPayrollId === payroll.id ? "Düzeltmeyi kapat" : "Düzeltmeler"}</button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -352,6 +384,35 @@ export default function PayrollPage() {
             </table>
           </div>
         )}
+        {expandedPayrollId ? (
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div>
+              <h3 className="font-semibold text-slate-800">Bordro düzeltmeleri</h3>
+              <p className="mt-1 text-sm text-slate-500">Açık ve bekleyen bordroya onaylanan düzeltme aynı döneme uygulanır. Ödenmiş veya kapalı dönem düzeltmeleri sonraki açık döneme aktarılır; eski bordro değiştirilmez.</p>
+            </div>
+            {adjustmentsQuery.isLoading ? <p className="text-sm text-slate-500">Düzeltmeler yükleniyor...</p> : (adjustmentsQuery.data ?? []).length === 0 ? <p className="text-sm text-slate-500">Henüz düzeltme kaydı yok.</p> : (
+              <div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-2">Tür</th><th className="px-4 py-2">Tutar</th><th className="px-4 py-2">Uygulanacağı dönem</th><th className="px-4 py-2">Açıklama</th><th className="px-4 py-2">Durum</th><th className="px-4 py-2">İşlem</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{(adjustmentsQuery.data ?? []).map((adjustment) => (
+                  <tr key={adjustment.id}>
+                    <td className="px-4 py-3">{adjustment.type === "EARNING" ? "Alacak" : "Kesinti"}</td>
+                    <td className="px-4 py-3 font-medium">{formatMoney(adjustment.amount)}</td>
+                    <td className="px-4 py-3">{formatPeriod(adjustment.adjustmentPeriod)}</td>
+                    <td className="px-4 py-3 text-slate-600">{adjustment.reason}</td>
+                    <td className="px-4 py-3">{adjustment.status === "APPROVED" ? "Onaylandı" : adjustment.status === "REJECTED" ? "Reddedildi" : "Bekliyor"}</td>
+                    <td className="px-4 py-3">{adjustment.status === "PENDING" ? <div className="flex gap-2"><button type="button" onClick={() => approveAdjustment.mutate(adjustment.id)} disabled={approveAdjustment.isPending} className="rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-700">Onayla</button><button type="button" onClick={() => rejectAdjustment.mutate(adjustment.id)} disabled={rejectAdjustment.isPending} className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">Reddet</button></div> : "—"}</td>
+                  </tr>
+                ))}</tbody>
+              </table></div>
+            )}
+            <form onSubmit={submitAdjustment} className="grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-4">
+              <label className="space-y-1 text-sm text-slate-600"><span>Düzeltme türü</span><select value={adjustmentType} onChange={(event) => setAdjustmentType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5"><option value="EARNING">Ek ödeme / alacak</option><option value="DEDUCTION">Kesinti</option></select></label>
+              <label className="space-y-1 text-sm text-slate-600"><span>Tutar (₺)</span><input required min="0.01" step="0.01" type="number" value={adjustmentAmount} onChange={(event) => setAdjustmentAmount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+              <label className="space-y-1 text-sm text-slate-600 md:col-span-2"><span>Açıklama</span><input required maxLength={500} value={adjustmentReason} onChange={(event) => setAdjustmentReason(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+              <div className="md:col-span-4"><button type="submit" disabled={createAdjustment.isPending || !adjustmentAmount || !adjustmentReason.trim()} className="rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Düzeltme kaydı oluştur</button>{createAdjustment.error ? <p role="alert" className="mt-2 text-sm text-red-700">{createAdjustment.error.response?.data?.message ?? "Düzeltme oluşturulamadı."}</p> : null}</div>
+            </form>
+          </div>
+        ) : null}
       </section>
     </div>
   );

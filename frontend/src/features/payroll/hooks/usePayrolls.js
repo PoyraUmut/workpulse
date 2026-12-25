@@ -10,6 +10,10 @@ import {
   closePayrollPeriod,
   getEmployeeSalaryHistory,
   createEmployeeSalaryHistory,
+  getPayrollAdjustments,
+  createPayrollAdjustment,
+  approvePayrollAdjustment,
+  rejectPayrollAdjustment,
 } from "../api/payrollApi";
 
 export function usePayrolls(enabled = true) {
@@ -99,5 +103,43 @@ export function useCreateEmployeeSalaryHistory() {
       queryClient.invalidateQueries({ queryKey: ["salary-history", variables.employeeId] });
       queryClient.invalidateQueries({ queryKey: ["employees"] });
     },
+  });
+}
+
+export function usePayrollAdjustments(payrollId, enabled = true) {
+  return useQuery({
+    queryKey: ["payroll-adjustments", payrollId],
+    queryFn: () => getPayrollAdjustments(payrollId),
+    enabled: enabled && Boolean(payrollId),
+  });
+}
+
+export function useCreatePayrollAdjustment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ payrollId, adjustment }) => createPayrollAdjustment(payrollId, adjustment),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["payroll-adjustments", variables.payrollId] });
+      queryClient.invalidateQueries({ queryKey: ["payrolls"] });
+    },
+  });
+}
+
+export function useApprovePayrollAdjustment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: approvePayrollAdjustment,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["payroll-adjustments"] });
+      queryClient.invalidateQueries({ queryKey: ["payrolls"] });
+    },
+  });
+}
+
+export function useRejectPayrollAdjustment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: rejectPayrollAdjustment,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payroll-adjustments"] }),
   });
 }
