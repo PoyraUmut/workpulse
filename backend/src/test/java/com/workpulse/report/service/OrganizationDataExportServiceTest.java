@@ -43,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -148,6 +149,18 @@ class OrganizationDataExportServiceTest {
         assertTrue(organizationCsv != null && organizationCsv.contains("\"' \t=1+1\""));
         assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
         assertTrue(payrollCsv != null && payrollCsv.contains("\"employee_sgk\"") && payrollCsv.contains("\"employer_total_cost\""));
+        verify(branchRepository).findAllByOrganizationId(eq(organizationId), any(Pageable.class));
+        verify(departmentRepository).findAllByOrganizationId(eq(organizationId), any(Pageable.class));
+        verify(userRepository).findAllByOrganization_Id(eq(organizationId), any(Pageable.class));
+        verify(employeeRepository).findAllByOrganizationId(eq(organizationId), any(Pageable.class));
+        verify(leaveRepository).findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class));
+        verify(leaveBalanceEntryRepository).findAllByOrganization_Id(eq(organizationId), any(Pageable.class));
+        verify(attendanceRepository).findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class));
+        verify(attendanceCorrectionRepository).findAllByOrganization_Id(eq(organizationId), any(Pageable.class));
+        verify(shiftAssignmentRepository).findAllByOrganization_Id(eq(organizationId), any(Pageable.class));
+        verify(payrollRepository).findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class));
+        verify(payrollPeriodRepository).findAllByOrganization_Id(eq(organizationId), any(Pageable.class));
+        verify(documentRepository, atLeastOnce()).findAllByOrganizationId(eq(organizationId), any(Pageable.class));
         verify(fileStorageService, never()).load(any());
     }
 
