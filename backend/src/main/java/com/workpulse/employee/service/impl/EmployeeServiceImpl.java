@@ -13,6 +13,7 @@ import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.department.entity.Department;
+import com.workpulse.department.enums.DepartmentStatus;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
@@ -76,6 +77,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                         request.departmentId(),
                         organizationId
                 )
+                .filter(value -> value.getStatus() == DepartmentStatus.ACTIVE)
                 .orElseThrow(() -> {
 
                     log.warn("Department not found. Id: {}", request.departmentId());
@@ -231,7 +233,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         Department department = departmentRepository.findByIdAndOrganizationId(
                         request.departmentId(), tenantService.getOrganizationId())
-                .orElseThrow(() -> new ResourceNotFoundException("Department not found."));
+                .filter(value -> value.getStatus() == DepartmentStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Active department not found."));
         Branch branch = branchRepository.findByIdAndOrganizationId(
                         request.branchId(), tenantService.getOrganizationId())
                 .filter(value -> value.getStatus() == BranchStatus.ACTIVE)
