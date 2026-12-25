@@ -4,7 +4,6 @@ import LoginPage from "../../features/auth/pages/LoginPage";
 import RegisterPage from "../../features/auth/pages/RegisterPage";
 import InvitationActivationPage from "../../features/auth/pages/InvitationActivationPage";
 import DashboardPage from "../../features/dashboard/pages/DashboardPage";
-import FeatureUnavailablePage from "../../features/dashboard/pages/FeatureUnavailablePage";
 import LeavePage from "../../features/leave/pages/LeavePage";
 import AttendancePage from "../../features/attendance/pages/AttendancePage";
 import ShiftPage from "../../features/shift/pages/ShiftPage";
@@ -13,6 +12,7 @@ import DocumentPage from "../../features/document/pages/DocumentPage";
 import NotificationPage from "../../features/notification/pages/NotificationPage";
 import SubscriptionPage from "../../features/subscription/pages/SubscriptionPage";
 import PlatformPaymentReviewPage from "../../features/subscription/pages/PlatformPaymentReviewPage";
+import SupportPage from "../../features/support/pages/SupportPage";
 import EmployeePage from "../../features/employee/pages/EmployeePage";
 import ManagerTeamPage from "../../features/employee/pages/ManagerTeamPage";
 import DepartmentPage from "../../features/department/pages/DepartmentPage";
@@ -30,18 +30,9 @@ export const router = createBrowserRouter([
   {
     element: <GuestRoute />,
     children: [
-      {
-        path: ROUTES.LOGIN,
-        element: <LoginPage />,
-      },
-      {
-        path: "/register",
-        element: <RegisterPage />,
-      },
-      {
-        path: "/invite",
-        element: <InvitationActivationPage />,
-      },
+      { path: ROUTES.LOGIN, element: <LoginPage /> },
+      { path: "/register", element: <RegisterPage /> },
+      { path: "/invite", element: <InvitationActivationPage /> },
     ],
   },
   {
@@ -50,58 +41,20 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          {
-            path: ROUTES.DASHBOARD,
-            element: <DashboardPage />,
-          },
-          {
-            path: ROUTES.EMPLOYEES,
-            element: <EmployeePage />,
-          },
-          {
-            path: ROUTES.MY_TEAM,
-            element: <ManagerTeamPage />,
-          },
-          {
-            path: ROUTES.DEPARTMENTS,
-            element: <DepartmentPage />,
-          },
-          {
-            path: ROUTES.BRANCHES,
-            element: <BranchPage />,
-          },
-          {
-            path: ROUTES.ATTENDANCE,
-            element: <AttendancePage />,
-          },
-          {
-            path: ROUTES.LEAVES,
-            element: <LeavePage />,
-          },
-          {
-            path: ROUTES.SHIFTS,
-            element: <ShiftPage />,
-          },
-          {
-            path: ROUTES.PAYROLL,
-            element: <PayrollPage />,
-          },
-          {
-            path: ROUTES.DOCUMENTS,
-            element: <DocumentPage />,
-          },
-          {
-            path: ROUTES.NOTIFICATIONS,
-            element: <NotificationPage />,
-          },
-          {
-            path: ROUTES.SUBSCRIPTION,
-            element: <SubscriptionPage />,
-          },
-          {
-            path: ROUTES.PLATFORM_PAYMENTS,
-            element: <PlatformPaymentReviewPage />,
-          },
+          { path: ROUTES.DASHBOARD, element: <DashboardPage /> },
+          { path: ROUTES.EMPLOYEES, element: <EmployeePage /> },
+          { path: ROUTES.MY_TEAM, element: <ManagerTeamPage /> },
+          { path: ROUTES.DEPARTMENTS, element: <DepartmentPage /> },
+          { path: ROUTES.BRANCHES, element: <BranchPage /> },
+          { path: ROUTES.ATTENDANCE, element: <AttendancePage /> },
+          { path: ROUTES.LEAVES, element: <LeavePage /> },
+          { path: ROUTES.SHIFTS, element: <ShiftPage /> },
+          { path: ROUTES.PAYROLL, element: <PayrollPage /> },
+          { path: ROUTES.DOCUMENTS, element: <DocumentPage /> },
+          { path: ROUTES.NOTIFICATIONS, element: <NotificationPage /> },
+          { path: ROUTES.SUBSCRIPTION, element: <SubscriptionPage /> },
+          { path: ROUTES.PLATFORM_PAYMENTS, element: <PlatformPaymentReviewPage /> },
+          { path: ROUTES.SUPPORT, element: <SupportPage /> },
         ],
       },
     ],

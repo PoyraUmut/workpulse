@@ -1,60 +1,20 @@
-import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell, CreditCard } from "lucide-react";
+import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell, CreditCard, LifeBuoy } from "lucide-react";
 import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 
 import { ROUTES } from "../../lib/routes";
 
 const navigationItems = [
-  {
-    to: ROUTES.DASHBOARD,
-    label: "Kontrol Paneli",
-    icon: LayoutDashboard,
-  },
-  {
-    to: ROUTES.EMPLOYEES,
-    label: "Çalışanlar",
-    icon: UsersRound,
-  },
-  {
-    to: ROUTES.MY_TEAM,
-    label: "Ekibim",
-    icon: UserRoundCog,
-  },
-  {
-    to: ROUTES.DEPARTMENTS,
-    label: "Departmanlar",
-    icon: Building2,
-  },
-  {
-    to: ROUTES.BRANCHES,
-    label: "Şubeler",
-    icon: MapPin,
-  },
-  {
-    to: ROUTES.ATTENDANCE,
-    label: "Puantaj ve Mesai",
-    icon: Clock3,
-  },
-  {
-    to: ROUTES.LEAVES,
-    label: "İzin Yönetimi",
-    icon: CalendarDays,
-  },
-  {
-    to: ROUTES.SHIFTS,
-    label: "Vardiya Planlama",
-    icon: CalendarClock,
-  },
-  {
-    to: ROUTES.DOCUMENTS,
-    label: "Belgeler",
-    icon: Files,
-  },
-  {
-    to: ROUTES.NOTIFICATIONS,
-    label: "Bildirimler",
-    icon: Bell,
-  },
+  { to: ROUTES.DASHBOARD, label: "Kontrol Paneli", icon: LayoutDashboard },
+  { to: ROUTES.EMPLOYEES, label: "Çalışanlar", icon: UsersRound },
+  { to: ROUTES.MY_TEAM, label: "Ekibim", icon: UserRoundCog },
+  { to: ROUTES.DEPARTMENTS, label: "Departmanlar", icon: Building2 },
+  { to: ROUTES.BRANCHES, label: "Şubeler", icon: MapPin },
+  { to: ROUTES.ATTENDANCE, label: "Puantaj ve Mesai", icon: Clock3 },
+  { to: ROUTES.LEAVES, label: "İzin Yönetimi", icon: CalendarDays },
+  { to: ROUTES.SHIFTS, label: "Vardiya Planlama", icon: CalendarClock },
+  { to: ROUTES.DOCUMENTS, label: "Belgeler", icon: Files },
+  { to: ROUTES.NOTIFICATIONS, label: "Bildirimler", icon: Bell },
 ];
 
 export default function Sidebar() {
@@ -68,32 +28,35 @@ export default function Sidebar() {
     role = null;
   }
   const visibleItems = role === "SUPER_ADMIN"
-    ? [{ to: ROUTES.PLATFORM_PAYMENTS, label: "Ödeme İncelemeleri", icon: CreditCard }]
+    ? [
+        { to: ROUTES.PLATFORM_PAYMENTS, label: "Ödeme İncelemeleri", icon: CreditCard },
+        { to: ROUTES.SUPPORT, label: "Destek Masası", icon: LifeBuoy },
+      ]
     : role === "ADMIN"
-    ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet }, { to: ROUTES.SUBSCRIPTION, label: "Abonelik", icon: CreditCard }]
-    : role === "EMPLOYEE" || role === "MANAGER"
-      ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordrom", icon: Wallet }]
-      : navigationItems;
+      ? [
+          ...navigationItems,
+          { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet },
+          { to: ROUTES.SUBSCRIPTION, label: "Abonelik", icon: CreditCard },
+          { to: ROUTES.SUPPORT, label: "Destek", icon: LifeBuoy },
+        ]
+      : role === "EMPLOYEE" || role === "MANAGER"
+        ? [...navigationItems, { to: ROUTES.PAYROLL, label: "Bordrom", icon: Wallet }]
+        : navigationItems;
 
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-200 p-6">
-        <h1 className="text-2xl font-bold text-blue-600">
-          WorkPulse
-        </h1>
+        <h1 className="text-2xl font-bold text-blue-600">WorkPulse</h1>
       </div>
-
       <nav aria-label="Ana gezinme" className="flex-1 space-y-1 p-4">
         {visibleItems.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
-                isActive
-                  ? "bg-blue-50 text-blue-700"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`
+              `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${isActive
+                ? "bg-blue-50 text-blue-700"
+                : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`
             }
           >
             <Icon size={18} aria-hidden="true" />
