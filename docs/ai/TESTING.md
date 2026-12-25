@@ -47,5 +47,20 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 6. Document upload -> HR review -> unauthorized download denied.
 7. Termination -> account disabled -> future shifts reviewed -> history retained.
 
+## Manual verification — MinIO application credentials
+
+This work is committed to the repository, but CI currently validates only Docker Compose interpolation; it does not start MinIO or prove the bucket policy against a live S3 API. Complete these steps on a developer machine before deployment:
+
+1. Update the root local `.env` (never commit it) with `MINIO_APP_USER` and `MINIO_APP_PASSWORD`, using unique strong credentials separate from `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`.
+2. Pull the latest branch and review the Compose diff and environment variable names.
+3. Start the full stack and confirm the MinIO initialization container exits successfully before the backend starts.
+4. Verify the dedicated application user exists and has the `workpulse-documents` policy attached. Confirm the bucket remains private.
+5. Using the application credentials, verify object upload, download, listing and deletion in the document bucket. Verify access to a different bucket and MinIO administrative APIs is denied.
+6. Exercise document upload/download/delete through the WorkPulse application, not only through the MinIO client. Inspect backend logs for authorization or signature errors.
+7. Restart the stack and repeat the checks to verify initialization is repeatable. Do not rotate an existing application user's password by editing `.env` alone; verify/update the MinIO user credentials in the server first.
+8. Record the tested Compose/MinIO versions and outcome here or in the release checklist. Do not mark this integration gate complete based on Compose config validation alone.
+
+For an existing deployment, take a backup before changing storage credentials. Keep root credentials for administrative backup/restore scripts; the backend must use only the dedicated application credentials. Never paste real secrets into issues, commits or chat logs.
+
 ## Release gate
 No P0 defects; all P1 journeys pass; backend unit/integration and frontend lint/build/component/E2E pass; tenant/branch/sensitive-data authorization tests pass; migrations work on clean/upgraded PostgreSQL; backup restore meets RPO 24h/RTO 8h; no committed secrets; production CORS/auth/storage verified; no core placeholder routes; OpenAPI current; KVKK/leave/overtime/retention legally reviewed.
