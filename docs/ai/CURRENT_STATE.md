@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `development/workpulse-mvp` — active MVP completion branch. This document describes the code on that branch, not the production release. Flyway migrations currently run through V44. The branch is under the open draft pull request #2 and is not yet merged to `main`.
+**Snapshot:** `development/workpulse-mvp` — active MVP completion branch. This document describes the code on that branch, not the production release. Flyway migrations currently run through V45. The branch is under the open draft pull request #2 and is not yet merged to `main`.
 
 ## Overall status
 
@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V44.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V45.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
@@ -18,7 +18,7 @@
 ## Implemented product areas
 
 - Organization onboarding, organization settings, branches and departments.
-- Employee management, invitations/activation/renewal, manager relationships and offboarding. Offboarding now disables the linked account, increments its token version and revokes all refresh sessions; disabled accounts cannot rotate refresh tokens. Employee profile edits now update the primary department as well as branch/manager; inactive departments are rejected for new assignments. Effective-dated assignment history and rehire employment periods remain outstanding.
+- Employee management, invitations/activation/renewal, manager relationships and offboarding. Offboarding now disables the linked account, increments its token version and revokes all refresh sessions; disabled accounts cannot rotate refresh tokens. Employee profile edits update the primary department as well as branch/manager; inactive departments are rejected for new assignments. Employment periods are now persisted from hire through termination and a rehire creates a new period; the API and employee workspace expose the history. Historical branch/department/manager assignment changes remain outstanding.
 - Leave requests, manager/admin approval, cancellation, working-day and holiday calculations, annual leave ledger and balance adjustments. Regression tests enforce Manager direct-report-only leave listing and prevent employees from cancelling another employee's request.
 - The stateless API security chain returns HTTP 401 for unauthenticated requests through an explicit authentication entry point.
 - A live HTTP integration test boots the Spring application on a random port and verifies unauthenticated leave listing/submission, balance access, and manager approval are rejected by the real security chain. It also seeds PostgreSQL-backed employee/manager accounts, authenticates through the login API, submits an employee sick-leave request, approves it through the manager API, and verifies persisted status/approver identity plus employee notification. This is a backend HTTP-to-database vertical integration test, not a browser/UI E2E test.
@@ -66,11 +66,11 @@
 
 ## Employee relationship tenant integrity
 
-- Flyway migrations run through V44. Composite PostgreSQL foreign keys enforce same-organization employee relationships to department, primary branch and optional direct manager. CI integration tests attempt and reject each cross-organization relationship.
+- Flyway migrations run through V45; the employment-period table backfills existing employees and flags legacy inactive termination dates as unknown/estimated. Composite PostgreSQL foreign keys enforce same-organization employee relationships to department, primary branch and optional direct manager. CI integration tests attempt and reject each cross-organization relationship.
 
 ## Tenant isolation baseline closure
 
-- The bounded MVP tenant-isolation checklist is complete on `development/workpulse-mvp`: JWT/database identity validation, request-scoped tenant context cleanup, one-time review of employee/payroll/attendance/leave/shift/document/report/export/service access boundaries, database ownership constraints through V44, and targeted cross-organization regression coverage. Latest backend and frontend CI runs for commit `dd26b32405c768d13ba78e8d96c0cf899227e87f` both passed. Do not repeat the same audit without a new defect or changed feature. Remaining live-provider, operational recovery and backend-connected E2E work is tracked separately.
+- The bounded MVP tenant-isolation checklist is complete on `development/workpulse-mvp`: JWT/database identity validation, request-scoped tenant context cleanup, one-time review of employee/payroll/attendance/leave/shift/document/report/export/service access boundaries, database ownership constraints through V45, and targeted cross-organization regression coverage. Latest backend and frontend CI runs for commit `dd26b32405c768d13ba78e8d96c0cf899227e87f` both passed. Do not repeat the same audit without a new defect or changed feature. Remaining live-provider, operational recovery and backend-connected E2E work is tracked separately.
 
 ## Tenant context lifecycle
 
@@ -92,7 +92,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 |---|---|---|
 | P1 | Core journeys lack backend-connected browser E2E coverage | Onboarding, leave, shift/attendance, payroll, documents and subscription journeys pass against PostgreSQL and a running API |
 | P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V44 |
-| P1 | Employee lifecycle/rehire and effective-dated organization assignment history are not fully represented | Separate employment periods and historical branch/department/manager assignments are persisted and tested, or explicitly deferred from the first pilot |
+| P1 | Effective-dated branch/department/manager assignment history is not yet represented | Assignment changes are stored with effective dates and history can be read without rewriting prior records |
 | P1 | Live private object storage is not verified | Private R2 bucket, scoped token, upload/download/delete and wrong-bucket denial pass |
 | P1 | Backup/restore and production operations are not verified | Daily encrypted/off-site backup, isolated restore drill, measured RPO <= 24h / RTO <= 8h, monitoring and runbooks |
 | P1 | Real SMTP delivery is not verified | Invitation and workflow notifications pass through the selected provider; retries and permanent failures are observable |
@@ -105,8 +105,8 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 ## Branch and verification notes
 
 - Active development branch: `development/workpulse-mvp`.
-- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. The finalization work is isolated on `workpulse/finalization`, based on the reviewed development head. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
-- Latest reviewed development commit: `531e075e7021c57613516dc465b600ff94666a4d` (2026-12-25). Its four GitHub Actions check runs completed successfully (4/4). Backend verification includes Compose validation, backup/restore shell syntax, Maven build/tests and selected PostgreSQL migration/constraint tests. Frontend verification includes Node regression tests, production build, route smoke checks, Playwright Chromium checks and lint. Browser API responses are mocked; these results do not prove all live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
+- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. Finalization PR #3 (documentation/department editing) and PR #4 (offboarding session revocation) have been merged into development. The finalization work is isolated on `workpulse/finalization`, based on the reviewed development head. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
+- Latest reviewed development commit: `81b67805e7ed8b39126b019c9e8ce5846831ad2f` (2026-12-25). The employee lifecycle PR head `afa1057` passed Backend CI and Frontend CI (2/2); the merged development head should be rechecked after this finalization branch is merged. Backend verification includes Compose validation, backup/restore shell syntax, Maven build/tests and selected PostgreSQL migration/constraint tests. Frontend verification includes Node regression tests, production build, route smoke checks, Playwright Chromium checks and lint. Browser API responses are mocked; these results do not prove all live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
