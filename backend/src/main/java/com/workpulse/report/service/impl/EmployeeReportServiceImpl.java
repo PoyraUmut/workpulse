@@ -20,7 +20,7 @@ public class EmployeeReportServiceImpl implements EmployeeReportService {
     private final TenantService tenantService;
 
     @Override
-    @PreAuthorize("hasRole('ADMIN')')")
+    @PreAuthorize("hasRole('ADMIN')")
     public EmployeeSummaryResponse getEmployeeSummary() {
 
         UUID organizationId = tenantService.getOrganizationId();
