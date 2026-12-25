@@ -7,7 +7,7 @@
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V20.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V21.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation, email and support.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.
@@ -17,7 +17,7 @@
 - `POST /api/v1/auth/register` exists as separate registration flow.
 - `POST /api/v1/onboarding` is public in current SecurityConfig. It creates Organization, default settings/roles, General department and ADMIN User, then returns JWT.
 - Current onboarding does **not** create Employee profile.
-- No refresh-token/session endpoint or server-side token revocation flow.
+- No refresh-token/session endpoint or MFA. Authenticated logout now revokes all current access tokens for the user through a persisted token-version check.
 - Invitation flow has been extended with expiring, hashed one-time tokens, activation and renewal endpoints, and employee-facing activation UI. End-to-end SMTP delivery and invitation lifecycle verification remain outstanding.
 
 ## Frontend
@@ -45,7 +45,7 @@
 | P1 | HTTP Basic has been removed from the stateless JWT security chain. | Keep stateless authentication and session lifecycle under review. |
 | P1 | CORS permits only local Vite origin. | Externalize and restrict per environment. |
 | P1 | Invitation activation, token hashing/expiry and renewal endpoints are implemented. | Complete SMTP delivery and invitation lifecycle E2E; add explicit revoke flow if required. |
-| P1 | No refresh/session lifecycle, MFA or server-side revocation. | Implement before production. |
+| P1 | Refresh-token/session lifecycle and MFA are not implemented. Logout increments a persisted token version and invalidates existing access tokens on the next request. | Add refresh/session lifecycle and MFA before production. |
 | P1 | Attendance snapshots assigned shift times, calculates lateness and candidate overtime against net scheduled minutes, records actual breaks, supports overtime decisions and audited correction requests. | Add correction withdrawal/history refinements and stronger persistence integration tests. |
 | P1 | Shift assignments support employee-specific date/time intervals, overnight shifts, weekly weekday recurrence (maximum 90 days), tenant scoping and overlap rejection. | Add effective-dated schedule history and migration upgrade tests. Future assignment edits deactivate the old row and create a replacement to preserve history; cancellation deactivates the future row. |
 | P1 | Leave lacks policy-versioned balance ledger. | Policy snapshots, approval history and immutable ledger. |
@@ -269,3 +269,12 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - The /support React page supports ticket creation, category/priority selection, conversation history, replies and platform status management.
 - Backend regression tests cover ticket creation, cross-organization read denial, closed-ticket reply denial and denial of platform queue access to organization admins. Backend CI passed on 09bd081; frontend build/lint passed on 49f93fc.
 - Remaining: notification delivery for support replies, attachment uploads, response-time/SLA reporting and frontend browser-level E2E coverage.
+
+
+### Server-side access-token revocation (2026-12-25)
+- V21 adds a non-null `users.token_version` column with a default of zero, preserving existing users and existing JWTs.
+- New access tokens include the current token version. The JWT filter compares it with the persisted user value on every authenticated request; tokens with an older version are rejected.
+- Authenticated `POST /api/v1/auth/logout` increments the user's token version and records an AUTH/LOGOUT audit event. This revokes all currently issued access tokens for that user, not just the browser's current token.
+- The frontend calls the logout endpoint before clearing its local session and always clears the local session even if the network request fails.
+- Added regression tests for logout version increment/audit and rejection of a revoked token. Backend CI and frontend build/lint passed on commit `e1bb58a`.
+- Remaining: refresh-token rotation, per-device session management, MFA and password-change-driven token revocation.
