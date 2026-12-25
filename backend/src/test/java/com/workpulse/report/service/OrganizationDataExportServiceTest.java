@@ -145,7 +145,7 @@ class OrganizationDataExportServiceTest {
                 "organization.csv", "branches.csv", "departments.csv", "users.csv", "employees.csv", "leaves.csv", "leave-balance-ledger.csv",
                 "attendance.csv", "attendance-corrections.csv", "shifts.csv", "payroll.csv",
                 "payroll-periods.csv", "documents.csv", "export-metadata.csv")));
-        assertTrue(organizationCsv != null && organizationCsv.contains("\"' \\t=1+1\""));
+        assertTrue(organizationCsv != null && organizationCsv.contains("\"' \t=1+1\""));
         assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
         assertTrue(payrollCsv != null && payrollCsv.contains("\"employee_sgk\"") && payrollCsv.contains("\"employer_total_cost\""));
         verify(fileStorageService, never()).load(any());
