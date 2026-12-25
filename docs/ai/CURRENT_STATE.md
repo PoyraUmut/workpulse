@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `workpulse/documents-subscription-api-e2e` at `064ecc9` (2026-12-25), based on `development/workpulse-mvp`. Flyway V47, PR #7 and PR #8 are merged into the base development branch; PR #9 contains document/subscription API integration tests and a forbidden-response status fix, with CI passing but merge still pending. This is an active MVP finalization branch, not a production release; `main` and production are not updated.
+**Snapshot:** `workpulse/documents-subscription-api-e2e`, based on `development/workpulse-mvp` (2026-12-25). Flyway V47, PR #7 and PR #8 are merged into the base development branch. PR #9 adds document/subscription API integration tests and consistent 403 handling for authenticated access denial. Code verification passed at `064ecc9`; follow-up commits refresh this release documentation. PR #9 is still awaiting merge. This is an active MVP finalization branch, not a production release; `main` and production are not updated.
 
 ## Overall status
 
