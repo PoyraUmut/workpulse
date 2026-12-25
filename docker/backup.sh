@@ -24,4 +24,6 @@ if [[ ! -s "$BACKUP_DIR/workpulse.dump" ]]; then
   exit 1
 fi
 
+sha256sum "$BACKUP_DIR/workpulse.dump" > "$BACKUP_DIR/workpulse.dump.sha256"
+
 printf 'Backup completed: %s\n' "$BACKUP_DIR"
