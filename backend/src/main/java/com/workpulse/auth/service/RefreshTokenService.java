@@ -49,6 +49,10 @@ public class RefreshTokenService {
         }
 
         User user = current.getUser();
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            current.setRevokedAt(LocalDateTime.now());
+            throw new BusinessException("Refresh token is invalid or expired.");
+        }
         current.setRevokedAt(LocalDateTime.now());
         String replacement = issue(user);
         return new Rotation(user, replacement);
