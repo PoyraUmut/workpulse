@@ -59,6 +59,7 @@ public class BranchServiceImpl implements BranchService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public Page<BranchResponse> findAll(Pageable pageable) {
         return branchRepository.findAllByOrganizationId(tenantService.getOrganizationId(), pageable)
                 .map(this::toResponse);
