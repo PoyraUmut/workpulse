@@ -105,8 +105,8 @@ class AttendanceApiIntegrationTest {
         assertThat(checkIn.getStatusCode().value()).isEqualTo(201);
         JsonNode checkInBody = objectMapper.readTree(checkIn.getBody());
         String attendanceId = checkInBody.get("id").asText();
-        assertThat(checkInBody.get("checkIn").isNull()).isFalse();
-        assertThat(checkInBody.get("checkOut").isNull()).isTrue();
+        assertThat(checkInBody.hasNonNull("checkIn")).isTrue();
+        assertThat(checkInBody.hasNonNull("checkOut")).isFalse();
 
         ResponseEntity<String> checkOut = restTemplate.exchange(
                 url("/api/v1/attendance/mine/check-out"),
@@ -117,7 +117,7 @@ class AttendanceApiIntegrationTest {
         assertThat(checkOut.getStatusCode().value()).isEqualTo(200);
         JsonNode checkOutBody = objectMapper.readTree(checkOut.getBody());
         assertThat(checkOutBody.get("id").asText()).isEqualTo(attendanceId);
-        assertThat(checkOutBody.get("checkOut").isNull()).isFalse();
+        assertThat(checkOutBody.hasNonNull("checkOut")).isTrue();
 
         Integer persistedAttendance = jdbcTemplate.queryForObject(
                 "select count(*) from attendances where id = ? and employee_id = ? and check_in is not null and check_out is not null",
