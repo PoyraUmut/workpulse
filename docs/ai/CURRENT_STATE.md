@@ -84,3 +84,9 @@
 - Draft pull request: #2, currently based on `documentation/update`; documentation pull request #1 targets `main`. Merge/retarget order must be reconciled before final integration.
 - CI is authoritative for each commit. Do not mark a change verified until the latest backend and frontend workflows for the branch head have completed successfully.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
+
+
+## Document storage consistency
+
+- Document uploads now remove the newly stored object if database persistence fails, preventing orphaned files in local or S3-compatible storage.
+- A regression test verifies cleanup is attempted and audit logging is not started when persistence fails.
