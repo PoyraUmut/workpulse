@@ -29,6 +29,7 @@ import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import com.workpulse.leave.repository.LeaveRepository;
+import com.workpulse.leave.enums.LeaveStatus;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -84,10 +85,13 @@ class ShiftAssignmentServiceImplTest {
 
     @Test
     void assign_shouldCreateSingleOvernightAssignment() {
-        LocalDateTime start = LocalDate.now().plusDays(1).atTime(22, 0);
+        LocalDate shiftDate = LocalDate.now().plusDays(1);
+        LocalDateTime requestStart = shiftDate.atTime(7, 0);
+        LocalDateTime requestEnd = shiftDate.atTime(15, 0);
+        LocalDateTime start = shiftDate.atTime(22, 0);
         when(shift.getStartTime()).thenReturn(LocalTime.of(22, 0));
         when(shift.getEndTime()).thenReturn(LocalTime.of(6, 0));
-        LocalDateTime end = LocalDate.now().plusDays(2).atTime(6, 0);
+        LocalDateTime end = shiftDate.plusDays(1).atTime(6, 0);
         when(shiftAssignmentRepository.existsOverlappingAssignment(employeeId, organizationId, start, end))
                 .thenReturn(false);
         var assignedUser = mock(com.workpulse.auth.entity.User.class);
@@ -97,7 +101,7 @@ class ShiftAssignmentServiceImplTest {
         when(assignedUser.getId()).thenReturn(assignedUserId);
 
         var result = shiftAssignmentService.assign(
-                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null, null)
+                new CreateShiftAssignmentRequest(employeeId, shiftId, requestStart, requestEnd, Set.of(), null, null)
         );
 
         assertEquals(1, result.size());
@@ -148,6 +152,44 @@ class ShiftAssignmentServiceImplTest {
 
         verify(shiftAssignmentRepository, never()).saveAllAndFlush(anyList());
         verifyNoInteractions(auditLogService);
+    }
+
+
+    @Test
+    void assign_shouldCreateMonthlyOccurrences() {
+        LocalDate firstDate = java.time.YearMonth.from(LocalDate.now().plusMonths(1)).atDay(15);
+        LocalDateTime start = firstDate.atTime(9, 0);
+        LocalDateTime end = firstDate.atTime(17, 0);
+        when(shiftAssignmentRepository.existsOverlappingAssignment(
+                eq(employeeId), eq(organizationId), any(), any()
+        )).thenReturn(false);
+
+        var result = shiftAssignmentService.assign(
+                new CreateShiftAssignmentRequest(
+                        employeeId, shiftId, start, end, Set.of(), firstDate.plusMonths(2), 15
+                )
+        );
+
+        assertEquals(3, result.size());
+        verify(shiftAssignmentRepository, times(3)).existsOverlappingAssignment(
+                eq(employeeId), eq(organizationId), any(), any()
+        );
+    }
+
+    @Test
+    void assign_shouldRejectApprovedLeaveConflict() {
+        LocalDate date = LocalDate.now().plusDays(1);
+        LocalDateTime start = date.atTime(9, 0);
+        LocalDateTime end = date.atTime(17, 0);
+        when(leaveRepository.existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                employeeId, List.of(LeaveStatus.APPROVED), date, date
+        )).thenReturn(true);
+
+        assertThrows(BusinessException.class, () -> shiftAssignmentService.assign(
+                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null, null)
+        ));
+
+        verify(shiftAssignmentRepository, never()).saveAllAndFlush(anyList());
     }
 
     @Test
