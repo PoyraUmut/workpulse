@@ -27,6 +27,10 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - Invitation token is hashed, single-use, expiring and revocable.
 - Refresh rotation invalidates prior token when implemented.
 
+## Live leave API integration
+- `LeaveApiIntegrationTest` starts the Spring Boot application on a random HTTP port with the `dev` profile and calls `GET /api/v1/leaves/me` without credentials. It expects HTTP 401 from the real security filter chain; this test runs against the PostgreSQL service configured by Backend CI.
+- This is the first live HTTP/backend integration slice, not yet the full authenticated browser-to-database leave submission and manager approval journey. The mocked Playwright leave scenarios remain separate and must not be described as backend-connected E2E.
+
 ## Leave service authorization regression tests
 - Manager leave-list requests must use the direct-report-and-organization repository query; the general organization-wide query must not be used for a Manager.
 - An employee attempting to cancel another employee's leave request in the same organization receives a not-found response; no leave mutation or balance-ledger reversal is performed.
