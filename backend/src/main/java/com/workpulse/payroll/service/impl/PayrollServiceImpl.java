@@ -371,8 +371,8 @@ public class PayrollServiceImpl implements PayrollService {
         }
         UUID organizationId = tenantService.getOrganizationId();
         YearMonth targetMonth = YearMonth.from(adjustment.getAdjustmentPeriod());
-        Payroll targetPayroll = payrollRepository.findByEmployeeIdAndPayrollPeriod(
-                adjustment.getEmployee().getId(), targetMonth.atDay(1)
+        Payroll targetPayroll = payrollRepository.findByEmployeeIdAndPayrollPeriodAndEmployeeOrganizationId(
+                adjustment.getEmployee().getId(), targetMonth.atDay(1), organizationId
         ).orElse(null);
         boolean targetPeriodOpen = payrollPeriodRepository
                 .findByOrganization_IdAndYearAndMonth(organizationId, targetMonth.getYear(), targetMonth.getMonthValue())
