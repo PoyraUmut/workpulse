@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file.
 - Configured the stateless API security chain to return HTTP 401 for unauthenticated requests; the live leave endpoint integration assertion now matches the explicit API authentication contract.
 
 ### Tests
-- Added a random-port Spring Boot HTTP integration test that boots the application and PostgreSQL-backed persistence context, calls the employee leave endpoint without credentials, and verifies the real security chain returns HTTP 401.
+- Expanded the random-port Spring Boot HTTP integration test to verify HTTP 401 from the real security chain for employee leave listing/submission, leave-balance access, and manager approval requests without credentials.
 - This establishes a real HTTP integration slice; authenticated employee submission and manager approval through the browser are still outstanding.
 
 ### Leave access-boundary regression coverage — 2026-12-25
