@@ -60,7 +60,7 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="w-full min-w-[940px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-5 py-3 font-semibold">Çalışan</th>
@@ -69,6 +69,7 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
                 <th className="px-5 py-3 font-semibold">Çıkış</th>
                 <th className="px-5 py-3 font-semibold">Planlanan vardiya</th>
                 <th className="px-5 py-3 font-semibold">Gecikme</th>
+                <th className="px-5 py-3 font-semibold">Erken çıkış</th>
                 <th className="px-5 py-3 font-semibold">Planlanan mola</th>
                 <th className="px-5 py-3 font-semibold">Gerçek mola</th>
                 <th className="px-5 py-3 font-semibold">Net çalışma</th>
@@ -87,6 +88,7 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
                   <td className="px-5 py-4 text-slate-600">{formatTime(record.checkOut)}</td>
                   <td className="px-5 py-4 text-slate-600">{record.scheduledStartAt && record.scheduledEndAt ? `${formatTime(record.scheduledStartAt)}–${formatTime(record.scheduledEndAt)}` : "Atama yok"}</td>
                   <td className="px-5 py-4 text-slate-600">{record.lateMinutes ?? 0} dk</td>
+                  <td className="px-5 py-4 text-slate-600">{record.earlyDepartureMinutes ?? 0} dk</td>
                   <td className="px-5 py-4 text-slate-600">{record.scheduledBreakMinutes == null ? "—" : `${record.scheduledBreakMinutes} dk`}</td>
                   <td className="px-5 py-4 text-slate-600">{record.actualBreakMinutes ?? 0} dk</td>
                   <td className="px-5 py-4 text-slate-600">{record.workingMinutes ?? 0} dk</td>
