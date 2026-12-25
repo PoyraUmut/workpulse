@@ -86,6 +86,16 @@ docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 
 The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, and frontend-origin configuration. Do not use the example values in a deployed environment. The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet.
 
+### Backups
+
+After the stack is running, create a database and private document-store backup:
+
+```bash
+bash docker/backup.sh
+```
+
+The script writes timestamped archives under the ignored root `backups/` directory. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
+
 ### Frontend
 
 ```powershell
