@@ -223,6 +223,33 @@ class DocumentServiceImplTest {
         org.junit.jupiter.api.Assertions.assertEquals(employeeId, captor.getValue().getEmployee().getId());
     }
 
+    @Test
+    void upload_shouldDeleteStoredFile_whenDatabasePersistenceFails() throws Exception {
+        Employee currentEmployee = employee(UUID.randomUUID());
+        User currentUser = new User();
+        currentUser.setEmployee(currentEmployee);
+        byte[] content = "%PDF-1.7".getBytes();
+
+        when(tenantService.getRole()).thenReturn(UserRole.EMPLOYEE);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(currentUser));
+        when(file.isEmpty()).thenReturn(false);
+        when(file.getOriginalFilename()).thenReturn("document.pdf");
+        when(file.getBytes()).thenReturn(content);
+        when(file.getSize()).thenReturn((long) content.length);
+        when(fileStorageService.store(file)).thenReturn("stored-document.pdf");
+        when(tenantService.getCurrentOrganization()).thenReturn(mock(Organization.class));
+        when(documentRepository.save(any())).thenThrow(new IllegalStateException("database unavailable"));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> documentService.upload(file, new UploadDocumentRequest(null, DocumentCategory.OTHER))
+        );
+
+        verify(fileStorageService).delete("stored-document.pdf");
+        verifyNoInteractions(auditLogService);
+    }
+
     private Employee employee(UUID id) {
         Employee employee = mock(Employee.class);
         when(employee.getId()).thenReturn(id);
