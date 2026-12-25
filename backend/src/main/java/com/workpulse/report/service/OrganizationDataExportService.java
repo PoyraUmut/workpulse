@@ -87,7 +87,7 @@ public class OrganizationDataExportService {
         auditLogService.log(AuditModule.REPORT, AuditAction.DOWNLOAD, organization.getId(),
                 "Organization data export generated.");
 
-        try (ZipOutputStream zip = new ZipOutputStream(outputStream, StandardCharsets.UTF_8)) {
+        ZipOutputStream zip = new ZipOutputStream(outputStream, StandardCharsets.UTF_8);
             writeCsv(zip, "organization.csv", writer -> {
                 writeRow(writer, "organization_id", "name", "email", "phone", "timezone", "currency", "status");
                 writeRow(writer, organization.getId(), organization.getName(), organization.getEmail(),
@@ -193,8 +193,8 @@ public class OrganizationDataExportService {
                     "generated_at_utc", "organization_id", "format", "included_data",
                     LocalDateTime.now(ZoneOffset.UTC), organization.getId(), "CSV and original document files",
                     "organization, branches, departments, user accounts, employees, leaves, leave balance ledger, attendance, attendance corrections, all shift assignments, payroll, payroll periods, document manifest and files"));
-            zip.finish();
-        }
+        zip.finish();
+        zip.flush();
     }
 
     private void writeDocumentManifest(ZipOutputStream zip, java.util.UUID organizationId) throws IOException {
