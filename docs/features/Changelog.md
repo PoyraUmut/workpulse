@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 
 ### Tests
 - Expanded the random-port Spring Boot HTTP integration test to verify HTTP 401 from the real security chain for employee leave listing/submission, leave-balance access, and manager approval requests without credentials.
+- Added a PostgreSQL-backed authenticated leave workflow integration test: seeded employee/manager accounts log in through the API, an employee submits a sick-leave request, and the manager approves it; the test verifies persisted status, approver identity, employee visibility, and notification creation.
 - This establishes a real HTTP integration slice; authenticated employee submission and manager approval through the browser are still outstanding.
 
 ### Leave access-boundary regression coverage — 2026-12-25
