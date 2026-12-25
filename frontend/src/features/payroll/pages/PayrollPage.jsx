@@ -421,7 +421,7 @@ export default function PayrollPage() {
             <input required min="0" step="0.01" type="number" value={deduction} onChange={(event) => setDeduction(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
         </div>
-        <p className="text-xs text-slate-500">Ücretli gün sayısına göre aylık temel ücret ve SGK alt/üst sınırları orantılanır. Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Vergi, SGK, işsizlik ve damga vergisi kesintileri sunucu tarafında yürürlükteki dönem parametreleriyle hesaplanır. Yan hak istisnaları ödeme biçimine ve çalışılan güne göre uygulanır.</p>
+        <p className="text-xs text-slate-500">Yemek/ulaşım kartları nakit net ödemeye eklenmez; ayni fayda olarak gösterilir. İşyerinde yemek ve işveren servisi için ayrıca nakit tutar girilmez. Ücretli gün sayısına göre aylık temel ücret ve SGK alt/üst sınırları orantılanır. Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Vergi, SGK, işsizlik ve damga vergisi kesintileri sunucu tarafında yürürlükteki dönem parametreleriyle hesaplanır. Yan hak istisnaları ödeme biçimine ve çalışılan güne göre uygulanır.</p>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
           <h3 className="text-sm font-semibold text-slate-800">Brüt tutar önizlemesi</h3>
           <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">

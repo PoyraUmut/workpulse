@@ -37,6 +37,9 @@ public class PayrollStatutorySnapshot extends BaseEntity {
     @Column(name = "gross_earnings", nullable = false, precision = 14, scale = 2)
     private BigDecimal grossEarnings;
 
+    @Column(name = "non_cash_benefits", nullable = false, precision = 14, scale = 2)
+    private BigDecimal nonCashBenefits;
+
     @Column(name = "sgk_base", nullable = false, precision = 14, scale = 2)
     private BigDecimal sgkBase;
 

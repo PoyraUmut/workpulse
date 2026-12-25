@@ -154,6 +154,8 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("42840.00"), snapshot.getSgkBase());
         assertEquals(new BigDecimal("33574.00"), snapshot.getIncomeTaxBase());
         assertEquals(new BigDecimal("204.78"), snapshot.getStampTax());
+        assertEquals(new BigDecimal("3000.00"), snapshot.getNonCashBenefits());
+        assertEquals(new BigDecimal("37140.67"), payroll.getNetSalary());
         assertEquals(20, snapshot.getWorkedDays());
     }
 

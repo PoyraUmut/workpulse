@@ -65,6 +65,19 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal days = BigDecimal.valueOf(workedDays);
         BigDecimal meal = money(payroll.getMealAllowance());
         BigDecimal transport = money(payroll.getTransportAllowance());
+        if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.ON_PREMISES && meal.signum() > 0) {
+            throw new BusinessException("On-premises meals are in-kind benefits and must not be entered as a cash or meal-card allowance.");
+        }
+        if (profile.getTransportPaymentType() == EmployeePayrollProfile.TransportPaymentType.EMPLOYER_TRANSPORT && transport.signum() > 0) {
+            throw new BusinessException("Employer-provided transport is an in-kind service and must not be entered as a cash transport allowance.");
+        }
+        BigDecimal nonCashBenefits = BigDecimal.ZERO;
+        if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.MEAL_CARD) {
+            nonCashBenefits = nonCashBenefits.add(meal);
+        }
+        if (profile.getTransportPaymentType() == EmployeePayrollProfile.TransportPaymentType.PUBLIC_TRANSPORT_CARD) {
+            nonCashBenefits = nonCashBenefits.add(transport);
+        }
         BigDecimal mealIncomeExemption = mealIncomeExemption(profile, rules, meal, days);
         BigDecimal transportIncomeExemption = transportIncomeExemption(profile, rules, transport, days);
         BigDecimal mealSgkExemption = mealSgkExemption(profile, rules, meal, days);
@@ -143,7 +156,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal employerSgk = percent(sgkBase, employerSgkRate.subtract(incentiveRate));
         BigDecimal employerUnemployment = percent(sgkBase, employerUnemploymentRate);
         BigDecimal manualDeduction = money(payroll.getDeduction());
-        BigDecimal net = gross.subtract(employeeSgk).subtract(employeeUnemployment).subtract(incomeTax)
+        BigDecimal net = gross.subtract(nonCashBenefits).subtract(employeeSgk).subtract(employeeUnemployment).subtract(incomeTax)
                 .subtract(stampTax).subtract(manualDeduction).setScale(2, RoundingMode.HALF_UP);
         if (net.signum() < 0) {
             throw new BusinessException("Statutory payroll deductions exceed gross earnings.");
@@ -156,6 +169,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         snapshot.setTaxYear(rules.getTaxYear());
         snapshot.setWorkedDays(workedDays);
         snapshot.setGrossEarnings(gross);
+        snapshot.setNonCashBenefits(nonCashBenefits.setScale(2, RoundingMode.HALF_UP));
         snapshot.setSgkBase(sgkBase);
         snapshot.setEmployeeSgk(employeeSgk);
         snapshot.setEmployeeUnemployment(employeeUnemployment);

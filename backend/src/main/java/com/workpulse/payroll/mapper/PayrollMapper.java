@@ -83,6 +83,7 @@ public final class PayrollMapper {
             response.setStatutory(new com.workpulse.payroll.dto.response.PayrollStatutoryResponse(
                     snapshot.getWorkedDays(),
                     snapshot.getGrossEarnings(),
+                    snapshot.getNonCashBenefits(),
                     snapshot.getSgkBase(),
                     snapshot.getEmployeeSgk(),
                     snapshot.getEmployeeUnemployment(),

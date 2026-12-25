@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 public record PayrollStatutoryResponse(
         Integer workedDays,
         BigDecimal grossEarnings,
+        BigDecimal nonCashBenefits,
         BigDecimal sgkBase,
         BigDecimal employeeSgk,
         BigDecimal employeeUnemployment,
