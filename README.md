@@ -15,13 +15,13 @@ The intended MVP brings together:
 - Leave types, policies, requests, approvals, and balances
 - Standard work schedules, shift templates, shift assignments, and calendars
 - Attendance sessions, breaks, corrections, and overtime approval
-- Basic compensation records and monthly payroll summaries (not statutory payroll)
+- Compensation history, monthly payroll, and internal Turkish statutory payroll calculations for supported legal profiles
 - Documents with permission-based visibility
 - In-app and email notifications
 - Dashboards, operational reports, exports, and monthly period close
 - SaaS trial, subscription, manual payment review, and support tickets
 
-The MVP is deliberately a **modular monolith** backed by PostgreSQL. It is not intended to introduce microservices, a native mobile app, statutory payroll calculations, accounting integrations, or advanced workforce optimization.
+The MVP is deliberately a **modular monolith** backed by PostgreSQL. It is not intended to introduce microservices, a native mobile app, electronic statutory declaration filing, accounting integrations, or advanced workforce optimization. Statutory payroll remains limited to supported profiles and validated legal periods; see [Product Requirements](docs/ai/PRODUCT.md) and [Current State](docs/ai/CURRENT_STATE.md).
 
 ## Technology
 
