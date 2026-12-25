@@ -30,6 +30,7 @@ All notable changes to this project will be documented in this file.
 - Production Compose no longer imports frontend environment files; it requires explicit database, SMTP, JWT, MFA-encryption and CORS settings through a root `.env` file.
 - PostgreSQL and private MinIO readiness are checked before the backend starts; database, MinIO and backend ports bind to localhost, and MinIO credentials are mandatory rather than falling back to defaults.
 - Added timestamped backup and guarded restore scripts for PostgreSQL and private documents, excluded generated archives from Git, documented daily scheduling/off-site retention requirements, and added Docker Compose configuration validation to backend CI. Restore remains unverified until an isolated recovery drill is completed.
+- Frontend now tests session persistence/cleanup and API error normalization; CI also builds the production bundle and smoke-tests the Vite preview plus direct `/login` route and generated assets.
 ### Remaining
 - When April 2026 has no completed attendance records, the calculation conservatively falls back to the pre-change meal rule for the whole month; payroll administrators must ensure attendance is complete before calculating.
 - 2027 income-tax tariff and annual exemption parameters must be loaded after official publication.
