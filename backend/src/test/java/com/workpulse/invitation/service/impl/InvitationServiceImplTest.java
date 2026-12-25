@@ -22,6 +22,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -216,6 +217,43 @@ class InvitationServiceImplTest {
         verify(userRepository).save(linkedUser);
         verify(invitation).setUsed(true);
         verify(invitationTokenRepository).save(invitation);
+    }
+
+    @Test
+    void resendInvitationAllowsDisabledLinkedAccountForRehire() {
+        UUID employeeId = UUID.randomUUID();
+        UUID organizationId = UUID.randomUUID();
+        UUID invitationId = UUID.randomUUID();
+        Employee employee = mock(Employee.class);
+        Organization organization = mock(Organization.class);
+        User linkedUser = mock(User.class);
+        InvitationToken previousToken = mock(InvitationToken.class);
+        InvitationToken savedToken = mock(InvitationToken.class);
+
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId, organizationId)).thenReturn(Optional.of(employee));
+        when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+        when(employee.getOrganization()).thenReturn(organization);
+        when(employee.getEmail()).thenReturn("rehired@workpulse.test");
+        when(employee.getFirstName()).thenReturn("Rehired");
+        when(organization.getName()).thenReturn("WorkPulse Demo");
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId)).thenReturn(Optional.of(linkedUser));
+        when(linkedUser.getEnabled()).thenReturn(false);
+        when(invitationTokenRepository.findAllByEmployeeIdAndUsedFalse(employeeId)).thenReturn(List.of(previousToken));
+        when(invitationTokenRepository.save(any(InvitationToken.class))).thenReturn(previousToken, savedToken);
+        when(savedToken.getId()).thenReturn(invitationId);
+        org.springframework.test.util.ReflectionTestUtils.setField(invitationService, "expiryHours", 24);
+        org.springframework.test.util.ReflectionTestUtils.setField(invitationService, "invitationUrl", "https://app.workpulse.test/invite");
+
+        invitationService.resendInvitation(employeeId);
+
+        verify(previousToken).setUsed(true);
+        verify(emailOutboxService).enqueue(
+                eq("rehired@workpulse.test"),
+                eq("WorkPulse Davetiyesi — Hesabınızı Aktifleştirin"),
+                contains("https://app.workpulse.test/invite?token="),
+                eq("invitation:" + invitationId)
+        );
     }
 
     private String hashToken(String token) {
