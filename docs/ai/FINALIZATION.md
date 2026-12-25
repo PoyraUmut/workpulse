@@ -44,7 +44,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-02 — Close remaining code-level MVP workflow gaps
 
-**Status:** queued for code review and implementation on this branch.
+**Status:** in progress; employee department editing, offboarding session revocation and employment-period/rehire workflow are implemented. Effective-dated branch/department/manager assignment history remains.
 
 - Review the complete onboarding path from organization registration through setup, branch/department configuration, employee creation, invitation, activation and first dashboard.
 - Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose the employment history. Effective-dated branch/department/manager assignment history remains outstanding.
@@ -69,7 +69,7 @@ Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer v
 4. Approved overtime -> payroll creation snapshot -> approval/payment -> employee own payslip.
 5. Document upload -> authorized list/download -> cross-employee and unauthorized-role denial.
 6. Trial -> payment request -> Super Admin review -> active subscription -> cancellation/expiry restrictions.
-7. Employee offboarding -> account disabled -> history retained -> rehire behavior if supported.
+7. Employee offboarding -> recorded employment period end -> rehire -> new employment period -> new activation invitation -> password reset/reactivation.
 
 Use isolated tenant fixtures. Assert both success and denial paths, not just HTTP status. Avoid brittle tests that depend on wall-clock dates; use a controlled clock where the current code supports it, otherwise make the time assumptions explicit.
 
