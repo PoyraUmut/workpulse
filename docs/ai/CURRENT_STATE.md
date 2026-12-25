@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `workpulse/assignment-history`, based on `development/workpulse-mvp` at `93094e3`. This review branch includes Flyway V46 and is not a production release. Its base development branch includes V45 and remains under draft PR #2, not yet merged to `main`.
+**Snapshot:** `workpulse/storage-release`, based on `development/workpulse-mvp` at `bd07b33`. This review branch includes Flyway V47 and is not a production release. Its base development branch includes V46 and remains under draft PR #2, not yet merged to `main`.
 
 ## Overall status
 
@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V46 on this review branch (base development branch: V1–V45).
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V47 on this review branch (base development branch: V1–V46).
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
@@ -34,7 +34,7 @@
 ## Deployment and operations
 
 - A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS and bucket-scoped S3-compatible credentials; example placeholders must be replaced before deployment. The README documents generating the MFA key as Base64 of exactly 32 random bytes.
-- Compose no longer depends on MinIO images or a storage initialization container. The deployment target is Cloudflare R2 through the existing AWS SDK S3 adapter; CI validates Compose and backup/restore shell syntax but does not connect to a live R2 account. The R2 bucket and a bucket-scoped Object Read & Write API token must be provisioned manually. Host-side backup/restore requires AWS CLI v2. Provider credentials, bucket existence, live document operations and recovery remain unverified until a real account and isolated environment are configured.
+- Compose no longer depends on MinIO images or a storage initialization container. The deployment target is Cloudflare R2 through the existing AWS SDK S3 adapter. CI now starts a temporary MinIO server and exercises real S3-compatible upload, download, private-object denial, delete and missing-object behavior; it still does not connect to a live R2 account. The R2 bucket and a bucket-scoped Object Read & Write API token must be provisioned manually. Host-side backup/restore requires AWS CLI v2. Provider credentials, bucket existence, live document operations and recovery remain unverified until a real account and isolated environment are configured.
 - Manual timestamped backup and confirmation-guarded restore scripts now cover PostgreSQL and the private S3-compatible document bucket under the ignored root `backups/` directory. The database dump and each downloaded document object receive SHA-256 checksums; restore verifies both before prompting for confirmation or performing destructive operations. It also compares the exact local document file set with the checksum manifest, rejecting missing or unexpected files and supporting a genuinely empty document bucket. This detects local backup corruption but does not prove source-bucket completeness or backup consistency during concurrent writes. Daily scheduling, encrypted/off-site replication, retention cleanup, and a successful isolated restore drill remain release blockers.
 
 ## Authentication and authorization
@@ -66,7 +66,7 @@
 
 ## Employee relationship tenant integrity
 
-- Flyway migrations run through V46; the employment-period table backfills existing employees and flags legacy inactive termination dates as unknown/estimated. Composite PostgreSQL foreign keys enforce same-organization employee relationships to department, primary branch and optional direct manager. CI integration tests attempt and reject each cross-organization relationship.
+- Flyway migrations run through V47; the employment-period table backfills existing employees and flags legacy inactive termination dates as unknown/estimated. Composite PostgreSQL foreign keys enforce same-organization employee relationships to department, primary branch and optional direct manager. CI integration tests attempt and reject each cross-organization relationship.
 
 ## Tenant isolation baseline closure
 
@@ -78,7 +78,7 @@
 
 ## Documents and operations
 
-- The Spring Boot S3 adapter and unit tests use AWS SDK v2 and path-style requests, compatible with Cloudflare R2's documented S3 endpoint. Compose and backup/restore scripts now target a configured S3-compatible provider, with Cloudflare R2 as the deployment target. No live account integration, least-privilege credential verification, malware scanning, retention policy, provider-native versioning, local-to-cloud migration or recovery drill has been completed.
+- The Spring Boot S3 adapter uses AWS SDK v2 and path-style requests. CI exercises the adapter against MinIO, including private object access. This verifies the S3-compatible application path, not Cloudflare R2 credentials or account policy. No live R2 integration, least-privilege token verification, malware scanning, retention policy, provider-native versioning, local-to-cloud migration or recovery drill has been completed.
 - Email outbox now recovers a concurrent duplicate enqueue race through the database unique constraint and returns the existing message ID; a regression test covers the constraint-conflict path. Delivery is at-least-once: a crash after SMTP acceptance but before marking the row SENT can cause a retry and duplicate delivery. Exactly-once SMTP delivery is not guaranteed; provider-side monitoring and permanent-failure alerting remain operational tasks. SMTP delivery semantics, retry/backoff under real provider failures, stale-claim recovery and duplicate-delivery monitoring still need operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs Node-based regression tests for role-specific navigation, JWT role decoding, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests direct production-preview routes, runs Playwright Chromium browser checks for required/native email validation, protected-route redirection, mocked login/dashboard navigation, employee leave submission and manager leave approval, and lints. These API-mocked tests do not validate backend persistence or server-side authorization. Live-backend business-journey E2E coverage and dedicated React component tests remain outstanding.
@@ -91,8 +91,8 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 | Priority | Gap | Required exit |
 |---|---|---|
 | P1 | Core journeys lack backend-connected browser E2E coverage | Onboarding, leave, shift/attendance, payroll, documents and subscription journeys pass against PostgreSQL and a running API |
-| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V46 |
-| P1 | Live private object storage is not verified | Private R2 bucket, scoped token, upload/download/delete and wrong-bucket denial pass |
+| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V47 |
+| P1 | Live R2 account and recovery are not verified | Private R2 bucket, scoped token, real upload/download/delete, wrong-bucket denial and isolated restore pass; MinIO compatibility is already covered in CI |
 | P1 | Backup/restore and production operations are not verified | Daily encrypted/off-site backup, isolated restore drill, measured RPO <= 24h / RTO <= 8h, monitoring and runbooks |
 | P1 | Real SMTP delivery is not verified | Invitation and workflow notifications pass through the selected provider; retries and permanent failures are observable |
 | P1 | Production configuration and legal/privacy reviews are outstanding | CORS/TLS/secrets/logging verified; KVKK, working-time and supported payroll profile reviews recorded |
@@ -104,8 +104,8 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 ## Branch and verification notes
 
 - Active development branch: `development/workpulse-mvp`.
-- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. PR #3 (finalization documentation/department editing), PR #4 (offboarding session revocation) and PR #5 (employment periods/rehire) have been merged into development. Effective-dated assignment history is under review in PR #6 on `workpulse/assignment-history`; its CI results are pending. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
-- Latest reviewed development commit: `93094e3678efda5b4ff2dde12e6d4c9608ed446a` (2026-12-25). PR #5 (employment periods/rehire) passed Backend CI and Frontend CI before merge. PR #6 (effective-dated assignment history) is under CI review on this branch. Backend verification includes Compose validation, backup/restore shell syntax, Maven build/tests and selected PostgreSQL migration/constraint tests. Frontend verification includes Node regression tests, production build, route smoke checks, Playwright Chromium checks and lint. Browser API responses are mocked; these results do not prove all live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
+- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. PR #3 (finalization documentation/department editing), PR #4 (offboarding session revocation), PR #5 (employment periods/rehire) and PR #6 (effective-dated assignment history) have been merged into development. Storage compatibility and billing-period employee-count snapshots are under review in PR #7 on `workpulse/storage-release`; its CI results are pending. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
+- Latest reviewed development commit: `bd07b33389664351974d0359f0bbb3c555b2a001` (2026-12-25). PR #5 and PR #6 passed Backend CI and Frontend CI before merge. PR #7 is under CI review on this branch. Backend verification includes Compose validation, backup/restore shell syntax, Maven build/tests and selected PostgreSQL migration/constraint tests. Frontend verification includes Node regression tests, production build, route smoke checks, Playwright Chromium checks and lint. Browser API responses are mocked; these results do not prove all live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
