@@ -54,7 +54,11 @@ The CI browser suite currently covers required login fields, native email-format
 6. Document upload -> HR review -> unauthorized download denied.
 7. Termination -> account disabled -> future shifts reviewed -> history retained.
 
-### CSV export safety
+### Tenant context lifecycle
+
+The JWT authentication filter must clear `TenantContext` on every request path, including requests without a Bearer token and requests where downstream processing throws. `JwtAuthenticationFilterTest.clearsStaleTenantContextWhenRequestHasNoBearerToken` verifies that a pre-existing thread-local tenant value is absent before the downstream chain executes and remains cleared afterward. This protects pooled servlet threads from carrying tenant identity into a later request.
+
+## CSV export safety
 
 Organization export CSV values must remain safe when opened in spreadsheet applications. Formula-like text beginning with `=`, `+`, `-` or `@` must be neutralized even when preceded by whitespace or a byte-order mark. Numeric values remain numeric. A regression test covers a tab/space-prefixed formula-like organization name.
 
