@@ -381,6 +381,9 @@ public class PayrollServiceImpl implements PayrollService {
 
         if (targetPayroll != null && targetPayroll.getStatus() == PayrollStatus.PENDING && targetPeriodOpen) {
             applyAdjustmentAmount(targetPayroll, adjustment);
+            Integer workedDays = targetPayroll.getStatutorySnapshot() == null
+                    ? null : targetPayroll.getStatutorySnapshot().getWorkedDays();
+            statutoryService.calculateAndSave(targetPayroll, workedDays);
             Payroll savedPayroll = payrollRepository.save(targetPayroll);
             adjustment.setAppliedPayroll(savedPayroll);
         } else if (targetPayroll != null || !targetPeriodOpen) {

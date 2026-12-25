@@ -164,7 +164,8 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal employerCost = gross.add(employerSgk).add(employerUnemployment).setScale(2, RoundingMode.HALF_UP);
 
         payroll.setNetSalary(net);
-        PayrollStatutorySnapshot snapshot = new PayrollStatutorySnapshot();
+        PayrollStatutorySnapshot snapshot = snapshotRepository.findByPayroll_Id(payroll.getId())
+                .orElseGet(PayrollStatutorySnapshot::new);
         snapshot.setPayroll(payroll);
         snapshot.setTaxYear(rules.getTaxYear());
         snapshot.setWorkedDays(workedDays);

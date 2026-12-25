@@ -8,8 +8,11 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.Optional;
 
 public interface PayrollStatutorySnapshotRepository extends JpaRepository<PayrollStatutorySnapshot, UUID> {
+
+    Optional<PayrollStatutorySnapshot> findByPayroll_Id(UUID payrollId);
 
     @Query("""
         SELECT COALESCE(SUM(s.incomeTaxBase), 0)
