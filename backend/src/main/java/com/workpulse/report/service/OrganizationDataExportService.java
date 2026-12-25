@@ -275,7 +275,9 @@ public class OrganizationDataExportService {
             return "";
         }
         String text = String.valueOf(value);
-        if (!text.isEmpty() && ("=+-@".indexOf(text.charAt(0)) >= 0 || text.charAt(0) == 9 || text.charAt(0) == 10 || text.charAt(0) == 13)) {
+        if (!(value instanceof Number) && !text.isEmpty()
+                && ("=+-@".indexOf(text.charAt(0)) >= 0
+                || text.charAt(0) == 9 || text.charAt(0) == 10 || text.charAt(0) == 13)) {
             text = "'" + text;
         }
         return "\"" + text.replace("\"", "\"\"") + "\"";
