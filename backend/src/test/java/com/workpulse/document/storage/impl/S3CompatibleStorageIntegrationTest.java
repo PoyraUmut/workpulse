@@ -43,6 +43,7 @@ class S3CompatibleStorageIntegrationTest {
                 .build();
 
         boolean bucketCreated = false;
+        String storedFileName = null;
         try {
             client.createBucket(CreateBucketRequest.builder().bucket(bucket).build());
             bucketCreated = true;
@@ -57,7 +58,7 @@ class S3CompatibleStorageIntegrationTest {
                     content
             );
 
-            String storedFileName = storage.store(file);
+            storedFileName = storage.store(file);
             assertTrue(storedFileName.matches("[0-9a-fA-F-]{36}\\.pdf"));
             assertArrayEquals(content, storage.load(storedFileName).getInputStream().readAllBytes());
             assertThrows(S3Exception.class, () -> anonymousClient.getObjectAsBytes(
@@ -69,6 +70,10 @@ class S3CompatibleStorageIntegrationTest {
         } finally {
             try {
                 if (bucketCreated) {
+                    if (storedFileName != null) {
+                        client.deleteObject(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.builder()
+                                .bucket(bucket).key(storedFileName).build());
+                    }
                     client.deleteBucket(DeleteBucketRequest.builder().bucket(bucket).build());
                 }
             } finally {
