@@ -65,6 +65,21 @@ class S3FileStorageServiceImplTest {
     }
 
     @Test
+    void store_shouldWrapClientTransportFailure() throws Exception {
+        MultipartFile file = mock(MultipartFile.class);
+        byte[] content = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
+        when(file.isEmpty()).thenReturn(false);
+        when(file.getOriginalFilename()).thenReturn("report.pdf");
+        when(file.getBytes()).thenReturn(content);
+        when(file.getInputStream()).thenReturn(new ByteArrayInputStream(content));
+        when(file.getSize()).thenReturn((long) content.length);
+        when(s3Client.putObject(any(PutObjectRequest.class), any(software.amazon.awssdk.core.sync.RequestBody.class)))
+                .thenThrow(SdkClientException.create("connection failed"));
+
+        assertThrows(FileStorageException.class, () -> storageService.store(file));
+    }
+
+    @Test
     void load_shouldReturnStoredBytes() {
         String storedName = UUID.randomUUID() + ".pdf";
         byte[] content = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
