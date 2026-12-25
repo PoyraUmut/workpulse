@@ -534,32 +534,6 @@ public class EmployeeServiceImpl implements EmployeeService {
                 .toList();
     }
 
-    @Override
-    @Transactional
-    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
-    public List<EmployeeAssignmentHistoryResponse> findAssignmentHistory(UUID id) {
-        Employee employee = getEmployeeById(id);
-        return assignmentHistoryRepository
-                .findAllByEmployee_IdAndOrganization_IdOrderByEffectiveFromDesc(
-                        employee.getId(), tenantService.getOrganizationId()
-                )
-                .stream()
-                .map(assignment -> new EmployeeAssignmentHistoryResponse(
-                        assignment.getId(),
-                        assignment.getBranch().getId(),
-                        assignment.getBranch().getName(),
-                        assignment.getDepartment().getId(),
-                        assignment.getDepartment().getName(),
-                        assignment.getManager() == null ? null : assignment.getManager().getId(),
-                        assignment.getManager() == null ? null : assignment.getManager().getFullName(),
-                        assignment.getEffectiveFrom(),
-                        assignment.getEffectiveTo(),
-                        assignment.getCurrent(),
-                        assignment.getLegacySnapshot()
-                ))
-                .toList();
-    }
-
     private void createAssignmentHistory(
             Employee employee,
             LocalDate effectiveFrom,
