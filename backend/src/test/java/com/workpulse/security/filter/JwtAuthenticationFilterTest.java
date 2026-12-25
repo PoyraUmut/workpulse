@@ -88,7 +88,7 @@ class JwtAuthenticationFilterTest {
         when(jwtService.isTokenValid("revoked-token", email)).thenReturn(true);
         when(jwtService.extractUserId("revoked-token")).thenReturn(userId);
         when(jwtService.extractOrganizationId("revoked-token")).thenReturn(organizationId);
-        when(jwtService.extractRole("revoked-token")).thenReturn(UserRole.ADMIN);
+        when(jwtService.extractRole("revoked-token")).thenReturn(UserRole.MANAGER);
         when(jwtService.extractTokenVersion("revoked-token")).thenReturn(0);
         when(user.getTokenVersion()).thenReturn(1);
         when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
@@ -113,7 +113,7 @@ class JwtAuthenticationFilterTest {
         when(jwtService.isTokenValid("stale-token", email)).thenReturn(true);
         when(jwtService.extractUserId("stale-token")).thenReturn(userId);
         when(jwtService.extractOrganizationId("stale-token")).thenReturn(UUID.randomUUID());
-        when(jwtService.extractRole("stale-token")).thenReturn(UserRole.ADMIN);
+        when(jwtService.extractRole("stale-token")).thenReturn(UserRole.MANAGER);
         when(jwtService.extractTokenVersion("stale-token")).thenReturn(0);
         when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
 
