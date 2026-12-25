@@ -14,6 +14,7 @@ const TYPE_LABELS = {
   PAYROLL: "Bordro",
   PERFORMANCE: "Performans",
   SUPPORT: "Destek",
+  SHIFT: "Vardiya",
 };
 
 function formatDate(value) {

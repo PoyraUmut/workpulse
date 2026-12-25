@@ -8,6 +8,9 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.organization.entity.Organization;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.service.NotificationService;
 import com.workpulse.shift.dto.request.CreateShiftAssignmentRequest;
 import com.workpulse.shift.entity.Shift;
 import com.workpulse.shift.entity.ShiftAssignment;
@@ -41,6 +44,7 @@ class ShiftAssignmentServiceImplTest {
     @Mock UserRepository userRepository;
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
+    @Mock NotificationService notificationService;
     @Mock Employee employee;
     @Mock Shift shift;
     @Mock Organization organization;
@@ -78,6 +82,11 @@ class ShiftAssignmentServiceImplTest {
         LocalDateTime end = LocalDateTime.of(2026, 12, 25, 6, 0);
         when(shiftAssignmentRepository.existsOverlappingAssignment(employeeId, organizationId, start, end))
                 .thenReturn(false);
+        var assignedUser = mock(com.workpulse.auth.entity.User.class);
+        var assignedUserId = UUID.randomUUID();
+        when(userRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId))
+                .thenReturn(java.util.Optional.of(assignedUser));
+        when(assignedUser.getId()).thenReturn(assignedUserId);
 
         var result = shiftAssignmentService.assign(
                 new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
@@ -87,6 +96,12 @@ class ShiftAssignmentServiceImplTest {
         assertEquals(start, result.get(0).startAt());
         assertEquals(end, result.get(0).endAt());
         verify(shiftAssignmentRepository).saveAllAndFlush(anyList());
+        verify(notificationService).create(new CreateNotificationRequest(
+                "Yeni vardiya ataması",
+                "Morning vardiyası 1 tarih için planlandı. İlk vardiya: " + start,
+                NotificationType.SHIFT,
+                assignedUserId
+        ));
     }
 
     @Test

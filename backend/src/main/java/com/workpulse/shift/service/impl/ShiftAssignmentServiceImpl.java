@@ -22,6 +22,9 @@ import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import com.workpulse.shift.repository.ShiftRepository;
 import com.workpulse.shift.service.ShiftAssignmentService;
 import com.workpulse.organization.entity.Organization;
+import com.workpulse.notification.dto.request.CreateNotificationRequest;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -49,6 +52,7 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
     private final UserRepository userRepository;
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
@@ -101,6 +105,12 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
                     "Shift assigned to " + employee.getFullName()
             );
         }
+        notifyEmployee(
+                employee,
+                "Yeni vardiya ataması",
+                shift.getName() + " vardiyası " + savedAssignments.size()
+                        + " tarih için planlandı. İlk vardiya: " + savedAssignments.get(0).getStartAt()
+        );
 
         return savedAssignments.stream().map(ShiftAssignmentMapper::toResponse).toList();
     }
@@ -152,6 +162,12 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
                 saved.getId(),
                 "Future shift assignment replacement created."
         );
+        notifyEmployee(
+                saved.getEmployee(),
+                "Vardiyanız güncellendi",
+                shift.getName() + " vardiyası " + saved.getStartAt() + " - " + saved.getEndAt()
+                        + " olarak güncellendi."
+        );
         return ShiftAssignmentMapper.toResponse(saved);
     }
 
@@ -167,6 +183,20 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
                 saved.getId(),
                 "Future shift assignment cancelled."
         );
+        notifyEmployee(
+                saved.getEmployee(),
+                "Vardiyanız iptal edildi",
+                saved.getStartAt() + " tarihli vardiya atamanız iptal edildi."
+        );
+    }
+
+    private void notifyEmployee(Employee employee, String title, String message) {
+        userRepository.findByEmployee_IdAndOrganization_Id(
+                employee.getId(),
+                tenantService.getOrganizationId()
+        ).ifPresent(user -> notificationService.create(
+                new CreateNotificationRequest(title, message, NotificationType.SHIFT, user.getId())
+        ));
     }
 
     private BusinessException translateOverlapViolation(DataIntegrityViolationException exception) {

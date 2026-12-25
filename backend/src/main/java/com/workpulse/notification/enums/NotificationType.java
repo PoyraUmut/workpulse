@@ -8,6 +8,7 @@ public enum NotificationType {
     ATTENDANCE,
     PAYROLL,
     PERFORMANCE,
-    SUPPORT
+    SUPPORT,
+    SHIFT
 
 }
