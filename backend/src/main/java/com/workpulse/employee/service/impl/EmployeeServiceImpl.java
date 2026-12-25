@@ -35,6 +35,7 @@ import com.workpulse.organization.entity.Organization;
 import com.workpulse.payroll.entity.EmployeeSalaryHistory;
 import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -301,7 +302,9 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new BusinessException("Reassign direct reports before offboarding this manager.");
         }
         if (employee.getStatus() != EmployeeStatus.INACTIVE) {
-            LocalDate endDate = request == null || request.endDate() == null ? LocalDate.now() : request.endDate();
+            LocalDate endDate = request == null || request.endDate() == null
+                    ? LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone()))
+                    : request.endDate();
             EmployeeEmploymentPeriod period = employmentPeriodRepository
                     .findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(
                             employee.getId(), tenantService.getOrganizationId()
@@ -348,7 +351,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (employee.getStatus() != EmployeeStatus.INACTIVE) {
             throw new BusinessException("Only inactive employees can be rehired.");
         }
-        if (request.hireDate().isAfter(LocalDate.now())) {
+        if (request.hireDate().isAfter(LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone())))) {
             throw new BusinessException("Rehire date cannot be in the future.");
         }
 
