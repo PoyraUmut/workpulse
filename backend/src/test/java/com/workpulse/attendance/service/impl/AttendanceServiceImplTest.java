@@ -56,7 +56,7 @@ class AttendanceServiceImplTest {
     @InjectMocks AttendanceServiceImpl attendanceService;
 
     @Test void checkIn_shouldSaveAuditAndReturnResponse_whenEmployeeHasNotCheckedIn() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance saved=attendance(attendanceId,employee,LocalDateTime.now()); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false); when(attendanceRepository.save(any(Attendance.class))).thenReturn(saved);
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID(); Employee employee=employee(employeeId); Attendance saved=attendance(attendanceId,employee,LocalDateTime.now()); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndWorkDate(eq(employee), any(LocalDate.class))).thenReturn(false); when(attendanceRepository.save(any(Attendance.class))).thenReturn(saved);
         AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
         assertEquals(attendanceId,response.id()); verify(attendanceRepository).save(any(Attendance.class)); verify(auditLogService).log(AuditModule.ATTENDANCE,AuditAction.CHECK_IN,attendanceId,"Employee checked in: ada@test.com");
     }
@@ -71,7 +71,7 @@ class AttendanceServiceImplTest {
         Shift shift=mock(Shift.class);
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
-        when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false);
+        when(attendanceRepository.existsByEmployeeAndWorkDate(eq(employee), any(LocalDate.class))).thenReturn(false);
         when(shiftAssignmentRepository.findMatchingAssignment(eq(employeeId),eq(organizationId),any(LocalDateTime.class))).thenReturn(Optional.of(assignment));
         when(assignment.getStartAt()).thenReturn(scheduledStart);
         when(assignment.getEndAt()).thenReturn(scheduledEnd);
@@ -96,7 +96,7 @@ class AttendanceServiceImplTest {
         Shift shift=mock(Shift.class);
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
-        when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(false);
+        when(attendanceRepository.existsByEmployeeAndWorkDate(eq(employee), any(LocalDate.class))).thenReturn(false);
         when(shiftAssignmentRepository.findUpcomingAssignment(eq(employeeId),eq(organizationId),any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(Optional.of(assignment));
         when(assignment.getStartAt()).thenReturn(scheduledStart);
         when(assignment.getEndAt()).thenReturn(scheduledEnd);
@@ -196,9 +196,23 @@ class AttendanceServiceImplTest {
     }
 
     @Test void checkIn_shouldThrowBusinessException_whenEmployeeAlreadyCheckedIn() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)).thenReturn(true);
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndWorkDate(employee, LocalDate.now())).thenReturn(true);
         BusinessException exception=assertThrows(BusinessException.class,()->attendanceService.checkIn(new CheckInRequest(employeeId)));
-        assertEquals("Employee has already checked in today.",exception.getMessage()); verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
+        assertEquals("Attendance has already been recorded for today.",exception.getMessage()); verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
+    }
+
+    @Test void checkIn_shouldRejectAnotherCheckInAfterAttendanceWasAlreadyCompletedToday() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(attendanceRepository.existsByEmployeeAndWorkDate(employee, LocalDate.now())).thenReturn(true);
+
+        BusinessException exception=assertThrows(BusinessException.class,()->attendanceService.checkIn(new CheckInRequest(employeeId)));
+
+        assertEquals("Attendance has already been recorded for today.",exception.getMessage());
+        verify(attendanceRepository,never()).save(any());
+        verifyNoInteractions(auditLogService);
     }
 
     @Test void checkIn_shouldThrowResourceNotFoundException_whenEmployeeMissing() {
