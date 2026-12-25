@@ -160,7 +160,10 @@ class EmployeeServiceImplTest {
   UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID(),departmentId=UUID.randomUUID(),branchId=UUID.randomUUID();
   Organization organization=mock(Organization.class);
   Department department=mock(Department.class);
+  Department oldDepartment=mock(Department.class);
   Branch branch=mock(Branch.class);
+  Branch oldBranch=mock(Branch.class);
+  EmployeeAssignmentHistory currentAssignment=mock(EmployeeAssignmentHistory.class);
   Employee employee=mock(Employee.class);
   UpdateEmployeeRequest request=new UpdateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,departmentId,branchId,null,false);
   when(tenantService.getOrganizationId()).thenReturn(orgId);
@@ -169,6 +172,13 @@ class EmployeeServiceImplTest {
   when(employeeRepository.existsByEmailAndIdNot(request.email(),employeeId)).thenReturn(false);
   when(employee.getSalary()).thenReturn(BigDecimal.TEN);
   when(employee.getIsManager()).thenReturn(false);
+  when(assignmentHistoryRepository.findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(employeeId,orgId)).thenReturn(Optional.of(currentAssignment));
+  when(currentAssignment.getBranch()).thenReturn(oldBranch);
+  when(oldBranch.getId()).thenReturn(UUID.randomUUID());
+  when(currentAssignment.getDepartment()).thenReturn(oldDepartment);
+  when(oldDepartment.getId()).thenReturn(UUID.randomUUID());
+  when(currentAssignment.getManager()).thenReturn(null);
+  when(currentAssignment.getEffectiveFrom()).thenReturn(LocalDate.of(2025,1,1));
   when(departmentRepository.findByIdAndOrganizationId(departmentId,orgId)).thenReturn(Optional.of(department));
   when(department.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE);
   when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
@@ -196,6 +206,14 @@ class EmployeeServiceImplTest {
   assertEquals(departmentId,response.departmentId());
   verify(employee).setDepartment(department);
   verify(employee).setBranch(branch);
+  verify(currentAssignment).setEffectiveTo(LocalDate.now(java.time.ZoneId.of("Europe/Istanbul")).minusDays(1));
+  verify(currentAssignment).setCurrent(false);
+  verify(assignmentHistoryRepository).save(currentAssignment);
+  verify(assignmentHistoryRepository).save(argThat(assignment ->
+          departmentId.equals(assignment.getDepartment().getId())
+                  && branchId.equals(assignment.getBranch().getId())
+                  && Boolean.TRUE.equals(assignment.getCurrent())
+  ));
   verify(employeeRepository).save(employee);
  }
  @Test void rehire_shouldCreateNewEmploymentPeriodAndInvitation_whenEmployeeIsInactive() {
