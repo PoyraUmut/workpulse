@@ -12,8 +12,15 @@ import {
   useEmployees,
   useOffboardEmployee,
   useResendEmployeeInvitation,
+  useRehireEmployee,
+  useEmployeeEmploymentPeriods,
   useUpdateEmployee,
 } from "../hooks/useEmployees";
+
+function localDateValue() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+}
 
 function formatDate(value) {
   return new Intl.DateTimeFormat("tr-TR", {
@@ -40,14 +47,15 @@ function EmployeeStatus({ status }) {
   );
 }
 
-function EmployeeForm({ employee, departments = [], branches = [], employees = [], onSubmit, isPending, onCancel }) {
+function EmployeeForm({ employee, rehire = false, departments = [], branches = [], employees = [], onSubmit, isPending, onCancel }) {
+  const employmentPeriodsQuery = useEmployeeEmploymentPeriods(employee?.id, Boolean(employee));
   const [form, setForm] = useState({
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
     email: employee?.email ?? "",
     phone: employee?.phone ?? "",
     jobTitle: employee?.jobTitle ?? "",
-    hireDate: employee?.hireDate ?? "",
+    hireDate: rehire ? localDateValue() : employee?.hireDate ?? "",
     salary: employee?.salary?.toString() ?? "",
     departmentId: employee?.departmentId ?? "",
     branchId: employee?.branchId ?? "",
@@ -66,22 +74,35 @@ function EmployeeForm({ employee, departments = [], branches = [], employees = [
     setError("");
     setSuccess("");
 
-    const payload = {
-      firstName: form.firstName,
-      lastName: form.lastName,
-      email: form.email,
-      phone: form.phone,
-      jobTitle: form.jobTitle,
-      hireDate: form.hireDate,
-      salary: Number(form.salary),
-      departmentId: form.departmentId,
-      branchId: form.branchId,
-      managerId: form.managerId || null,
-      isManager: form.isManager,
-    };
+    const payload = rehire
+      ? {
+          hireDate: form.hireDate,
+          salary: Number(form.salary),
+          departmentId: form.departmentId,
+          branchId: form.branchId,
+          managerId: form.managerId || null,
+          isManager: form.isManager,
+        }
+      : {
+          firstName: form.firstName,
+          lastName: form.lastName,
+          email: form.email,
+          phone: form.phone,
+          jobTitle: form.jobTitle,
+          hireDate: form.hireDate,
+          salary: Number(form.salary),
+          departmentId: form.departmentId,
+          branchId: form.branchId,
+          managerId: form.managerId || null,
+          isManager: form.isManager,
+        };
 
     onSubmit(payload, {
       onSuccess: () => {
+        if (rehire) {
+          setSuccess("İşe dönüş kaydedildi. Çalışanın hesabını yeniden etkinleştirmesi için davet gönderildi.");
+          return;
+        }
         if (employee) {
           setSuccess("Çalışan bilgileri güncellendi.");
           return;
@@ -113,9 +134,9 @@ function EmployeeForm({ employee, departments = [], branches = [], employees = [
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div>
-        <h2 className="font-semibold text-slate-800">{employee ? "Çalışan bilgilerini düzenle" : "Yeni çalışan ekle"}</h2>
+        <h2 className="font-semibold text-slate-800">{rehire ? "Çalışanı yeniden işe al" : employee ? "Çalışan bilgilerini düzenle" : "Yeni çalışan ekle"}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          {employee ? "Çalışanın temel bilgilerini güncelleyin." : "Çalışan kaydedildiğinde hesap aktivasyon daveti gönderilir."}
+          {rehire ? "Yeni işe giriş tarihini, ücretini ve organizasyon atamalarını belirleyin. Çalışan yeni davet bağlantısıyla hesabını yeniden etkinleştirir." : employee ? "Çalışanın temel bilgilerini güncelleyin." : "Çalışan kaydedildiğinde hesap aktivasyon daveti gönderilir."}
         </p>
       </div>
 
@@ -123,13 +144,13 @@ function EmployeeForm({ employee, departments = [], branches = [], employees = [
       {success ? <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700" role="status">{success}</p> : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Input label="Ad" value={form.firstName} onChange={update("firstName")} required />
-        <Input label="Soyad" value={form.lastName} onChange={update("lastName")} required />
+        <Input label="Ad" value={form.firstName} onChange={update("firstName")} disabled={rehire} required />
+        <Input label="Soyad" value={form.lastName} onChange={update("lastName")} disabled={rehire} required />
         <Input label="E-posta" type="email" value={form.email} onChange={update("email")} disabled={Boolean(employee)} required />
-        <Input label="Telefon" type="tel" value={form.phone} onChange={update("phone")} required />
+        <Input label="Telefon" type="tel" value={form.phone} onChange={update("phone")} disabled={rehire} required />
         {employee ? <p className="text-xs text-slate-500 sm:col-span-2">E-posta adresi hesap erişimiyle bağlantılı olduğu için bu ekrandan değiştirilemez.</p> : null}
-        <Input label="Pozisyon" value={form.jobTitle} onChange={update("jobTitle")} required />
-        <Input label="İşe giriş tarihi" type="date" value={form.hireDate} onChange={update("hireDate")} required />
+        <Input label="Pozisyon" value={form.jobTitle} onChange={update("jobTitle")} disabled={rehire} required />
+        <Input label="İşe giriş tarihi" type="date" value={form.hireDate} onChange={update("hireDate")} disabled={Boolean(employee) && !rehire} required />
         <Input label="Aylık ücret (TL)" type="number" min="0.01" step="0.01" value={form.salary} onChange={update("salary")} required />
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-slate-700">Birincil şube</span>
@@ -166,6 +187,30 @@ function EmployeeForm({ employee, departments = [], branches = [], employees = [
         </label>
       </div>
 
+      {employee ? (
+        <section className="rounded-lg border border-slate-200 p-4">
+          <h3 className="text-sm font-semibold text-slate-800">İstihdam geçmişi</h3>
+          {employmentPeriodsQuery.isLoading ? (
+            <p className="mt-2 text-sm text-slate-500">Geçmiş yükleniyor...</p>
+          ) : employmentPeriodsQuery.error ? (
+            <p className="mt-2 text-sm text-red-700" role="alert">İstihdam geçmişi yüklenemedi.</p>
+          ) : employmentPeriodsQuery.data?.length ? (
+            <ol className="mt-3 space-y-3">
+              {employmentPeriodsQuery.data.map((period) => (
+                <li key={period.id} className="border-l-2 border-slate-200 pl-3">
+                  <p className="text-sm font-medium text-slate-800">
+                    {formatDate(period.startDate)} – {period.current ? "Devam ediyor" : period.endDate ? formatDate(period.endDate) + (period.endDateEstimated ? " (tahmini)" : "") : "Ayrılış tarihi eski kayıtlarda bulunmuyor"}
+                  </p>
+                  {period.terminationReason ? <p className="mt-1 text-xs text-slate-500">{period.terminationReason}</p> : null}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">Henüz istihdam geçmişi bulunmuyor.</p>
+          )}
+        </section>
+      ) : null}
+
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="submit" disabled={isPending}>
           {isPending ? "Kaydediliyor..." : employee ? "Değişiklikleri kaydet" : "Çalışanı kaydet"}
@@ -199,7 +244,9 @@ export default function EmployeePage() {
   const updateMutation = useUpdateEmployee();
   const offboardMutation = useOffboardEmployee();
   const resendInvitationMutation = useResendEmployeeInvitation();
+  const rehireMutation = useRehireEmployee();
   const [editingEmployee, setEditingEmployee] = useState(null);
+  const [rehiringEmployee, setRehiringEmployee] = useState(null);
   const employees = employeesQuery.data?.content ?? [];
   const departments = (departmentsQuery.data?.content ?? []).filter(
     (department) => department.status === "ACTIVE"
@@ -224,7 +271,22 @@ export default function EmployeePage() {
         <p className="mt-1 text-sm text-slate-500">Şirket çalışanlarını görüntüleyin, ekleyin ve bilgilerini güncelleyin.</p>
       </header>
 
-      {editingEmployee ? (
+      {rehiringEmployee ? (
+        <EmployeeForm
+          key={rehiringEmployee.id + "-rehire"}
+          employee={rehiringEmployee}
+          rehire
+          departments={departments}
+          branches={branches}
+          employees={employees}
+          onSubmit={(rehire, callbacks) => rehireMutation.mutate(
+            { id: rehiringEmployee.id, rehire },
+            callbacks
+          )}
+          isPending={rehireMutation.isPending}
+          onCancel={() => setRehiringEmployee(null)}
+        />
+      ) : editingEmployee ? (
         <EmployeeForm
           key={editingEmployee.id}
           employee={editingEmployee}
@@ -302,14 +364,24 @@ export default function EmployeePage() {
                     <td className="px-5 py-4"><EmployeeStatus status={employee.status} /></td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => setEditingEmployee(employee)}
-                          className="font-medium text-blue-700 hover:text-blue-900"
-                        >
-                          Düzenle
-                        </button>
                         {employee.status !== "INACTIVE" ? (
+                          <button
+                            type="button"
+                            onClick={() => { setRehiringEmployee(null); setEditingEmployee(employee); }}
+                            className="font-medium text-blue-700 hover:text-blue-900"
+                          >
+                            Düzenle
+                          </button>
+                        ) : null}
+                        {employee.status === "INACTIVE" ? (
+                          <button
+                            type="button"
+                            onClick={() => { setEditingEmployee(null); setRehiringEmployee(employee); }}
+                            className="font-medium text-emerald-700 hover:text-emerald-900"
+                          >
+                            İşe geri al
+                          </button>
+                        ) : (
                           <>
                             <button
                               type="button"
@@ -332,14 +404,28 @@ export default function EmployeePage() {
                                 const confirmed = window.confirm(
                                   `${employee.firstName} ${employee.lastName} adlı çalışanı işten ayrılmış olarak işaretlemek istiyor musunuz? Hesap erişimi kapatılacak.`
                                 );
-                                if (confirmed) offboardMutation.mutate(employee.id);
+                                if (confirmed) {
+                                  const reason = window.prompt("Ayrılış nedeni (isteğe bağlı):");
+                                  if (reason !== null) {
+                                    const now = new Date();
+                                    const endDate = [
+                                      now.getFullYear(),
+                                      String(now.getMonth() + 1).padStart(2, "0"),
+                                      String(now.getDate()).padStart(2, "0"),
+                                    ].join("-");
+                                    offboardMutation.mutate({
+                                      id: employee.id,
+                                      request: { endDate, reason: reason.trim() || null },
+                                    });
+                                  }
+                                }
                               }}
                               className="font-medium text-red-700 hover:text-red-900 disabled:opacity-50"
                             >
                               İşten ayrıldı
                             </button>
                           </>
-                        ) : null}
+                        )}
                       </div>
                     </td>
                   </tr>

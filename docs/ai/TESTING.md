@@ -5,7 +5,7 @@ Backend contains JUnit 5/Mockito service tests across multiple modules plus Post
 
 ## Test layers
 - Backend unit: JUnit 5 + Mockito.
-- Backend integration target: Spring Boot Test against PostgreSQL; the current CI PostgreSQL-backed tests cover selected migrations and constraints, including V41 payroll, V42 shift/attendance/leave, V43 document/invitation and V44 employee-to-department/branch/manager relationships. Integration tests reject a shift assigned across organizations, a correction for an attendance owned by another employee, a leave ledger entry whose employee/organization pair differs, a ledger entry linked to another employee's leave request, a document assigned across organizations and an invitation issued for an employee in another organization. Broader representative-data upgrade coverage remains outstanding.
+- Backend integration target: Spring Boot Test against PostgreSQL; the current CI PostgreSQL-backed tests cover selected migrations and constraints, including V41 payroll, V42 shift/attendance/leave, V43 document/invitation, V44 employee-to-department/branch/manager relationships and V45 employment-period history. Integration tests reject a shift assigned across organizations, a correction for an attendance owned by another employee, a leave ledger entry whose employee/organization pair differs, a ledger entry linked to another employee's leave request, a document assigned across organizations and an invitation issued for an employee in another organization. Broader representative-data upgrade coverage remains outstanding.
 - API/security target: MockMvc + Spring Security Test, alongside the existing service-level authorization regression tests.
 - Frontend component target: Vitest + React Testing Library.
 - End-to-end target: Playwright.
@@ -18,6 +18,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - V42 enforces employee/organization consistency for shift assignments and leave ledger entries, requires assigned shifts to belong to the same organization, and binds attendance corrections and leave-ledger usage entries to their owning employee.
 - V43 enforces employee/organization consistency for documents and invitation tokens.
 - V44 enforces same-organization employee relationships to departments, primary branches and optional direct managers. PostgreSQL integration tests reject each cross-organization relationship and verify the three constraints are installed.
+- V45 creates employment periods, backfills one current period for existing active employees and marks legacy inactive termination dates as unknown/estimated. It enforces same-organization employee ownership, non-overlapping period date order and at most one current period. PostgreSQL integration tests reject cross-organization employment periods and verify the new constraints/index.
 - JWT userId/orgId/role mismatch rejected; disabled user and role change invalidate stale authority. Offboarding increments token version, revokes all refresh sessions, and refresh rotation rejects disabled users.
 - Employee can access only own data.
 - Manager actions restricted to explicitly assigned direct reports; branch/department membership alone grants no access. Salary denied absent explicit permission.
@@ -38,7 +39,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - An employee attempting to cancel another employee's leave request in the same organization receives a not-found response; no leave mutation or balance-ledger reversal is performed.
 
 ## Domain matrix
-**People:** employee without login; owner without employee; optional contact email; invite expiry/resend/revoke; archive/rehire history; non-overlapping assignments and same-tenant relations.
+**People:** employee without login; owner without employee; optional contact email; invite expiry/resend/revoke; employment-period creation, offboarding, rehire, disabled-account reactivation with password reset, estimated legacy termination dates and same-tenant relations. Effective-dated branch/department/manager assignments remain outstanding.
 
 **Leave:** pending/rejected no deduction; approval posts exactly one ledger transaction; cancellation reversal; concurrent approval; employee-row pessimistic locking serializes annual-balance reads and mutations for approval, reversal, adjustment and balance initialization; policy snapshot; overlap/weekend/holiday/hourly/shift/overnight; approver scope. Service tests verify the lock is acquired before annual ledger reads/writes; PostgreSQL concurrency behavior remains part of integration verification.
 

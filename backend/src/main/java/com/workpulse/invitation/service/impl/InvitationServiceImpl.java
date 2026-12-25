@@ -3,6 +3,7 @@ package com.workpulse.invitation.service.impl;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.service.RefreshTokenService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.email.service.EmailOutboxService;
 import com.workpulse.employee.entity.Employee;
@@ -37,6 +38,7 @@ public class InvitationServiceImpl implements InvitationService {
     private final InvitationTokenRepository invitationTokenRepository;
     private final EmailOutboxService emailOutboxService;
     private final UserRepository userRepository;
+    private final RefreshTokenService refreshTokenService;
     private final PasswordEncoder passwordEncoder;
     private final EmployeeRepository employeeRepository;
     private final TenantService tenantService;
@@ -82,20 +84,37 @@ public class InvitationServiceImpl implements InvitationService {
         }
 
         Employee employee = invitation.getEmployee();
-
-        if (userRepository.existsByEmail(employee.getEmail())) {
-            throw new BusinessException("An account already exists for this invitation.");
+        if (employee.getStatus() != EmployeeStatus.ACTIVE) {
+            throw new BusinessException("Only active employees can activate an account.");
         }
 
-        User user = new User();
-        user.setEmail(employee.getEmail());
-        user.setPassword(passwordEncoder.encode(password));
-        user.setRole(Boolean.TRUE.equals(employee.getIsManager()) ? UserRole.MANAGER : UserRole.EMPLOYEE);
-        user.setEnabled(true);
-        user.setOrganization(invitation.getOrganization());
-        user.setEmployee(employee);
+        User linkedUser = userRepository.findByEmployee_IdAndOrganization_Id(
+                employee.getId(), invitation.getOrganization().getId()
+        ).orElse(null);
 
-        userRepository.save(user);
+        if (linkedUser != null) {
+            if (Boolean.TRUE.equals(linkedUser.getEnabled())) {
+                throw new BusinessException("An account already exists for this invitation.");
+            }
+            linkedUser.setPassword(passwordEncoder.encode(password));
+            linkedUser.setRole(Boolean.TRUE.equals(employee.getIsManager()) ? UserRole.MANAGER : UserRole.EMPLOYEE);
+            linkedUser.setEnabled(true);
+            linkedUser.setTokenVersion(Math.addExact(linkedUser.getTokenVersion(), 1));
+            refreshTokenService.revokeAll(linkedUser);
+            userRepository.save(linkedUser);
+        } else {
+            if (userRepository.existsByEmail(employee.getEmail())) {
+                throw new BusinessException("An account already exists for this invitation.");
+            }
+            User user = new User();
+            user.setEmail(employee.getEmail());
+            user.setPassword(passwordEncoder.encode(password));
+            user.setRole(Boolean.TRUE.equals(employee.getIsManager()) ? UserRole.MANAGER : UserRole.EMPLOYEE);
+            user.setEnabled(true);
+            user.setOrganization(invitation.getOrganization());
+            user.setEmployee(employee);
+            userRepository.save(user);
+        }
 
         invitation.setUsed(true);
         invitationTokenRepository.save(invitation);
@@ -120,7 +139,13 @@ public class InvitationServiceImpl implements InvitationService {
                 .filter(value -> value.getStatus() == EmployeeStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("Active employee not found."));
 
-        if (userRepository.existsByEmail(employee.getEmail())) {
+        User linkedUser = userRepository.findByEmployee_IdAndOrganization_Id(
+                employeeId, tenantService.getOrganizationId()
+        ).orElse(null);
+        if (linkedUser != null && Boolean.TRUE.equals(linkedUser.getEnabled())) {
+            throw new BusinessException("An account already exists for this employee.");
+        }
+        if (linkedUser == null && userRepository.existsByEmail(employee.getEmail())) {
             throw new BusinessException("An account already exists for this employee.");
         }
 

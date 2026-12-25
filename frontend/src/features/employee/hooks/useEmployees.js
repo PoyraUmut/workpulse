@@ -10,6 +10,8 @@ import {
   updateEmployee,
   offboardEmployee,
   resendEmployeeInvitation,
+  rehireEmployee,
+  getEmploymentPeriods,
 } from "../api/employeeApi";
 
 export function useEmployees(enabled = true) {
@@ -80,4 +82,24 @@ export function useMyTeam(enabled = true) {
 
 export function useResendEmployeeInvitation() {
   return useMutation({ mutationFn: resendEmployeeInvitation });
+}
+
+export function useRehireEmployee() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: rehireEmployee,
+    onSuccess: (employee) => {
+      queryClient.setQueryData(["employees", employee.id], employee);
+      queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "employment-periods"] });
+    },
+  });
+}
+
+export function useEmployeeEmploymentPeriods(id, enabled = true) {
+  return useQuery({
+    queryKey: ["employees", id, "employment-periods"],
+    queryFn: () => getEmploymentPeriods(id),
+    enabled: enabled && Boolean(id),
+  });
 }

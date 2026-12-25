@@ -1,8 +1,8 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `531e075e7021c57613516dc465b600ff94666a4d`  
-**Working branch:** `workpulse/finalization`  
+**Baseline:** `development/workpulse-mvp` at `81b67805e7ed8b39126b019c9e8ce5846831ad2f`  
+**Working branch:** `workpulse/rehire-history`  
 **Last reviewed:** 2026-12-25
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
@@ -17,8 +17,8 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 
 ## Current verified baseline
 
-- Active development branch: `development/workpulse-mvp`; reviewed head: `531e075`.
-- Flyway schema: V1–V44.
+- Active development branch: `development/workpulse-mvp`; reviewed head: `81b6780`.
+- Flyway schema: V1–V45.
 - Backend and frontend GitHub Actions checks on the reviewed head: 4/4 completed successfully.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
 - The authenticated leave API has a PostgreSQL-backed HTTP vertical integration test.
@@ -37,17 +37,17 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- Correct migration references to V1–V44 and remove stale verification SHAs from current-state claims.
+- Correct migration references to V1–V45 and remove stale verification SHAs from current-state claims.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
 
 ### F-02 — Close remaining code-level MVP workflow gaps
 
-**Status:** queued for code review and implementation on this branch.
+**Status:** in progress; employee department editing, offboarding session revocation and employment-period/rehire workflow are implemented. Effective-dated branch/department/manager assignment history remains.
 
 - Review the complete onboarding path from organization registration through setup, branch/department configuration, employee creation, invitation, activation and first dashboard.
-- Employee profile editing now includes primary department selection as well as branch and manager; backend accepts the department ID and rejects inactive departments on create/update. A focused service test covers persistence of the department assignment. Offboarding now increments the linked user's token version, revokes all refresh sessions, and refresh rotation rejects disabled users; regression tests cover both paths. Effective-dated branch/department/manager history, termination metadata and rehire employment periods remain outstanding. Do not claim rehire support unless separate employment periods are persisted and tested.
+- Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose the employment history. Effective-dated branch/department/manager assignment history remains outstanding.
 - Review manager direct-report authorization consistently across team, leave, shift, attendance and documents. Employees must never be able to submit actions for another employee; managers must never act outside their direct reports.
 - Review shift publication/visibility and the monthly planning workflow for both office and shift-based organizations. A standard-hours customer must not be forced to create shift assignments.
 - Review attendance-to-payroll handoff, approved overtime snapshot, monthly close and employee payslip visibility as one workflow.
@@ -69,7 +69,7 @@ Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer v
 4. Approved overtime -> payroll creation snapshot -> approval/payment -> employee own payslip.
 5. Document upload -> authorized list/download -> cross-employee and unauthorized-role denial.
 6. Trial -> payment request -> Super Admin review -> active subscription -> cancellation/expiry restrictions.
-7. Employee offboarding -> account disabled -> history retained -> rehire behavior if supported.
+7. Employee offboarding -> recorded employment period end -> rehire -> new employment period -> new activation invitation -> password reset/reactivation.
 
 Use isolated tenant fixtures. Assert both success and denial paths, not just HTTP status. Avoid brittle tests that depend on wall-clock dates; use a controlled clock where the current code supports it, otherwise make the time assumptions explicit.
 
@@ -81,7 +81,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 - Keep clean-database migration installation in CI.
 - Add a representative upgrade fixture from an earlier schema/data snapshot, including existing organizations, employees, branches, departments, shifts, attendance, leave, payroll and documents metadata where feasible.
-- Run all migrations through V44 against the fixture.
+- Run all migrations through V45 against the fixture.
 - Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
 - Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
 

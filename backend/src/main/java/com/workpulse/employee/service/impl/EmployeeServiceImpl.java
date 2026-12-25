@@ -17,19 +17,26 @@ import com.workpulse.department.entity.Department;
 import com.workpulse.department.enums.DepartmentStatus;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.employee.dto.request.OffboardEmployeeRequest;
+import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.dto.response.EmployeeEmploymentPeriodResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.entity.EmployeeEmploymentPeriod;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.mapper.EmployeeMapper;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.employee.repository.EmployeeEmploymentPeriodRepository;
 import com.workpulse.employee.service.EmployeeService;
 import com.workpulse.invitation.service.InvitationService;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.payroll.entity.EmployeeSalaryHistory;
 import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +55,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     private final TenantService tenantService;
     private final EmployeeRepository employeeRepository;
+    private final EmployeeEmploymentPeriodRepository employmentPeriodRepository;
     private final DepartmentRepository departmentRepository;
     private final BranchRepository branchRepository;
     private final AuditLogService auditLogService;
@@ -101,6 +109,13 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setManager(resolveManager(request.managerId(), null));
         employee.setIsManager(Boolean.TRUE.equals(request.isManager()));
         Employee savedEmployee = employeeRepository.save(employee);
+        EmployeeEmploymentPeriod initialEmploymentPeriod = new EmployeeEmploymentPeriod();
+        initialEmploymentPeriod.setEmployee(savedEmployee);
+        initialEmploymentPeriod.setOrganization(organization);
+        initialEmploymentPeriod.setStartDate(request.hireDate());
+        initialEmploymentPeriod.setCurrent(true);
+        initialEmploymentPeriod.setEndDateEstimated(false);
+        employmentPeriodRepository.save(initialEmploymentPeriod);
         EmployeeSalaryHistory initialSalary = new EmployeeSalaryHistory();
         initialSalary.setEmployee(savedEmployee);
         initialSalary.setOrganization(organization);
@@ -212,7 +227,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setEmail(request.email());
         employee.setPhone(request.phone());
         employee.setJobTitle(request.jobTitle());
-        employee.setHireDate(request.hireDate());
+        if (!Objects.equals(employee.getHireDate(), request.hireDate())) {
+            throw new BusinessException("Hire date can only be changed through the rehire workflow.");
+        }
         if (!Objects.equals(employee.getSalary(), request.salary())) {
             LocalDate effectiveFrom = LocalDate.now();
             EmployeeSalaryHistory salaryHistory = salaryHistoryRepository
@@ -272,13 +289,39 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Transactional
     @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public void offboard(UUID id) {
+        offboard(id, null);
+    }
 
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public void offboard(UUID id, OffboardEmployeeRequest request) {
         Employee employee = getEmployeeById(id);
 
         if (employeeRepository.existsByManager_Id(employee.getId())) {
             throw new BusinessException("Reassign direct reports before offboarding this manager.");
         }
         if (employee.getStatus() != EmployeeStatus.INACTIVE) {
+            LocalDate today = LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone()));
+            LocalDate endDate = request == null || request.endDate() == null ? today : request.endDate();
+            if (endDate.isAfter(today)) {
+                throw new BusinessException("Termination date cannot be in the future.");
+            }
+            EmployeeEmploymentPeriod period = employmentPeriodRepository
+                    .findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(
+                            employee.getId(), tenantService.getOrganizationId()
+                    )
+                    .orElseThrow(() -> new BusinessException("The active employment period could not be found."));
+            if (endDate.isBefore(period.getStartDate())) {
+                throw new BusinessException("Termination date cannot be before the employment start date.");
+            }
+            period.setEndDate(endDate);
+            String reason = request == null ? null : request.reason();
+            period.setTerminationReason(reason == null || reason.isBlank() ? null : reason.trim());
+            period.setEndDateEstimated(false);
+            period.setCurrent(false);
+            employmentPeriodRepository.save(period);
+
             employee.setStatus(EmployeeStatus.INACTIVE);
             employeeRepository.save(employee);
 
@@ -304,6 +347,89 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public EmployeeResponse rehire(UUID id, RehireEmployeeRequest request) {
+        Employee employee = getEmployeeById(id);
+        if (employee.getStatus() != EmployeeStatus.INACTIVE) {
+            throw new BusinessException("Only inactive employees can be rehired.");
+        }
+        if (request.hireDate().isAfter(LocalDate.now(ZoneId.of(employee.getOrganization().getTimezone())))) {
+            throw new BusinessException("Rehire date cannot be in the future.");
+        }
+
+        UUID organizationId = tenantService.getOrganizationId();
+        EmployeeEmploymentPeriod previousPeriod = employmentPeriodRepository
+                .findFirstByEmployee_IdAndOrganization_IdOrderByStartDateDesc(employee.getId(), organizationId)
+                .orElseThrow(() -> new BusinessException("Previous employment history could not be found."));
+
+        if (Boolean.TRUE.equals(previousPeriod.getCurrent())) {
+            throw new BusinessException("The employee already has an active employment period.");
+        }
+        if (previousPeriod.getEndDate() != null && !request.hireDate().isAfter(previousPeriod.getEndDate())) {
+            throw new BusinessException("Rehire date must be after the previous employment period.");
+        }
+        if (previousPeriod.getEndDate() == null) {
+            if (!Boolean.TRUE.equals(previousPeriod.getEndDateEstimated())
+                    || !request.hireDate().isAfter(previousPeriod.getStartDate())) {
+                throw new BusinessException("The previous employment period has no verified termination date.");
+            }
+            previousPeriod.setEndDate(request.hireDate().minusDays(1));
+            employmentPeriodRepository.save(previousPeriod);
+        }
+        if (salaryHistoryRepository.existsByEmployee_IdAndOrganization_IdAndEffectiveFrom(
+                employee.getId(), organizationId, request.hireDate()
+        )) {
+            throw new BusinessException("A salary history entry already exists for the rehire date.");
+        }
+
+        Department department = departmentRepository.findByIdAndOrganizationId(
+                        request.departmentId(), organizationId)
+                .filter(value -> value.getStatus() == DepartmentStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Active department not found."));
+        Branch branch = branchRepository.findByIdAndOrganizationId(request.branchId(), organizationId)
+                .filter(value -> value.getStatus() == BranchStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
+
+        employee.setHireDate(request.hireDate());
+        employee.setSalary(request.salary());
+        employee.setDepartment(department);
+        employee.setBranch(branch);
+        employee.setManager(resolveManager(request.managerId(), employee.getId()));
+        employee.setIsManager(Boolean.TRUE.equals(request.isManager()));
+        employee.setStatus(EmployeeStatus.ACTIVE);
+        Employee reactivatedEmployee = employeeRepository.save(employee);
+
+        EmployeeEmploymentPeriod newPeriod = new EmployeeEmploymentPeriod();
+        newPeriod.setEmployee(reactivatedEmployee);
+        newPeriod.setOrganization(reactivatedEmployee.getOrganization());
+        newPeriod.setStartDate(request.hireDate());
+        newPeriod.setCurrent(true);
+        newPeriod.setEndDateEstimated(false);
+        employmentPeriodRepository.save(newPeriod);
+
+        EmployeeSalaryHistory salaryHistory = new EmployeeSalaryHistory();
+        salaryHistory.setEmployee(reactivatedEmployee);
+        salaryHistory.setOrganization(reactivatedEmployee.getOrganization());
+        salaryHistory.setEffectiveFrom(request.hireDate());
+        salaryHistory.setSalary(request.salary());
+        salaryHistory.setReason("Salary from rehire");
+        salaryHistory.setCreatedByUserId(tenantService.getUserId());
+        salaryHistoryRepository.save(salaryHistory);
+
+        invitationService.resendInvitation(reactivatedEmployee.getId());
+
+        auditLogService.log(
+                AuditModule.EMPLOYEE,
+                AuditAction.UPDATE,
+                reactivatedEmployee.getId(),
+                "Employee rehired: " + reactivatedEmployee.getFirstName() + " " + reactivatedEmployee.getLastName()
+        );
+
+        return EmployeeMapper.toResponse(reactivatedEmployee);
+    }
+
+    @Override
     @PreAuthorize("hasRole('SUPER_ADMIN')")
     public void delete(UUID id) {
 
@@ -326,6 +452,27 @@ public class EmployeeServiceImpl implements EmployeeService {
         log.info("Employee deleted successfully. Id: {}", id);
     }
 
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public List<EmployeeEmploymentPeriodResponse> findEmploymentPeriods(UUID id) {
+        Employee employee = getEmployeeById(id);
+        return employmentPeriodRepository
+                .findAllByEmployee_IdAndOrganization_IdOrderByStartDateDesc(
+                        employee.getId(), tenantService.getOrganizationId()
+                )
+                .stream()
+                .map(period -> new EmployeeEmploymentPeriodResponse(
+                        period.getId(),
+                        period.getStartDate(),
+                        period.getEndDate(),
+                        period.getTerminationReason(),
+                        period.getEndDateEstimated(),
+                        period.getCurrent()
+                ))
+                .toList();
+    }
 
     private Employee resolveManager(UUID managerId, UUID employeeId) {
         if (managerId == null) {

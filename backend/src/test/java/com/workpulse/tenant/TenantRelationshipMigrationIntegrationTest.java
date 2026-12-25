@@ -245,6 +245,53 @@ class TenantRelationshipMigrationIntegrationTest {
         assertThat(constraintCount).isEqualTo(2);
     }
 
+    @Test
+    void shouldRejectEmploymentPeriodForEmployeeFromAnotherOrganization() {
+        UUID organizationId = insertOrganization("Employment Period Owner");
+        UUID otherOrganizationId = insertOrganization("Other Employment Period Owner");
+        UUID employeeId = insertEmployee(organizationId);
+        LocalDateTime now = LocalDateTime.now();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into employee_employment_periods
+                    (id, employee_id, organization_id, start_date, end_date, termination_reason,
+                     end_date_estimated, is_current, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), employeeId, otherOrganizationId, LocalDate.now(),
+                null, null, false, false, now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldInstallEmploymentPeriodHistoryConstraints() {
+        Integer constraintCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from pg_constraint
+                where conname in (
+                    'fk_employee_employment_period_employee_org',
+                    'ck_employee_employment_period_dates',
+                    'ck_employee_employment_period_current',
+                    'uk_employee_employment_period_start'
+                )
+                """,
+                Integer.class
+        );
+        Integer currentIndexCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from pg_indexes
+                where indexname = 'uk_employee_employment_period_current'
+                """,
+                Integer.class
+        );
+
+        assertThat(constraintCount).isEqualTo(4);
+        assertThat(currentIndexCount).isEqualTo(1);
+    }
+
     private UUID insertOrganization(String label) {
         UUID organizationId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
