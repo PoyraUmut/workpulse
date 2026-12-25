@@ -99,10 +99,10 @@ class SubscriptionPaymentServiceImplTest {
         UUID paymentId = UUID.randomUUID();
         UUID organizationId = UUID.randomUUID();
         UUID reviewerId = UUID.randomUUID();
-        Organization organization = new Organization();
-        organization.setName("WorkPulse Test");
-        organization.setId(organizationId);
-        organization.setTimezone("Europe/Istanbul");
+        Organization organization = mock(Organization.class);
+        when(organization.getName()).thenReturn("WorkPulse Test");
+        when(organization.getId()).thenReturn(organizationId);
+        when(organization.getTimezone()).thenReturn("Europe/Istanbul");
         SubscriptionPayment payment = new SubscriptionPayment();
         payment.setOrganization(organization);
         payment.setPlanCode("STARTER");
@@ -145,9 +145,9 @@ class SubscriptionPaymentServiceImplTest {
     @Test
     void captureDueEmployeeCounts_shouldSnapshotEmployeesEmployedOnTheBillingStartDate() {
         UUID organizationId = UUID.randomUUID();
-        Organization organization = new Organization();
-        organization.setId(organizationId);
-        organization.setTimezone("Europe/Istanbul");
+        Organization organization = mock(Organization.class);
+        when(organization.getId()).thenReturn(organizationId);
+        when(organization.getTimezone()).thenReturn("Europe/Istanbul");
         SubscriptionPayment payment = new SubscriptionPayment();
         payment.setOrganization(organization);
         payment.setStatus(PaymentStatus.APPROVED);
