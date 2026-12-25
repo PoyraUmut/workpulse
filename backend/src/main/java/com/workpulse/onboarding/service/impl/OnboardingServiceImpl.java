@@ -81,6 +81,7 @@ public class OnboardingServiceImpl implements OnboardingService {
         ownerUser.setPassword(passwordEncoder.encode(request.password()));
         ownerUser.setRole(UserRole.ADMIN);
         ownerUser.setEnabled(true);
+        ownerUser.setOrganizationOwner(true);
         ownerUser.setOrganization(savedOrg);
 
         User savedUser = userRepository.save(ownerUser);
