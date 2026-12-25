@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Optional;
@@ -59,7 +60,7 @@ class ShiftAssignmentMaintenanceServiceImplTest {
         UUID organizationId = UUID.randomUUID();
         UUID assignmentId = UUID.randomUUID();
         UUID shiftId = UUID.randomUUID();
-        LocalDateTime originalStart = LocalDateTime.now().plusDays(2);
+        LocalDateTime originalStart = LocalDate.now().plusDays(2).atTime(10, 0);
         ShiftAssignment existing = assignment(originalStart);
         ReflectionTestUtils.setField(existing, "id", assignmentId);
 
