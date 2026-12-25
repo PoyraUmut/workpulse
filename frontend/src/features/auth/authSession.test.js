@@ -49,6 +49,7 @@ test("readSession rejects session data without an access token", () => {
   values.set("workpulse.auth.session", JSON.stringify({ tokenType: "Bearer" }));
 
   assert.equal(readSession(), null);
+  assert.equal(values.has("workpulse.auth.session"), false);
 });
 
 test("clearSession removes the stored session", () => {
