@@ -17,7 +17,7 @@ All notable changes to this project will be documented in this file.
 - Legal parameters are selected using the payroll period start date so mid-period changes are not silently applied to the entire month.
 
 ### Remaining
-- April 2026 meal exemption needs a day-level split for 17–30 April; the current monthly calculation conservatively uses the pre-change rule for April.
+- When April 2026 has no completed attendance records, the calculation conservatively falls back to the pre-change meal rule for the whole month; payroll administrators must ensure attendance is complete before calculating.
 - 2027 income-tax tariff and annual exemption parameters must be loaded after official publication.
 - Legal payroll still needs official-source fixtures and specialist review before production use.
 
