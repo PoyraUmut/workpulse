@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `93094e3678efda5b4ff2dde12e6d4c9608ed446a`  
+**Baseline:** `development/workpulse-mvp` at `bd07b33389664351974d0359f0bbb3c555b2a001`  
 **Working branch:** `workpulse/storage-release`  
 **Last reviewed:** 2026-12-25
 
@@ -17,7 +17,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 
 ## Current verified baseline
 
-- Active development branch: `development/workpulse-mvp`; reviewed head: `93094e3`.
+- Active development branch: `development/workpulse-mvp`; reviewed base head: `bd07b33`; current storage/billing review head is tracked by PR #7.
 - Flyway schema: V1–V47.
 - Backend and frontend GitHub Actions checks on the reviewed head: 4/4 completed successfully.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
@@ -37,7 +37,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- Correct migration references to V1–V47 and remove stale verification SHAs from current-state claims.
+- After PR #7 merges, refresh the current-state verification SHA and migration baseline to the merged development head.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
