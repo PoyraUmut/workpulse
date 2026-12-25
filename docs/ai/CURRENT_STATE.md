@@ -13,7 +13,7 @@
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
-- Docker Compose provisions PostgreSQL, backend and private MinIO object storage for local development.
+- Docker Compose provisions PostgreSQL, backend and private MinIO object storage. The full-stack production profile requires an explicit root `.env` file; database and MinIO readiness gates prevent the backend from starting before dependencies are ready.
 
 ## Implemented product areas
 
@@ -26,6 +26,12 @@
 - Turkish statutory payroll calculation foundation and employee statutory profile.
 - Employee document workspace with role/category restrictions, signature/type validation, local and S3-compatible storage.
 - In-app notifications, email outbox foundation, support tickets, subscription trial/manual payment review and owner-only organization export.
+
+## Deployment and operations
+
+- A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS and MinIO settings; example placeholders must be replaced before deployment.
+- The full-stack Compose command is documented in the root README. Frontend deployment remains separate.
+- Automated database/object-storage backup and a tested restore procedure remain release blockers.
 
 ## Authentication and authorization
 
@@ -55,7 +61,7 @@
 - Email outbox/retry/idempotency needs a complete operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs five Node-based unit tests for role-specific navigation, then builds and lints. A dedicated React component and browser E2E suite is still outstanding.
-- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The branch-head CI run at `d0760aee671610d4cbb88f7e7421e48e46e17cba` passed all 234 backend tests and frontend CI. A duplicate backend run for the same commit failed during the Maven build step before tests; a separate run completed successfully. Subsequent audit-log, subscription, leave service authorization, and payroll tenant-isolation test changes are awaiting CI verification.
+- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The branch-head CI run at `d0760aee671610d4cbb88f7e7421e48e46e17cba` passed all 234 backend tests and frontend CI. A duplicate backend run for the same commit failed during the Maven build step before tests; a separate run completed successfully. Subsequent audit-log, subscription, leave service authorization, payroll tenant-isolation test, and production Compose configuration changes are awaiting CI verification.
 
 ## Release blockers
 
