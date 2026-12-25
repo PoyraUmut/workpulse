@@ -10,11 +10,6 @@ ALTER TABLE subscription_payments
             (period_start IS NULL AND period_end IS NULL)
             OR (period_start IS NOT NULL AND period_end > period_start)
         ),
-    ADD CONSTRAINT ck_subscription_payment_approved_period
-        CHECK (
-            status <> 'APPROVED'
-            OR (period_start IS NOT NULL AND period_end IS NOT NULL)
-        ),
     ADD CONSTRAINT ck_subscription_payment_employee_count
         CHECK (
             (employee_count_snapshot IS NULL AND employee_count_captured_at IS NULL)
