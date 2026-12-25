@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - Approved payroll adjustment deductions are included in statutory net-pay calculation.
 - Legal parameters are selected using the payroll period start date so mid-period changes are not silently applied to the entire month.
 
+- GitHub Actions on branch head `17f56b7356731da5c2d27c6105f4233c81f36507`: backend CI passed (229 tests, zero failures/errors) and frontend CI passed.
 ### Remaining
 - When April 2026 has no completed attendance records, the calculation conservatively falls back to the pre-change meal rule for the whole month; payroll administrators must ensure attendance is complete before calculating.
 - 2027 income-tax tariff and annual exemption parameters must be loaded after official publication.
