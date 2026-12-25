@@ -13,7 +13,7 @@ All notable changes to this project will be documented in this file.
 ### Tenant context request-lifecycle cleanup — 2026-12-25
 
 ### Fixed
-- The JWT filter now clears the thread-bound tenant context for every request path, including requests without a Bearer header and downstream exceptions.
+- The JWT filter clears stale thread-bound tenant context before request processing and clears the authenticated request context after the downstream chain, including requests without a Bearer header and downstream exceptions.
 
 ### Tests
 - Added a regression test that seeds stale tenant context, sends a request without an Authorization header and verifies the context is cleared before downstream processing and after completion.
