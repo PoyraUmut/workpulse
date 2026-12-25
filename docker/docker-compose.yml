@@ -31,8 +31,7 @@ services:
       - ../.env
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_USERNAME: ${POSTGRES_USER:-workpulse}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-workpulse}
 
 volumes:
   postgres_data:
