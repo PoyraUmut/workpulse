@@ -1,8 +1,8 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `bd07b33389664351974d0359f0bbb3c555b2a001`  
-**Working branch:** `workpulse/storage-release`  
+**Baseline:** `development/workpulse-mvp` at `738c3bb` plus finalization documentation refreshes  
+**Working branch:** `development/workpulse-mvp`  
 **Last reviewed:** 2026-12-25
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
@@ -17,11 +17,11 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 
 ## Current verified baseline
 
-- Active development branch: `development/workpulse-mvp`; reviewed base head: `bd07b33`; current storage/billing review head is tracked by PR #7.
+- Active development branch: `development/workpulse-mvp`; PR #7 and PR #8 are merged. Latest code verification head: `738c3bb`.
 - Flyway schema: V1–V47.
-- Backend and frontend GitHub Actions checks on the reviewed head: 4/4 completed successfully.
+- Latest PR #8 backend and frontend GitHub Actions checks both passed; backend executed 312 tests with zero failures. Docker Compose and backup/restore script validations also passed.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
-- The authenticated leave API has a PostgreSQL-backed HTTP vertical integration test.
+- Authenticated leave, shift/attendance and payroll workflows have PostgreSQL-backed HTTP vertical integration tests. The shift test persists manager-created assignments and employee check-in/out; the payroll test persists a statutory snapshot and verifies approval, payment and employee payslip access.
 - Existing Playwright leave/login scenarios mock API responses; they are not backend-connected browser E2E.
 - The S3 adapter now passes a LocalStack-backed S3 compatibility test in CI, including upload/download/delete and missing-object handling. CI also sends a real SMTP message through Mailpit. No live R2 account, production SMTP provider, production deployment or isolated restore drill has been verified.
 - The repository is pre-MVP and must not be described as production-ready.
@@ -37,7 +37,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- After PR #7 merges, refresh the current-state verification SHA and migration baseline to the merged development head.
+- After PR #8, refresh the current-state verification SHA and migration baseline to the merged development head. PR #7 and PR #8 are now merged; the code verification head is `738c3bb`.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
