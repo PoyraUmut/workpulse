@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `development/workpulse-mvp` at `56ca0e2` (2026-12-25). Flyway V47 and PRs #7, #8 and #9 are merged. PR #9 adds document/subscription HTTP/PostgreSQL integration tests and consistent HTTP 403 handling for authenticated access denial. Its code verification passed 314 backend tests and frontend CI. This is an active MVP finalization branch, not a production release; `main` and production are not updated.
+**Snapshot:** `development/workpulse-mvp` after PR #9 merge (2026-12-25). Flyway V47 and PRs #7, #8 and #9 are merged. The latest CI-verified branch head before this documentation refresh was `477b5c7`; backend CI passed 314 tests and frontend CI passed. PR #9 adds document/subscription HTTP/PostgreSQL integration tests and consistent HTTP 403 handling for authenticated access denial. This is an active MVP finalization branch, not a production release; `main` and production are not updated.
 
 ## Overall status
 
@@ -105,7 +105,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 
 - Active development branch: `development/workpulse-mvp`.
 - PR #7 (LocalStack S3/Mailpit integration and subscription billing-period employee-count snapshots), PR #8 (shift/attendance and payroll API integration journeys plus statutory snapshot audit timestamp fix) and PR #9 (document/subscription API journeys plus consistent 403 handling) are merged into `development/workpulse-mvp`. Older documentation/main-branch PR relationships must be reviewed separately before any release to `main`.
-- PR #9 code verification head: `064ecc93a777baa0ca36697916b1c74fd1a857e2` (2026-12-25). Backend CI passed 314 tests with zero failures, including document and subscription HTTP/PostgreSQL workflows; Frontend CI passed. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed. These checks do not prove browser-to-backend E2E, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
+- Latest CI-verified branch head: `477b5c760a2ee40d513c048f24ed6cb618738efa` (2026-12-25). Backend CI passed 314 tests with zero failures, including document and subscription HTTP/PostgreSQL workflows; Frontend CI passed. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed. These checks do not prove browser-to-backend E2E, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
