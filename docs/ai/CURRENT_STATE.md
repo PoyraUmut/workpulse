@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `development/workpulse-mvp` at `738c3bb` (2026-12-25). Flyway V47 is merged into this development branch. This is an active MVP finalization branch, not a production release; the `main` branch and production environment have not been updated by this work.
+**Snapshot:** `development/workpulse-mvp` at `eba99c4` (2026-12-25). Flyway V47, PR #7 and PR #8 are merged into this development branch. Code verification is recorded against `738c3bb`; later commits in this snapshot update release documentation. This is an active MVP finalization branch, not a production release; the `main` branch and production environment have not been updated by this work.
 
 ## Overall status
 
