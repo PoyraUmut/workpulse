@@ -37,6 +37,48 @@ function formatMoney(value) {
   }).format(Number(value ?? 0));
 }
 
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+function printPayslip(payroll) {
+  const printWindow = window.open("", "_blank", "width=900,height=900");
+  if (!printWindow) return;
+  const components = (payroll.components ?? []).map((component) => `
+    <tr><td>${escapeHtml(component.label)}</td><td class="amount">${component.type === "DEDUCTION" ? "−" : ""}${escapeHtml(formatMoney(component.amount))}</td></tr>
+  `).join("");
+  printWindow.document.write(`
+    <!doctype html><html lang="tr"><head><meta charset="utf-8">
+    <title>${escapeHtml(formatPeriod(payroll.payrollPeriod))} bordro</title>
+    <style>
+      body{font-family:Arial,sans-serif;color:#172033;margin:40px}
+      h1{font-size:24px;margin:0 0 8px}.muted{color:#64748b;font-size:13px}
+      table{width:100%;border-collapse:collapse;margin-top:28px}
+      td{padding:12px 8px;border-bottom:1px solid #e2e8f0;font-size:14px}
+      .amount{text-align:right;font-weight:600}
+      .totals{margin-top:24px;display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;padding-top:16px}
+      .net{font-size:24px;font-weight:700}@media print{body{margin:16mm}}
+    </style></head><body>
+      <h1>WorkPulse · Bordro pusulası</h1>
+      <p class="muted">${escapeHtml(payroll.employeeName)} · ${escapeHtml(formatPeriod(payroll.payrollPeriod))}</p>
+      <table><tbody>${components}</tbody></table>
+      <div class="totals"><span>Brüt toplam</span><strong>${escapeHtml(formatMoney(payroll.grossSalary))}</strong></div>
+      <div class="totals"><span>Net ödeme</span><strong class="net">${escapeHtml(formatMoney(payroll.netSalary))}</strong></div>
+      <p class="muted">Durum: ${escapeHtml(payroll.status)} · Ödeme tarihi: ${escapeHtml(payroll.paymentDate ?? "Henüz ödenmedi")}</p>
+    </body></html>
+  `);
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
+}
+
 function formatPeriod(value) {
   if (!value) return "—";
   return new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric" })
@@ -211,6 +253,7 @@ export default function PayrollPage() {
                 <div className="border-t border-slate-100 pt-4">
                   <p className="text-sm text-slate-500">Net ücret</p>
                   <p className="mt-1 text-2xl font-bold text-slate-900">{formatMoney(payroll.netSalary)}</p>
+                  <button type="button" onClick={() => printPayslip(payroll)} className="mt-3 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Yazdır / PDF kaydet</button>
                 </div>
               </article>
             ))}
