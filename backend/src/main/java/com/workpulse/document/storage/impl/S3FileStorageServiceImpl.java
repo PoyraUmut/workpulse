@@ -11,6 +11,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
@@ -50,7 +51,7 @@ public class S3FileStorageServiceImpl implements FileStorageService {
 
             s3Client.putObject(request, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
             return storedFileName;
-        } catch (IOException | S3Exception e) {
+        } catch (IOException | SdkException e) {
             throw new FileStorageException("Failed to store file in private object storage.", e);
         }
     }
@@ -73,8 +74,8 @@ public class S3FileStorageServiceImpl implements FileStorageService {
                     return storedFileName;
                 }
             };
-        } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
+        } catch (SdkException e) {
+            if (e instanceof S3Exception s3Exception && s3Exception.statusCode() == 404) {
                 throw new FileStorageException("File not found.", e);
             }
             throw new FileStorageException("Failed to load file from private object storage.", e);
@@ -91,7 +92,7 @@ public class S3FileStorageServiceImpl implements FileStorageService {
                     .bucket(bucket)
                     .key(storedFileName)
                     .build());
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new FileStorageException("Failed to delete file from private object storage.", e);
         }
     }
