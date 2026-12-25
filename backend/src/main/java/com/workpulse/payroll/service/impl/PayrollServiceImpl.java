@@ -139,7 +139,9 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll savedPayroll = payrollRepository.save(payroll);
         statutoryService.calculateAndSave(savedPayroll);
         savedPayroll = payrollRepository.save(savedPayroll);
-        applicableAdjustments.forEach(adjustment -> adjustment.setAppliedPayroll(savedPayroll));
+        for (PayrollAdjustment adjustment : applicableAdjustments) {
+            adjustment.setAppliedPayroll(savedPayroll);
+        }
         if (!applicableAdjustments.isEmpty()) {
             adjustmentRepository.saveAll(applicableAdjustments);
         }
