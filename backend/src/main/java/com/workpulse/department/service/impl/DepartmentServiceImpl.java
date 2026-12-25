@@ -77,6 +77,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public Page<DepartmentResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -94,6 +95,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public DepartmentResponse findById(UUID id) {
 
         log.info("Fetching department. Id: {}", id);
