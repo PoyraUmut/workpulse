@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Spreadsheet-safe organization exports — 2026-12-25
+
+### Fixed
+- Organization CSV exports now neutralize formula-leading values even when whitespace or a byte-order mark precedes the formula marker, reducing spreadsheet formula-injection risk for user-controlled organization data.
+- Added a regression test using a whitespace-prefixed formula-like organization name.
+
 ### Object-store backup integrity — 2026-12-25
 
 ### Improved
