@@ -31,7 +31,7 @@ fi
 COMPOSE=(docker compose --env-file .env -f docker/docker-compose.yml)
 "${COMPOSE[@]}" stop app
 "${COMPOSE[@]}" exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < "$BACKUP_DIR/workpulse.dump"
-"${COMPOSE[@]}" run --rm --no-deps --entrypoint /bin/sh minio-init -c 'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc mirror --overwrite "/backups/'"$BACKUP_TIMESTAMP"'/documents" local/workpulse-documents'
+"${COMPOSE[@]}" run --rm --no-deps --entrypoint /bin/sh minio-init -c 'mc alias set local http://minio:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc mirror --overwrite --remove "/backups/'"$BACKUP_TIMESTAMP"'/documents" local/workpulse-documents'
 "${COMPOSE[@]}" up -d app
 
 printf 'Restore completed from: %s\n' "$BACKUP_DIR"
