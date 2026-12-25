@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `workpulse/storage-release`, based on `development/workpulse-mvp` at `bd07b33`. This review branch includes Flyway V47 and is not a production release. Its base development branch includes V46 and remains under draft PR #2, not yet merged to `main`.
+**Snapshot:** `development/workpulse-mvp` at `738c3bb` (2026-12-25). Flyway V47 is merged into this development branch. This is an active MVP finalization branch, not a production release; the `main` branch and production environment have not been updated by this work.
 
 ## Overall status
 
@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V47 on this review branch (base development branch: V1–V46).
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V47 on `development/workpulse-mvp`.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
@@ -25,8 +25,8 @@
 - Annual leave ledger operations now take a PostgreSQL pessimistic write lock on the employee row before checking or changing the yearly balance. Approval deductions, cancellation reversals, balance adjustments and lazy allocation are serialized per employee to prevent concurrent requests from spending the same balance. Service regression tests cover lock-before-ledger access; verify PostgreSQL behavior in CI.
 
 - Shift templates and employee assignments, recurrence, overnight shifts, overlap protection, history-preserving edit/cancel.
-- Attendance check-in/out, break tracking, shift-aware lateness/early departure/overtime, approval, correction requests and authorized recovery. Check-in rejects a second attendance record for the same employee/work date, including after a prior check-out, before reaching the database unique constraint.
-- Payroll creation, effective-dated salary history, approved adjustments, overtime-minute snapshots, approval/payment, monthly period close and employee/manager own-payroll view.
+- Attendance check-in/out, break tracking, shift-aware lateness/early departure/overtime, approval, correction requests and authorized recovery. Check-in rejects a second attendance record for the same employee/work date, including after a prior check-out, before reaching the database unique constraint. `AttendanceApiIntegrationTest` now verifies through real HTTP and PostgreSQL that a manager can create/assign a shift and the employee can clock in/out, with persisted assignment and attendance assertions.
+- Payroll creation, effective-dated salary history, approved adjustments, overtime-minute snapshots, approval/payment, monthly period close and employee/manager own-payroll view. `PayrollApiIntegrationTest` verifies HTTP payroll creation, statutory snapshot persistence, approval, payment and employee own-payslip retrieval against PostgreSQL.
 - Turkish statutory payroll calculation foundation and employee statutory profile.
 - Employee document workspace with role/category restrictions, signature/type validation, local and S3-compatible storage.
 - In-app notifications, email outbox foundation, support tickets, subscription trial/manual payment review and owner-only organization export.
@@ -70,7 +70,7 @@
 
 ## Tenant isolation baseline closure
 
-- The bounded MVP tenant-isolation checklist is complete on `development/workpulse-mvp`: JWT/database identity validation, request-scoped tenant context cleanup, one-time review of employee/payroll/attendance/leave/shift/document/report/export/service access boundaries, database ownership constraints through V46, and targeted cross-organization regression coverage. Latest backend and frontend CI runs for commit `dd26b32405c768d13ba78e8d96c0cf899227e87f` both passed. Do not repeat the same audit without a new defect or changed feature. Remaining live-provider, operational recovery and backend-connected E2E work is tracked separately.
+- The bounded MVP tenant-isolation checklist is complete on `development/workpulse-mvp`: JWT/database identity validation, request-scoped tenant context cleanup, one-time review of employee/payroll/attendance/leave/shift/document/report/export/service access boundaries, database ownership constraints through V46, and targeted cross-organization regression coverage. The current development head `738c3bb` also passes backend and frontend CI; the latest backend run executed 312 tests with zero failures. Do not repeat the same audit without a new defect or changed feature. Remaining live-provider, operational recovery and backend-connected E2E work is tracked separately.
 
 ## Tenant context lifecycle
 
@@ -81,8 +81,8 @@
 - The Spring Boot S3 adapter uses AWS SDK v2 and path-style requests. CI exercises the adapter against LocalStack S3 for upload, download, delete and missing-object behavior. This verifies the S3-compatible application path, not Cloudflare R2 credentials or account policy. No live R2 integration, least-privilege token verification, production SMTP authentication/deliverability, malware scanning, retention policy, provider-native versioning, local-to-cloud migration or recovery drill has been completed.
 - Email outbox now recovers a concurrent duplicate enqueue race through the database unique constraint and returns the existing message ID; a regression test covers the constraint-conflict path. Delivery is at-least-once: a crash after SMTP acceptance but before marking the row SENT can cause a retry and duplicate delivery. Exactly-once SMTP delivery is not guaranteed; provider-side monitoring and permanent-failure alerting remain operational tasks. SMTP delivery semantics, retry/backoff under real provider failures, stale-claim recovery and duplicate-delivery monitoring still need operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
-- Frontend CI runs Node-based regression tests for role-specific navigation, JWT role decoding, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests direct production-preview routes, runs Playwright Chromium browser checks for required/native email validation, protected-route redirection, mocked login/dashboard navigation, employee leave submission and manager leave approval, and lints. These API-mocked tests do not validate backend persistence or server-side authorization. Live-backend business-journey E2E coverage and dedicated React component tests remain outstanding.
-- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. V41 payroll and V42 shift/attendance/leave tenant constraints have dedicated PostgreSQL integration coverage; verify the latest branch-head CI after these migrations before treating it as green.
+- Frontend CI runs Node-based regression tests for role-specific navigation, JWT role decoding, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests direct production-preview routes, runs Playwright Chromium browser checks for required/native email validation, protected-route redirection, mocked login/dashboard navigation, employee leave submission and manager leave approval, and lints. These API-mocked browser tests do not validate backend persistence or server-side authorization. Separate backend HTTP/PostgreSQL integration tests now cover leave, shift/attendance and payroll API journeys; browser-to-backend E2E, onboarding, documents, subscription and offboarding API journeys remain outstanding.
+- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The latest branch-head CI on `738c3bb` passed all 312 backend tests, including `LeaveApiIntegrationTest`, `AttendanceApiIntegrationTest`, `PayrollApiIntegrationTest`, LocalStack S3 and Mailpit SMTP integration tests.
 
 ## Release blockers
 
@@ -90,7 +90,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 
 | Priority | Gap | Required exit |
 |---|---|---|
-| P1 | Core journeys lack backend-connected browser E2E coverage | Onboarding, leave, shift/attendance, payroll, documents and subscription journeys pass against PostgreSQL and a running API |
+| P1 | Core journeys lack complete backend-connected browser E2E coverage | Backend HTTP/PostgreSQL integration now covers leave, shift/attendance and payroll. Add onboarding/invitation, document HTTP authorization and subscription payment lifecycle integration, then browser-to-backend coverage for the critical workflows |
 | P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V47 |
 | P1 | Live R2 account and recovery are not verified | Private R2 bucket, scoped token, anonymous-access denial, real upload/download/delete, wrong-bucket denial and isolated restore pass; LocalStack S3 CRUD compatibility is already covered in CI |
 | P1 | Backup/restore and production operations are not verified | Daily encrypted/off-site backup, isolated restore drill, measured RPO <= 24h / RTO <= 8h, monitoring and runbooks |
@@ -104,8 +104,8 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 ## Branch and verification notes
 
 - Active development branch: `development/workpulse-mvp`.
-- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. PR #3 (finalization documentation/department editing), PR #4 (offboarding session revocation), PR #5 (employment periods/rehire) and PR #6 (effective-dated assignment history) have been merged into development. Storage compatibility and billing-period employee-count snapshots are under review in PR #7 on `workpulse/storage-release`; its CI results are pending. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
-- Latest reviewed development commit: `bd07b33389664351974d0359f0bbb3c555b2a001` (2026-12-25). PR #5 and PR #6 passed Backend CI and Frontend CI before merge. PR #7 is under CI review on this branch. Backend verification includes Compose validation, backup/restore shell syntax, Maven build/tests and selected PostgreSQL migration/constraint tests. Frontend verification includes Node regression tests, production build, route smoke checks, Playwright Chromium checks and lint. Browser API responses are mocked; these results do not prove all live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
+- PR #7 (LocalStack S3/Mailpit integration and subscription billing-period employee-count snapshots) and PR #8 (shift/attendance and payroll API integration journeys plus statutory snapshot audit timestamp fix) are merged into `development/workpulse-mvp`. Older documentation/main-branch PR relationships must be reviewed separately before any release to `main`.
+- Latest reviewed development commit: `738c3bbf0e449754cc50725abc2f1399c42ba212` (2026-12-25). PR #7 and PR #8 are merged. Backend CI passed 312 tests with zero failures, including live HTTP/PostgreSQL leave, shift/attendance and payroll workflows, LocalStack S3 and Mailpit SMTP integration. Frontend CI, Docker Compose validation and backup/restore script validation passed. These checks do not prove browser-to-backend E2E, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
