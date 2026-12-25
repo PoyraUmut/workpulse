@@ -36,6 +36,7 @@ services:
       MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST in the root .env file}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:?Set MAIL_USERNAME in the root .env file}
+      MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME}}
       MAIL_PASSWORD: ${MAIL_PASSWORD:?Set MAIL_PASSWORD in the root .env file}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Set MFA_ENCRYPTION_KEY in the root .env file}
