@@ -137,6 +137,51 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("9875.00"), snapshot.getEmployerSgk());
     }
 
+
+    @Test
+    void calculateAndSave_shouldApplyMealAndTransportExemptionsSeparatelyForTaxAndSgk() {
+        profile.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.CASH);
+        profile.setTransportPaymentType(EmployeePayrollProfile.TransportPaymentType.PUBLIC_TRANSPORT_CARD);
+        Payroll payroll = payroll(new BigDecimal("40000.00"));
+        payroll.setMealAllowance(new BigDecimal("6000.00"));
+        payroll.setTransportAllowance(new BigDecimal("3000.00"));
+        payroll.setGrossSalary(new BigDecimal("49000.00"));
+
+        PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 20);
+
+        assertEquals(new BigDecimal("42840.00"), snapshot.getSgkBase());
+        assertEquals(new BigDecimal("33574.00"), snapshot.getIncomeTaxBase());
+        assertEquals(new BigDecimal("204.78"), snapshot.getStampTax());
+        assertEquals(20, snapshot.getWorkedDays());
+    }
+
+    @Test
+    void calculateAndSave_shouldUseSocialSecuritySupportRatesForRetiredEmployees() {
+        profile.setInsuranceType(EmployeePayrollProfile.InsuranceType.SOCIAL_SECURITY_SUPPORT);
+        Payroll payroll = payroll(new BigDecimal("50000.00"));
+
+        PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 30);
+
+        assertEquals(new BigDecimal("3750.00"), snapshot.getEmployeeSgk());
+        assertEquals(new BigDecimal("0.00"), snapshot.getEmployeeUnemployment());
+        assertEquals(new BigDecimal("12375.00"), snapshot.getEmployerSgk());
+        assertEquals(new BigDecimal("0.00"), snapshot.getEmployerUnemployment());
+    }
+
+    @Test
+    void calculateAndSave_shouldContinueCumulativeTaxAfterEmployerChange() {
+        profile.setPreviousEmployerTaxYear(2026);
+        profile.setPreviousEmployerCumulativeTaxBase(new BigDecimal("100000.00"));
+        profile.setPreviousEmployerTaxWithheldBeforeExemption(new BigDecimal("15000.00"));
+        Payroll payroll = payroll(new BigDecimal("50000.00"));
+
+        PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 30);
+
+        assertEquals(new BigDecimal("142500.00"), snapshot.getCumulativeIncomeTaxBase());
+        assertEquals(new BigDecimal("6375.00"), snapshot.getIncomeTaxBeforeExemption());
+        assertEquals(new BigDecimal("2163.67"), snapshot.getIncomeTax());
+    }
+
     private Payroll payroll(BigDecimal gross) {
         Payroll payroll = new Payroll();
         payroll.setEmployee(employee);
