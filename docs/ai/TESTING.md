@@ -54,7 +54,11 @@ The CI browser suite currently covers required login fields, native email-format
 6. Document upload -> HR review -> unauthorized download denied.
 7. Termination -> account disabled -> future shifts reviewed -> history retained.
 
-### Tenant context lifecycle
+### Employee relationship tenant integrity
+
+Migration V44 adds composite foreign keys for employee-to-department, employee-to-branch and employee-to-manager relationships. The PostgreSQL migration integration suite verifies that inserting an employee with a department, branch or manager from another organization is rejected. These database constraints complement, but do not replace, backend tenant-scoped authorization and repository queries.
+
+## Tenant context lifecycle
 
 The JWT authentication filter must clear `TenantContext` on every request path, including requests without a Bearer token and requests where downstream processing throws. `JwtAuthenticationFilterTest.clearsStaleTenantContextWhenRequestHasNoBearerToken` verifies that a pre-existing thread-local tenant value is absent before the downstream chain executes and remains cleared afterward. This protects pooled servlet threads from carrying tenant identity into a later request.
 
