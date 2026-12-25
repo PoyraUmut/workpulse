@@ -68,6 +68,13 @@ public final class PayrollMapper {
         if (payroll.getAdjustmentDeductions() != null && payroll.getAdjustmentDeductions().compareTo(java.math.BigDecimal.ZERO) > 0) {
             components.add(new PayrollComponentResponse("ADJUSTMENT_DEDUCTIONS", "Bordro düzeltme kesintisi", "DEDUCTION", payroll.getAdjustmentDeductions()));
         }
+        if (payroll.getStatutorySnapshot() != null) {
+            var statutory = payroll.getStatutorySnapshot();
+            components.add(new PayrollComponentResponse("EMPLOYEE_SGK", "SGK işçi primi", "DEDUCTION", statutory.getEmployeeSgk()));
+            components.add(new PayrollComponentResponse("EMPLOYEE_UNEMPLOYMENT", "İşsizlik sigortası işçi payı", "DEDUCTION", statutory.getEmployeeUnemployment()));
+            components.add(new PayrollComponentResponse("INCOME_TAX", "Gelir vergisi", "DEDUCTION", statutory.getIncomeTax()));
+            components.add(new PayrollComponentResponse("STAMP_TAX", "Damga vergisi", "DEDUCTION", statutory.getStampTax()));
+        }
         response.setComponents(components);
         response.setStatus(payroll.getStatus());
         response.setPaymentDate(payroll.getPaymentDate());

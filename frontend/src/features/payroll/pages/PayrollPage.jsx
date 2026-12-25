@@ -147,6 +147,7 @@ export default function PayrollPage() {
       setProfileMealType(profile.mealPaymentType);
       setProfileTransportType(profile.transportPaymentType);
       setProfileWorkedDays(String(profile.workedDays));
+      setPayrollWorkedDays(String(profile.workedDays));
       setPreviousEmployerTaxYear(profile.previousEmployerTaxYear ? String(profile.previousEmployerTaxYear) : "");
       setPreviousEmployerTaxBase(String(profile.previousEmployerCumulativeTaxBase ?? 0));
       setPreviousEmployerTaxWithheld(String(profile.previousEmployerTaxWithheldBeforeExemption ?? 0));
