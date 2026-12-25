@@ -24,7 +24,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmployee_IdAndOrganization_Id(UUID employeeId, UUID organizationId);
 
-    @EntityGraph(attributePaths = "employee")
+    @EntityGraph(attributePaths = {"employee", "assignedRole"})
     Page<User> findAllByOrganization_Id(java.util.UUID organizationId, Pageable pageable);
 
     @EntityGraph(attributePaths = "employee")
