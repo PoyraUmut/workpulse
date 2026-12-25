@@ -62,6 +62,19 @@ public class PayrollStatutorySnapshot extends BaseEntity {
     @Column(name = "worked_days", nullable = false)
     private Integer workedDays;
 
+    @Column(name = "meal_eligible_days", nullable = false)
+    private Integer mealEligibleDays;
+
+    @Column(name = "meal_eligible_days_before_change", nullable = false)
+    private Integer mealEligibleDaysBeforeChange;
+
+    @Column(name = "meal_eligible_days_after_change", nullable = false)
+    private Integer mealEligibleDaysAfterChange;
+
+    @Column(name = "transport_eligible_days", nullable = false)
+    private Integer transportEligibleDays;
+
+
     @Column(name = "gross_earnings", nullable = false, precision = 14, scale = 2)
     private BigDecimal grossEarnings;
 
