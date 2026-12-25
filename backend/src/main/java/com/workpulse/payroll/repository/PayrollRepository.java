@@ -41,20 +41,20 @@ public interface PayrollRepository extends JpaRepository<Payroll, UUID> {
             LocalDate payrollPeriod
     );
 
-    @EntityGraph(attributePaths = "employee")
+    @EntityGraph(attributePaths = {"employee", "statutorySnapshot"})
     Page<Payroll> findAllByEmployeeOrganizationId(
             UUID organizationId,
             Pageable pageable
     );
 
-    @EntityGraph(attributePaths = "employee")
+    @EntityGraph(attributePaths = {"employee", "statutorySnapshot"})
     Page<Payroll> findAllByEmployeeIdAndEmployeeOrganizationId(
             UUID employeeId,
             UUID organizationId,
             Pageable pageable
     );
 
-    @EntityGraph(attributePaths = "employee")
+    @EntityGraph(attributePaths = {"employee", "statutorySnapshot"})
     Optional<Payroll> findByIdAndEmployeeOrganizationId(
             UUID payrollId,
             UUID organizationId
