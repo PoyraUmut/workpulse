@@ -107,6 +107,7 @@ class OrganizationDataExportServiceTest {
         when(organization.getStatus()).thenReturn(null);
         when(branchRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(departmentRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(userRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(employeeRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(leaveRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(leaveBalanceEntryRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
@@ -133,7 +134,7 @@ class OrganizationDataExportServiceTest {
         }
 
         assertTrue(entries.containsAll(List.of(
-                "organization.csv", "branches.csv", "departments.csv", "employees.csv", "leaves.csv", "leave-balance-ledger.csv",
+                "organization.csv", "branches.csv", "departments.csv", "users.csv", "employees.csv", "leaves.csv", "leave-balance-ledger.csv",
                 "attendance.csv", "attendance-corrections.csv", "shifts.csv", "payroll.csv",
                 "payroll-periods.csv", "documents.csv", "export-metadata.csv")));
         assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
