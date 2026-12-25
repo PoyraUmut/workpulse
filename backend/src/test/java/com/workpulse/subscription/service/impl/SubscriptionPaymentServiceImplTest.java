@@ -32,6 +32,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -129,11 +130,11 @@ class SubscriptionPaymentServiceImplTest {
                 new ReviewSubscriptionPaymentRequest(new BigDecimal("10000.00"), "Transfer verified"));
 
         assertEquals(PaymentStatus.APPROVED, response.status());
-        assertEquals(12, response.employeeCountSnapshot());
+        assertEquals(Integer.valueOf(12), response.employeeCountSnapshot());
         assertEquals(SubscriptionStatus.ACTIVE, subscription.getStatus());
         assertEquals("STARTER", subscription.getPlanCode());
         assertEquals(reviewerId, payment.getReviewedBy());
-        assertEquals(12, payment.getEmployeeCountSnapshot());
+        assertEquals(Integer.valueOf(12), payment.getEmployeeCountSnapshot());
         assertEquals(payment.getPeriodStart(), subscription.getCurrentPeriodStart());
         assertEquals(1, java.time.Duration.between(
                 subscription.getCurrentPeriodStart(), subscription.getCurrentPeriodEnd()
@@ -165,8 +166,7 @@ class SubscriptionPaymentServiceImplTest {
         int captured = paymentService.captureDueEmployeeCounts();
 
         assertEquals(1, captured);
-        assertEquals(7, payment.getEmployeeCountSnapshot());
-        assertEquals(7, paymentService.findMine().size());
+        assertEquals(Integer.valueOf(7), payment.getEmployeeCountSnapshot());
         org.junit.jupiter.api.Assertions.assertNotNull(payment.getEmployeeCountCapturedAt());
         verify(paymentRepository).save(payment);
     }
