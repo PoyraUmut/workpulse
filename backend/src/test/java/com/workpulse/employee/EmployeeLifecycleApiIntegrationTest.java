@@ -206,7 +206,7 @@ class EmployeeLifecycleApiIntegrationTest {
         jdbcTemplate.update(
                 "insert into users (id, organization_id, employee_id, email, password, role, enabled, is_organization_owner, token_version, mfa_enabled, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 adminUserId, organizationId, null, adminEmail, passwordEncoder.encode(PASSWORD),
-                "ADMIN", true, false, 0, false, now, now
+                "ADMIN", true, false, 0, true, now, now
         );
 
         return new TestOrganization(organizationId, branchId, departmentId, adminUserId, adminEmail, employeeEmail);
