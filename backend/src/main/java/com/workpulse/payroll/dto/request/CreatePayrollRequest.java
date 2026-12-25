@@ -3,6 +3,8 @@ package com.workpulse.payroll.dto.request;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -16,6 +18,10 @@ public class CreatePayrollRequest {
 
     @NotNull(message = "Employee id is required.")
     private UUID employeeId;
+
+    @Min(0)
+    @Max(30)
+    private Integer workedDays;
 
     @NotNull(message = "Payroll period is required.")
     private LocalDate payrollPeriod;

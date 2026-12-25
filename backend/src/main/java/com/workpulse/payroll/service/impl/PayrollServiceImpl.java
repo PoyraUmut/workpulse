@@ -116,7 +116,13 @@ public class PayrollServiceImpl implements PayrollService {
             throw new BusinessException("No effective salary is available for this payroll period.");
         }
         Payroll payroll = PayrollMapper.toEntity(request, employee);
-        payroll.setBaseSalary(effectiveSalary);
+        int workedDays = request.getWorkedDays() == null ? 30 : request.getWorkedDays();
+        if (workedDays < 0 || workedDays > 30) {
+            throw new BusinessException("Payroll worked days must be between 0 and 30.");
+        }
+        BigDecimal earnedBaseSalary = effectiveSalary.multiply(BigDecimal.valueOf(workedDays))
+                .divide(new BigDecimal("30"), 2, java.math.RoundingMode.HALF_UP);
+        payroll.setBaseSalary(earnedBaseSalary);
         payroll.setPayrollPeriod(normalizedPeriod);
         List<PayrollAdjustment> applicableAdjustments = adjustmentRepository
                 .findAllByEmployee_IdAndOrganization_IdAndAdjustmentPeriodAndStatusAndAppliedPayrollIsNull(
@@ -137,7 +143,7 @@ public class PayrollServiceImpl implements PayrollService {
         calculatePayroll(payroll);
 
         Payroll savedPayroll = payrollRepository.save(payroll);
-        statutoryService.calculateAndSave(savedPayroll);
+        statutoryService.calculateAndSave(savedPayroll, workedDays);
         savedPayroll = payrollRepository.save(savedPayroll);
         for (PayrollAdjustment adjustment : applicableAdjustments) {
             adjustment.setAppliedPayroll(savedPayroll);

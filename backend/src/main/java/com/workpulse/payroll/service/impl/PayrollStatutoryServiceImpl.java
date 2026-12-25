@@ -37,7 +37,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
 
     @Override
     @Transactional
-    public PayrollStatutorySnapshot calculateAndSave(Payroll payroll) {
+    public PayrollStatutorySnapshot calculateAndSave(Payroll payroll, Integer requestedWorkedDays) {
         YearMonth period = YearMonth.from(payroll.getPayrollPeriod());
         LocalDate yearStart = period.atDay(1).withDayOfYear(1);
         List<PayrollLegalParameter> effectiveRules = legalParameterRepository.findEffective(period.atEndOfMonth());
@@ -51,7 +51,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         EmployeePayrollProfile profile = profileRepository
                 .findByEmployee_IdAndOrganization_Id(payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId())
                 .orElseGet(() -> createDefaultProfile(payroll));
-        int workedDays = profile.getWorkedDays() == null ? 30 : profile.getWorkedDays();
+        int workedDays = requestedWorkedDays == null ? (profile.getWorkedDays() == null ? 30 : profile.getWorkedDays()) : requestedWorkedDays;
         if (workedDays < 0 || workedDays > 30) {
             throw new BusinessException("Payroll worked days must be between 0 and 30.");
         }

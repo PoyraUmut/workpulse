@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
 import { useEmployees } from "../../employee/hooks/useEmployees";
@@ -108,6 +108,7 @@ export default function PayrollPage() {
   const [mealAllowance, setMealAllowance] = useState("0");
   const [transportAllowance, setTransportAllowance] = useState("0");
   const [deduction, setDeduction] = useState("0");
+  const [payrollWorkedDays, setPayrollWorkedDays] = useState("30");
   const [salaryEffectiveFrom, setSalaryEffectiveFrom] = useState(new Date().toISOString().slice(0, 10));
   const [salaryAmount, setSalaryAmount] = useState("");
   const [salaryReason, setSalaryReason] = useState("");
@@ -138,7 +139,7 @@ export default function PayrollPage() {
   const payrolls = payrollsQuery.data?.content ?? [];
   const employees = employeesQuery.data?.content ?? [];
   const selectedEmployee = employees.find((employee) => employee.id === employeeId);
-  useMemo(() => {
+  useEffect(() => {
     const profile = payrollProfileQuery.data;
     if (profile) {
       setProfileInsuranceType(profile.insuranceType);
@@ -165,6 +166,7 @@ export default function PayrollPage() {
     .some((value) => (value.split(".")[1] ?? "").length > 2);
   const invalidPayrollAmounts = Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0)
     || hasInvalidPrecision
+    || !Number.isInteger(Number(payrollWorkedDays)) || Number(payrollWorkedDays) < 0 || Number(payrollWorkedDays) > 30
     || payrollAmounts.deduction > grossPreview;
 
   const submitAdjustment = (event) => {
@@ -207,6 +209,7 @@ export default function PayrollPage() {
       {
         employeeId,
         payrollPeriod,
+        workedDays: Number(payrollWorkedDays),
         baseSalary: Number(baseSalary),
         overtimePayment: Number(overtimePayment),
         bonus: Number(bonus),
@@ -223,6 +226,7 @@ export default function PayrollPage() {
           setMealAllowance("0");
           setTransportAllowance("0");
           setDeduction("0");
+          setPayrollWorkedDays("30");
         },
       }
     );
@@ -370,6 +374,7 @@ export default function PayrollPage() {
               const nextEmployee = employees.find((employee) => employee.id === nextId);
               setBaseSalary(nextEmployee?.salary == null ? "" : String(nextEmployee.salary));
               setSalaryAmount(nextEmployee?.salary == null ? "" : String(nextEmployee.salary));
+              setPayrollWorkedDays(payrollProfileQuery.data?.workedDays == null ? "30" : String(payrollProfileQuery.data.workedDays));
             }} className="w-full rounded-lg border border-slate-300 px-3 py-2.5">
               <option value="">Çalışan seçin</option>
               {employees.filter((employee) => employee.status === "ACTIVE").map((employee) => (
@@ -380,6 +385,10 @@ export default function PayrollPage() {
           <label className="space-y-1 text-sm text-slate-600">
             <span>Bordro dönemi</span>
             <input required type="date" value={payrollPeriod} onChange={(event) => setPayrollPeriod(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+          </label>
+          <label className="space-y-1 text-sm text-slate-600">
+            <span>Ücretli gün (0–30)</span>
+            <input required min="0" max="30" step="1" type="number" value={payrollWorkedDays} onChange={(event) => setPayrollWorkedDays(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
           <label className="space-y-1 text-sm text-slate-600">
             <span>Temel ücret (₺)</span>
@@ -407,7 +416,7 @@ export default function PayrollPage() {
             <input required min="0" step="0.01" type="number" value={deduction} onChange={(event) => setDeduction(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
         </div>
-        <p className="text-xs text-slate-500">Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Vergi, SGK, işsizlik ve damga vergisi kesintileri sunucu tarafında yürürlükteki dönem parametreleriyle hesaplanır. Yan hak istisnaları ödeme biçimine ve çalışılan güne göre uygulanır.</p>
+        <p className="text-xs text-slate-500">Ücretli gün sayısına göre aylık temel ücret ve SGK alt/üst sınırları orantılanır. Onaylanmış fazla mesai süresi seçilen ay için otomatik kaydedilir. Vergi, SGK, işsizlik ve damga vergisi kesintileri sunucu tarafında yürürlükteki dönem parametreleriyle hesaplanır. Yan hak istisnaları ödeme biçimine ve çalışılan güne göre uygulanır.</p>
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
           <h3 className="text-sm font-semibold text-slate-800">Brüt tutar önizlemesi</h3>
           <div className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
