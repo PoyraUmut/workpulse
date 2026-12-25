@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 
+import { readRoleFromAccessToken } from "../../../lib/jwt";
+
 import {
   useCreateSupportTicket,
   useReplyToSupportTicket,
@@ -31,16 +33,6 @@ const PRIORITY_LABELS = {
   URGENT: "Acil",
 };
 
-function getRole(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    return JSON.parse(decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=")).role ?? null;
-  } catch {
-    return null;
-  }
-}
-
 function formatDate(value) {
   return value
     ? new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
@@ -49,7 +41,7 @@ function formatDate(value) {
 
 export default function SupportPage() {
   const accessToken = useSelector((state) => state.auth.session?.accessToken ?? "");
-  const role = getRole(accessToken);
+  const role = readRoleFromAccessToken(accessToken);
   const isPlatform = role === "SUPER_ADMIN";
   const isAdmin = role === "ADMIN";
   const ticketsQuery = useSupportTickets(isPlatform);
