@@ -364,6 +364,9 @@ class PayrollServiceImplTest {
         assertEquals(new BigDecimal("100.00"), payroll.getAdjustmentEarnings());
         assertEquals(PayrollAdjustmentStatus.APPROVED, adjustment.getStatus());
         verify(statutoryService).calculateAndSave(payroll, 30);
+        verify(payrollRepository).findByEmployeeIdAndPayrollPeriodAndEmployeeOrganizationId(
+                employeeId, LocalDate.of(2026, 12, 1), organizationId
+        );
     }
 
     private void stubCreatePayroll() {
