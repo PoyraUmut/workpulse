@@ -129,6 +129,17 @@ class PayrollStatutoryServiceImplTest {
     }
 
     @Test
+    void calculateAndSave_shouldSubtractApprovedAdjustmentDeductionsFromNetPay() {
+        Payroll payroll = payroll(new BigDecimal("50000.00"));
+        payroll.setDeduction(new BigDecimal("250.00"));
+        payroll.setAdjustmentDeductions(new BigDecimal("750.00"));
+
+        service.calculateAndSave(payroll, 30);
+
+        assertEquals(new BigDecimal("39207.23"), payroll.getNetSalary());
+    }
+
+    @Test
     void calculateAndSave_shouldApplyCumulativeTaxBracketsAndEmployerIncentive() {
         profile.setEmployerIncentive(EmployeePayrollProfile.EmployerIncentive.TWO_POINT);
         when(snapshotRepository.sumPriorIncomeTaxBase(any(), any(), any())).thenReturn(new BigDecimal("180000.00"));
