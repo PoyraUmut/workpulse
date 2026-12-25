@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
+import { readRoleFromAccessToken } from "../../../lib/jwt";
 import {
   useApproveLeaveRequest,
   useCancelOwnLeaveRequest,
@@ -21,17 +22,6 @@ const LEAVE_TYPES = [
   ["BEREAVEMENT", "Vefat izni"],
   ["OTHER", "Diğer"],
 ];
-
-function readRoleFromToken(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    const normalized = decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=");
-    return JSON.parse(normalized).role ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function getLocalDateValue() {
   const now = new Date();
@@ -176,7 +166,7 @@ function LeaveRequestForm({ onSubmit, isPending }) {
 
 export default function LeavePage() {
   const session = useSelector((state) => state.auth.session);
-  const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
+  const role = readRoleFromAccessToken(session?.accessToken ?? "");
   const isEmployee = role === "EMPLOYEE";
   const canDecide = role === "ADMIN" || role === "SUPER_ADMIN" || role === "MANAGER";
   const canAccess = isEmployee || canDecide;
