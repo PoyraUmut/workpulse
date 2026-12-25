@@ -55,6 +55,11 @@ export async function getEmploymentPeriods(id) {
   return response.data;
 }
 
+export async function getAssignmentHistory(id) {
+  const response = await api.get(`/api/v1/employees/${id}/assignments`);
+  return response.data;
+}
+
 export async function getMyTeam() {
   const response = await api.get("/api/v1/employees/my-team", {
     params: { page: 0, size: 100, sort: "lastName,asc" },
