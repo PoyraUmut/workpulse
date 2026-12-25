@@ -68,7 +68,7 @@
 
 ## Tenant context lifecycle
 
-- The JWT authentication filter clears the thread-local tenant context in a `finally` block for all request paths, including requests without a Bearer token. A regression test verifies stale context is cleared before the downstream chain runs. This is request-thread hygiene; it does not replace organization-scoped repository queries, authorization checks or database tenant constraints.
+- The JWT authentication filter clears stale thread-local tenant context before processing each request and clears the current request context in a `finally` block. Regression tests verify unauthenticated requests cannot inherit a previous tenant and authenticated requests receive only the database-revalidated tenant during the request. This is request-thread hygiene; it does not replace organization-scoped repository queries, authorization checks or database tenant constraints.
 
 ## Documents and operations
 
