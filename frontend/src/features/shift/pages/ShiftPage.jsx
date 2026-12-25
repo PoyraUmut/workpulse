@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 
+import { readRoleFromAccessToken } from "../../../lib/jwt";
+
 import { useEmployees, useMyTeam } from "../../employee/hooks/useEmployees";
 import {
   useCreateShiftAssignments,
@@ -28,17 +30,6 @@ const weekdays = [
   ["SUNDAY", "Pazar"],
 ];
 
-function readRoleFromToken(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    const normalized = decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=");
-    return JSON.parse(normalized).role ?? null;
-  } catch {
-    return null;
-  }
-}
-
 function formatDateTime(value) {
   if (!value) return "—";
   return new Intl.DateTimeFormat("tr-TR", {
@@ -49,7 +40,7 @@ function formatDateTime(value) {
 
 export default function ShiftPage() {
   const session = useSelector((state) => state.auth.session);
-  const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
+  const role = readRoleFromAccessToken(session?.accessToken ?? "");
   const isAdmin = role === "ADMIN";
   const isManager = role === "MANAGER";
   const [historyMode, setHistoryMode] = useState(false);
