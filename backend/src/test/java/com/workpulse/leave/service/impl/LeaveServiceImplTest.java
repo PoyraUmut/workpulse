@@ -130,6 +130,50 @@ class LeaveServiceImplTest {
         verifyNoInteractions(auditLogService);
     }
 
+    @Test
+    void findAll_shouldLimitManagerResultsToDirectReports() {
+        UUID organizationId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Employee manager = employee(UUID.randomUUID(), "Ada", "Lovelace");
+        manager.setIsManager(true);
+        User managerUser = mock(User.class);
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(managerUser));
+        when(managerUser.getEmployee()).thenReturn(manager);
+
+        leaveService.findAll(org.springframework.data.domain.Pageable.unpaged());
+
+        verify(leaveRepository).findAllByEmployee_Manager_IdAndEmployee_Organization_Id(
+                manager.getId(), organizationId, org.springframework.data.domain.Pageable.unpaged());
+        verify(leaveRepository, never()).findAllByEmployeeOrganizationId(any(), any());
+    }
+
+    @Test
+    void cancelOwn_shouldRejectLeaveBelongingToAnotherEmployeeInSameOrganization() {
+        UUID organizationId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID leaveId = UUID.randomUUID();
+        Employee currentEmployee = employee(UUID.randomUUID(), "Current", "Employee");
+        Employee otherEmployee = employee(UUID.randomUUID(), "Other", "Employee");
+        User currentUser = mock(User.class);
+        LeaveRequest otherEmployeesLeave = pendingLeave(leaveId, otherEmployee);
+        otherEmployeesLeave.setStartDate(LocalDate.now().plusDays(5));
+        when(tenantService.getRole()).thenReturn(UserRole.EMPLOYEE);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(currentUser));
+        when(currentUser.getEmployee()).thenReturn(currentEmployee);
+        when(leaveRepository.findByIdAndEmployeeOrganizationId(leaveId, organizationId))
+                .thenReturn(Optional.of(otherEmployeesLeave));
+
+        assertThrows(ResourceNotFoundException.class, () -> leaveService.cancelOwn(leaveId));
+
+        verify(leaveRepository, never()).save(any());
+        verifyNoInteractions(leaveBalanceService);
+    }
+
     private void setId(BaseEntity entity, UUID id) {
         try {
             Field field = BaseEntity.class.getDeclaredField("id");
