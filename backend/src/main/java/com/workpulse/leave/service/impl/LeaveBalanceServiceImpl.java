@@ -2,6 +2,8 @@ package com.workpulse.leave.service.impl;
 
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.leave.dto.response.LeaveBalanceResponse;
 import com.workpulse.leave.entity.LeaveBalanceEntry;
 import com.workpulse.leave.entity.LeaveRequest;
@@ -22,12 +24,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LeaveBalanceServiceImpl implements LeaveBalanceService {
 
+    private final EmployeeRepository employeeRepository;
     private final LeaveBalanceEntryRepository entryRepository;
     private final OrganizationSettingsRepository settingsRepository;
 
     @Override
     @Transactional
     public LeaveBalanceResponse getCurrentBalance(Employee employee) {
+        employee = lockEmployee(employee);
         int year = LocalDate.now().getYear();
         ensureAllocation(employee, year);
         return buildBalance(employee, year);
@@ -36,6 +40,7 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
     @Override
     @Transactional
     public void recordUsage(LeaveRequest leave) {
+        Employee employee = lockEmployee(leave.getEmployee());
         if (leave.getLeaveType() != LeaveType.ANNUAL) {
             return;
         }
@@ -45,8 +50,8 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
             throw new BusinessException("Annual leave requests must be within one calendar year.");
         }
 
-        ensureAllocation(leave.getEmployee(), year);
-        LeaveBalanceResponse balance = buildBalance(leave.getEmployee(), year);
+        ensureAllocation(employee, year);
+        LeaveBalanceResponse balance = buildBalance(employee, year);
         if (balance.remainingDays() < leave.getTotalDays()) {
             throw new BusinessException("Insufficient annual leave balance. Remaining days: " + balance.remainingDays());
         }
@@ -61,6 +66,7 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
     @Override
     @Transactional
     public void reverseUsage(LeaveRequest leave) {
+        lockEmployee(leave.getEmployee());
         if (leave.getLeaveType() != LeaveType.ANNUAL) {
             return;
         }
@@ -80,6 +86,7 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
     @Override
     @Transactional
     public LeaveBalanceResponse adjustBalance(Employee employee, int daysDelta, String reason) {
+        employee = lockEmployee(employee);
         if (daysDelta == 0) {
             throw new BusinessException("A balance adjustment must change the balance by at least one day.");
         }
@@ -99,6 +106,12 @@ public class LeaveBalanceServiceImpl implements LeaveBalanceService {
         entry.setDescription(reason);
         entryRepository.save(entry);
         return buildBalance(employee, year);
+    }
+
+    private Employee lockEmployee(Employee employee) {
+        return employeeRepository.findByIdAndOrganizationIdForUpdate(
+                employee.getId(), employee.getOrganization().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found."));
     }
 
     private void ensureAllocation(Employee employee, int year) {
