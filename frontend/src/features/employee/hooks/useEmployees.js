@@ -12,6 +12,7 @@ import {
   resendEmployeeInvitation,
   rehireEmployee,
   getEmploymentPeriods,
+  getAssignmentHistory,
 } from "../api/employeeApi";
 
 export function useEmployees(enabled = true) {
@@ -92,7 +93,16 @@ export function useRehireEmployee() {
       queryClient.setQueryData(["employees", employee.id], employee);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
       queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "employment-periods"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "assignments"] });
     },
+  });
+}
+
+export function useEmployeeAssignmentHistory(id, enabled = true) {
+  return useQuery({
+    queryKey: ["employees", id, "assignments"],
+    queryFn: () => getAssignmentHistory(id),
+    enabled: enabled && Boolean(id),
   });
 }
 
