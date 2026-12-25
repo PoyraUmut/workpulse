@@ -22,8 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class S3FileStorageServiceImplTest {
@@ -121,6 +124,77 @@ class S3FileStorageServiceImplTest {
                 .thenThrow(SdkClientException.create("connection failed"));
 
         assertThrows(FileStorageException.class, () -> storageService.delete(storedName));
+    }
+
+
+    @Test
+    void store_shouldUseConfiguredPrivateBucketAndDetectedMetadata() throws Exception {
+        MultipartFile file = mock(MultipartFile.class);
+        byte[] content = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
+        when(file.isEmpty()).thenReturn(false);
+        when(file.getOriginalFilename()).thenReturn("report.pdf");
+        when(file.getBytes()).thenReturn(content);
+        when(file.getInputStream()).thenReturn(new ByteArrayInputStream(content));
+        when(file.getSize()).thenReturn((long) content.length);
+
+        storageService.store(file);
+
+        verify(s3Client).putObject(argThat(request ->
+                request.bucket().equals("workpulse-documents")
+                        && request.contentType().equals("application/pdf")
+                        && request.contentLength().equals((long) content.length)
+                        && request.key().matches("[0-9a-fA-F-]{36}\\\\.pdf")
+        ), any(software.amazon.awssdk.core.sync.RequestBody.class));
+    }
+
+    @Test
+    void load_shouldUseConfiguredPrivateBucketAndRequestedObjectKey() {
+        String storedName = UUID.randomUUID() + ".pdf";
+        byte[] content = "%PDF-1.7 test".getBytes(StandardCharsets.US_ASCII);
+        when(s3Client.getObjectAsBytes(any(GetObjectRequest.class)))
+                .thenReturn(ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), content));
+
+        storageService.load(storedName);
+
+        verify(s3Client).getObjectAsBytes(argThat(request ->
+                request.bucket().equals("workpulse-documents")
+                        && request.key().equals(storedName)
+        ));
+    }
+
+    @Test
+    void load_shouldTranslateMissingObjectIntoStorageException() {
+        String storedName = UUID.randomUUID() + ".pdf";
+        when(s3Client.getObjectAsBytes(any(GetObjectRequest.class)))
+                .thenThrow(software.amazon.awssdk.services.s3.model.NoSuchKeyException.builder()
+                        .statusCode(404)
+                        .message("The specified key does not exist.")
+                        .build());
+
+        assertThrows(FileStorageException.class, () -> storageService.load(storedName));
+    }
+
+    @Test
+    void delete_shouldUseConfiguredPrivateBucketAndRequestedObjectKey() {
+        String storedName = UUID.randomUUID() + ".pdf";
+
+        storageService.delete(storedName);
+
+        verify(s3Client).deleteObject(argThat(request ->
+                request.bucket().equals("workpulse-documents")
+                        && request.key().equals(storedName)
+        ));
+    }
+
+    @Test
+    void store_shouldNotContactS3WhenFileValidationFails() throws Exception {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.isEmpty()).thenReturn(false);
+        when(file.getOriginalFilename()).thenReturn("report.pdf");
+        when(file.getBytes()).thenReturn("not a pdf".getBytes(StandardCharsets.US_ASCII));
+
+        assertThrows(FileStorageException.class, () -> storageService.store(file));
+        verifyNoInteractions(s3Client);
     }
 
     private byte[] read(Resource resource) {
