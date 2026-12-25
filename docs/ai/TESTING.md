@@ -1,14 +1,14 @@
 # Testing Strategy and Acceptance Criteria
 
 ## Current baseline
-Backend contains JUnit 5/Mockito service unit tests across multiple modules. Frontend package currently has no dedicated Vitest/RTL/Playwright setup. This is target strategy, not current coverage.
+Backend contains JUnit 5/Mockito service tests across multiple modules plus PostgreSQL-backed Spring Boot migration/constraint tests in CI. Frontend CI runs Node-based regression tests for role navigation, authentication-session handling and API error normalization, followed by production build, lint and preview-server smoke checks. Dedicated Vitest/React Testing Library component tests and a full Playwright browser E2E suite are not yet present. This section distinguishes existing coverage from the target strategy below.
 
 ## Test layers
 - Backend unit: JUnit 5 + Mockito.
-- Backend integration: Spring Boot Test + Testcontainers PostgreSQL.
-- API/security: MockMvc + Spring Security Test.
-- Frontend component: Vitest + React Testing Library.
-- End-to-end: Playwright.
+- Backend integration target: Spring Boot Test against PostgreSQL; the current CI PostgreSQL-backed tests cover selected migrations and constraints. Broader representative-data upgrade coverage remains outstanding.
+- API/security target: MockMvc + Spring Security Test, alongside the existing service-level authorization regression tests.
+- Frontend component target: Vitest + React Testing Library.
+- End-to-end target: Playwright.
 - Static/build: Maven, npm lint/build.
 Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent substitute.
 
@@ -68,7 +68,7 @@ Before running the production stack:
 6. Run `bash docker/backup.sh`; verify the database checksum and that the timestamped `documents/` directory contains the expected objects. Restore to an isolated bucket/database with `bash docker/restore.sh YYYYMMDDTHHMMSSZ`, verify document counts and checksums, and confirm the script's `--delete` sync behavior removes objects absent from the selected backup.
 7. For an existing MinIO deployment, stop writes and take a verified database and object-store backup before migration. Copy all objects to R2 without deleting the source, compare object counts and per-object checksums, switch the endpoint only after verification, and retain the old copy until the isolated restore drill succeeds.
 
-The scripts use AWS CLI `s3 sync`; they do not create buckets or configure provider-side retention. Configure lifecycle/retention separately in the provider dashboard/API after legal retention requirements are approved. R2's S3 compatibility matrix must be checked before relying on S3 features beyond the application's current PutObject/GetObject/DeleteObject and CLI sync operations. CI currently validates Compose interpolation and shell syntax only; it does not validate credentials, live API compatibility, private-bucket authorization, data migration or recovery. Never commit real credentials or paste them into chat/issues.
+The scripts use AWS CLI `s3 sync`; they do not create buckets or configure provider-side retention. Configure lifecycle/retention separately in the provider dashboard/API after legal retention requirements are approved. R2's S3 compatibility matrix must be checked before relying on S3 features beyond the application's current PutObject/GetObject/DeleteObject and CLI sync operations. On the current branch head, CI validates Compose interpolation and shell syntax, then completes the backend build/unit tests and frontend regression/build/lint/smoke checks. It does not validate credentials, live API compatibility, private-bucket authorization, data migration or recovery. Never commit real credentials or paste them into chat/issues.
 
 ## Statutory payroll year-boundary guard
 
