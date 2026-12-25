@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 if [[ ! -f .env ]]; then
-  printf '%s\\n' "Missing root .env file. Copy .env.example and configure production secrets first." >&2
+  printf '%s\n' "Missing root .env file. Copy .env.example and configure production secrets first." >&2
   exit 1
 fi
 
@@ -17,7 +17,7 @@ set +a
 : "${S3_BUCKET:?S3_BUCKET is required in .env}"
 : "${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID is required in .env}"
 : "${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY is required in .env}"
-command -v aws >/dev/null 2>&1 || { printf '%s\\n' "AWS CLI v2 is required on the host for object-store backups." >&2; exit 1; }
+command -v aws >/dev/null 2>&1 || { printf '%s\n' "AWS CLI v2 is required on the host for object-store backups." >&2; exit 1; }
 
 export AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
 export AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
@@ -35,10 +35,10 @@ COMPOSE=(docker compose --env-file .env -f docker/docker-compose.yml)
 aws s3 sync "s3://$S3_BUCKET" "$BACKUP_DIR/documents" --endpoint-url "$S3_ENDPOINT" --only-show-errors
 
 if [[ ! -s "$BACKUP_DIR/workpulse.dump" ]]; then
-  printf '%s\\n' "Database backup is empty; backup is considered failed." >&2
+  printf '%s\n' "Database backup is empty; backup is considered failed." >&2
   exit 1
 fi
 
 (cd "$BACKUP_DIR" && sha256sum workpulse.dump > workpulse.dump.sha256)
 
-printf 'Backup completed: %s\\n' "$BACKUP_DIR"
+printf 'Backup completed: %s\n' "$BACKUP_DIR"
