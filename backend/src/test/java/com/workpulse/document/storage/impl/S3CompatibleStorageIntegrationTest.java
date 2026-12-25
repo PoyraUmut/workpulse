@@ -12,7 +12,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.DeleteBucketRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.S3Configuration;
+import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.net.URI;
@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class S3CompatibleStorageIntegrationTest {
 
     @Test
-    void shouldStoreLoadDeleteAndKeepObjectsPrivateAgainstMinio() {
+    void shouldStoreLoadDeleteAndKeepObjectsPrivateAgainstMinio() throws Exception {
         String endpoint = System.getenv("S3_TEST_ENDPOINT");
         String accessKey = System.getenv("S3_TEST_ACCESS_KEY");
         String secretKey = System.getenv("S3_TEST_SECRET_KEY");
@@ -42,8 +42,10 @@ class S3CompatibleStorageIntegrationTest {
                 .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
                 .build();
 
+        boolean bucketCreated = false;
         try {
             client.createBucket(CreateBucketRequest.builder().bucket(bucket).build());
+            bucketCreated = true;
 
             S3FileStorageServiceImpl storage = new S3FileStorageServiceImpl(client);
             ReflectionTestUtils.setField(storage, "bucket", bucket);
@@ -57,7 +59,7 @@ class S3CompatibleStorageIntegrationTest {
 
             String storedFileName = storage.store(file);
             assertTrue(storedFileName.matches("[0-9a-fA-F-]{36}\\.pdf"));
-            assertArrayEquals(content, storage.load(storedFileName).getContentAsByteArray());
+            assertArrayEquals(content, storage.load(storedFileName).getInputStream().readAllBytes());
             assertThrows(S3Exception.class, () -> anonymousClient.getObjectAsBytes(
                     GetObjectRequest.builder().bucket(bucket).key(storedFileName).build()
             ));
@@ -66,7 +68,9 @@ class S3CompatibleStorageIntegrationTest {
             assertThrows(FileStorageException.class, () -> storage.load(storedFileName));
         } finally {
             try {
-                client.deleteBucket(DeleteBucketRequest.builder().bucket(bucket).build());
+                if (bucketCreated) {
+                    client.deleteBucket(DeleteBucketRequest.builder().bucket(bucket).build());
+                }
             } finally {
                 anonymousClient.close();
                 client.close();
