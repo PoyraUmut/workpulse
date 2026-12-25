@@ -96,7 +96,6 @@ class EmployeeServiceImplTest {
   when(period.getStartDate()).thenReturn(LocalDate.of(2025,1,1));
   when(employmentPeriodRepository.findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(id,orgId)).thenReturn(Optional.of(period));
   when(assignment.getEffectiveFrom()).thenReturn(LocalDate.of(2025,1,1));
-  when(assignment.getLegacySnapshot()).thenReturn(false);
   when(assignmentHistoryRepository.findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(id,orgId)).thenReturn(Optional.of(assignment));
   when(userRepository.findByEmployee_Id(id)).thenReturn(Optional.of(user));
   LocalDate terminationDate=LocalDate.of(2026,10,31);
