@@ -175,6 +175,12 @@ class JwtAuthenticationFilterTest {
     @Test
     void doesNotInvokeFilterChainAgainWhenDownstreamThrowsIllegalArgumentException() {
         when(jwtService.extractUsername("empty-token")).thenReturn(null);
+        TenantContext.setCurrentUser(new TenantInfo(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UserRole.MANAGER,
+                "manager@workpulse.test"
+        ));
         AtomicInteger invocations = new AtomicInteger();
         FilterChain chain = (servletRequest, servletResponse) -> {
             invocations.incrementAndGet();
@@ -185,6 +191,7 @@ class JwtAuthenticationFilterTest {
                 request("Bearer empty-token"), new MockHttpServletResponse(), chain
         ));
         assertEquals(1, invocations.get());
+        assertNull(TenantContext.getCurrentUser());
     }
 
     private User createUser(UUID userId, UUID organizationId, boolean enabled) {
