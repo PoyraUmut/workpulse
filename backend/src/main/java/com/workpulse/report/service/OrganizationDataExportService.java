@@ -84,7 +84,7 @@ public class OrganizationDataExportService {
                     organization.getPhone(), organization.getTimezone(), organization.getCurrency(),
                     organization.getStatus()));
 
-            writePages(zip, "employees.csv",
+            writePages(zip, "employees.csv", new String[]{"employee_id", "first_name", "last_name", "email", "phone", "job_title", "hire_date", "status", "salary", "is_owner", "is_manager", "department", "branch", "manager", "created_at"},
                     pageable -> employeeRepository.findAllByOrganizationId(organization.getId(), pageable),
                     (writer, employee) -> writeRow(writer,
                             employee.getId(), employee.getFirstName(), employee.getLastName(), employee.getEmail(),
@@ -94,7 +94,7 @@ public class OrganizationDataExportService {
                             employee.getManager() == null ? "" : employee.getManager().getFullName(),
                             employee.getCreatedAt()));
 
-            writePages(zip, "leaves.csv",
+            writePages(zip, "leaves.csv", new String[]{"leave_id", "employee_id", "employee_name", "leave_type", "start_date", "end_date", "total_days", "reason", "status", "approved_by", "approved_at", "created_at"},
                     pageable -> leaveRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
                     (writer, leave) -> writeRow(writer,
                             leave.getId(), leave.getEmployee().getId(), leave.getEmployee().getFullName(),
@@ -103,7 +103,7 @@ public class OrganizationDataExportService {
                             leave.getApprovedBy() == null ? "" : leave.getApprovedBy().getFullName(),
                             leave.getApprovedAt(), leave.getCreatedAt()));
 
-            writePages(zip, "attendance.csv",
+            writePages(zip, "attendance.csv", new String[]{"attendance_id", "employee_id", "employee_name", "work_date", "check_in", "check_out", "scheduled_start", "scheduled_end", "scheduled_break_minutes", "actual_break_minutes", "late_minutes", "working_minutes", "overtime_minutes", "overtime_approval_status", "overtime_decided_by_user_id", "overtime_decided_at", "status", "notes"},
                     pageable -> attendanceRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
                     (writer, attendance) -> writeRow(writer,
                             attendance.getId(), attendance.getEmployee().getId(),
@@ -115,7 +115,7 @@ public class OrganizationDataExportService {
                             attendance.getOvertimeApprovalStatus(), attendance.getOvertimeDecidedByUserId(),
                             attendance.getOvertimeDecidedAt(), attendance.getStatus(), attendance.getNotes()));
 
-            writePages(zip, "shifts.csv",
+            writePages(zip, "shifts.csv", new String[]{"assignment_id", "employee_id", "employee_name", "shift_name", "shift_start_time", "shift_end_time", "start_at", "end_at", "active", "created_at"},
                     pageable -> shiftAssignmentRepository.findAllForOrganization(organization.getId(), pageable),
                     (writer, assignment) -> writeRow(writer,
                             assignment.getId(), assignment.getEmployee().getId(),
@@ -124,7 +124,7 @@ public class OrganizationDataExportService {
                             assignment.getStartAt(), assignment.getEndAt(), assignment.getActive(),
                             assignment.getCreatedAt()));
 
-            writePages(zip, "payroll.csv",
+            writePages(zip, "payroll.csv", new String[]{"payroll_id", "employee_id", "employee_name", "payroll_period", "base_salary", "approved_overtime_minutes", "overtime_payment", "bonus", "meal_allowance", "transport_allowance", "deduction", "gross_salary", "net_salary", "status", "payment_date"},
                     pageable -> payrollRepository.findAllByEmployeeOrganizationId(organization.getId(), pageable),
                     (writer, payroll) -> writeRow(writer,
                             payroll.getId(), payroll.getEmployee().getId(), payroll.getEmployee().getFullName(),
@@ -144,7 +144,7 @@ public class OrganizationDataExportService {
     }
 
     private void writeDocumentManifest(ZipOutputStream zip, java.util.UUID organizationId) throws IOException {
-        writePages(zip, "documents.csv",
+        writePages(zip, "documents.csv", new String[]{"document_id", "employee_id", "employee_name", "file_name", "file_type", "file_size", "category", "archive_path", "created_at"},
                 pageable -> documentRepository.findAllByOrganizationId(organizationId, pageable),
                 (writer, document) -> writeRow(writer,
                         document.getId(), document.getEmployee().getId(), document.getEmployee().getFullName(),
@@ -174,11 +174,13 @@ public class OrganizationDataExportService {
     private <T> void writePages(
             ZipOutputStream zip,
             String entryName,
+            String[] headers,
             Function<Pageable, Page<T>> query,
             BiConsumer<BufferedWriter, T> rowWriter
     ) throws IOException {
         zip.putNextEntry(new ZipEntry(entryName));
         BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(zip, StandardCharsets.UTF_8));
+        writeRow(writer, (Object[]) headers);
         int pageNumber = 0;
         Page<T> page;
         do {
@@ -219,7 +221,7 @@ public class OrganizationDataExportService {
             return "";
         }
         String text = String.valueOf(value);
-        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
+        if (!text.isEmpty() && "=+-@\\t\\r\\n".indexOf(text.charAt(0)) >= 0) {
             text = "'" + text;
         }
         return "\"" + text.replace("\"", "\"\"") + "\"";
