@@ -108,15 +108,19 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         long priorPayrollMonths = snapshotRepository.countPriorSnapshots(
                 payroll.getEmployee().getId(), yearStart, period.atDay(1));
         BigDecimal priorMinimumWageCumulativeBase = minimumWageTaxBase.multiply(BigDecimal.valueOf(priorPayrollMonths));
-        BigDecimal minimumWageTaxExemption = taxFor(priorMinimumWageCumulativeBase.add(minimumWageTaxBase), brackets)
-                .subtract(taxFor(priorMinimumWageCumulativeBase, brackets)).max(BigDecimal.ZERO)
-                .min(taxBeforeExemption);
+        BigDecimal minimumWageTaxExemption = Boolean.FALSE.equals(profile.getMinimumWageExemptionEnabled())
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : taxFor(priorMinimumWageCumulativeBase.add(minimumWageTaxBase), brackets)
+                    .subtract(taxFor(priorMinimumWageCumulativeBase, brackets)).max(BigDecimal.ZERO)
+                    .min(taxBeforeExemption);
         BigDecimal incomeTax = taxBeforeExemption.subtract(minimumWageTaxExemption).max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal stampTaxBeforeExemption = percent(gross, rules.getStampTaxRate().multiply(HUNDRED));
-        BigDecimal minimumWageStampExemption = rules.getMinimumWageGross().multiply(days).divide(THIRTY, 8, RoundingMode.HALF_UP)
-                .multiply(rules.getStampTaxRate()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal minimumWageStampExemption = Boolean.FALSE.equals(profile.getMinimumWageExemptionEnabled())
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : rules.getMinimumWageGross().multiply(days).divide(THIRTY, 8, RoundingMode.HALF_UP)
+                    .multiply(rules.getStampTaxRate()).setScale(2, RoundingMode.HALF_UP);
         BigDecimal stampTax = stampTaxBeforeExemption.subtract(minimumWageStampExemption).max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
 

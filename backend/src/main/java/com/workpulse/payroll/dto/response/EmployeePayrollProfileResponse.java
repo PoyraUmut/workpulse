@@ -10,6 +10,7 @@ public record EmployeePayrollProfileResponse(
         EmployeePayrollProfile.MealPaymentType mealPaymentType,
         EmployeePayrollProfile.TransportPaymentType transportPaymentType,
         Integer workedDays,
+        Boolean minimumWageExemptionEnabled,
         Integer previousEmployerTaxYear,
         BigDecimal previousEmployerCumulativeTaxBase,
         BigDecimal previousEmployerTaxWithheldBeforeExemption

@@ -120,6 +120,7 @@ export default function PayrollPage() {
   const [profileMealType, setProfileMealType] = useState("CASH");
   const [profileTransportType, setProfileTransportType] = useState("CASH");
   const [profileWorkedDays, setProfileWorkedDays] = useState("30");
+  const [profileMinimumWageExemption, setProfileMinimumWageExemption] = useState(true);
   const [previousEmployerTaxYear, setPreviousEmployerTaxYear] = useState("");
   const [previousEmployerTaxBase, setPreviousEmployerTaxBase] = useState("0");
   const [previousEmployerTaxWithheld, setPreviousEmployerTaxWithheld] = useState("0");
@@ -148,6 +149,7 @@ export default function PayrollPage() {
       setProfileMealType(profile.mealPaymentType);
       setProfileTransportType(profile.transportPaymentType);
       setProfileWorkedDays(String(profile.workedDays));
+      setProfileMinimumWageExemption(profile.minimumWageExemptionEnabled !== false);
       setPayrollWorkedDays(String(profile.workedDays));
       setPreviousEmployerTaxYear(profile.previousEmployerTaxYear ? String(profile.previousEmployerTaxYear) : "");
       setPreviousEmployerTaxBase(String(profile.previousEmployerCumulativeTaxBase ?? 0));
@@ -355,11 +357,12 @@ export default function PayrollPage() {
             <label className="space-y-1 text-sm text-slate-600"><span>Ücretli gün</span><input type="number" min="0" max="30" value={profileWorkedDays} onChange={(event) => setProfileWorkedDays(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
             <label className="space-y-1 text-sm text-slate-600"><span>Yemek ödeme şekli</span><select value={profileMealType} onChange={(event) => setProfileMealType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5"><option value="CASH">Nakit</option><option value="MEAL_CARD">Yemek kartı</option><option value="ON_PREMISES">İşyerinde yemek</option></select></label>
             <label className="space-y-1 text-sm text-slate-600"><span>Ulaşım ödeme şekli</span><select value={profileTransportType} onChange={(event) => setProfileTransportType(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5"><option value="CASH">Nakit</option><option value="PUBLIC_TRANSPORT_CARD">Toplu taşıma kartı</option><option value="EMPLOYER_TRANSPORT">İşveren servisi</option></select></label>
+            <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={profileMinimumWageExemption} onChange={(event) => setProfileMinimumWageExemption(event.target.checked)} /> Asgari ücret gelir/damga vergisi istisnası bu işverende uygulansın</label>
             <label className="space-y-1 text-sm text-slate-600"><span>Önceki işveren vergi yılı</span><input type="number" min="2020" max="2100" value={previousEmployerTaxYear} onChange={(event) => setPreviousEmployerTaxYear(event.target.value)} placeholder="Yoksa boş bırakın" className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
             <label className="space-y-1 text-sm text-slate-600"><span>Önceki işveren kümülatif vergi matrahı (₺)</span><input type="number" min="0" step="0.01" value={previousEmployerTaxBase} onChange={(event) => setPreviousEmployerTaxBase(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
             <label className="space-y-1 text-sm text-slate-600"><span>Önceki işveren istisna öncesi vergi (₺)</span><input type="number" min="0" step="0.01" value={previousEmployerTaxWithheld} onChange={(event) => setPreviousEmployerTaxWithheld(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
           </div>
-          <button type="button" onClick={() => updatePayrollProfile.mutate({ employeeId, profile: { insuranceType: profileInsuranceType, employerIncentive: profileIncentive, mealPaymentType: profileMealType, transportPaymentType: profileTransportType, workedDays: Number(profileWorkedDays), previousEmployerTaxYear: previousEmployerTaxYear ? Number(previousEmployerTaxYear) : null, previousEmployerCumulativeTaxBase: Number(previousEmployerTaxBase), previousEmployerTaxWithheldBeforeExemption: Number(previousEmployerTaxWithheld) } })} disabled={updatePayrollProfile.isPending || Number(profileWorkedDays) < 0 || Number(profileWorkedDays) > 30} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">{updatePayrollProfile.isPending ? "Kaydediliyor..." : "Yasal profili kaydet"}</button>
+          <button type="button" onClick={() => updatePayrollProfile.mutate({ employeeId, profile: { insuranceType: profileInsuranceType, employerIncentive: profileIncentive, mealPaymentType: profileMealType, transportPaymentType: profileTransportType, workedDays: Number(profileWorkedDays), minimumWageExemptionEnabled: profileMinimumWageExemption, previousEmployerTaxYear: previousEmployerTaxYear ? Number(previousEmployerTaxYear) : null, previousEmployerCumulativeTaxBase: Number(previousEmployerTaxBase), previousEmployerTaxWithheldBeforeExemption: Number(previousEmployerTaxWithheld) } })} disabled={updatePayrollProfile.isPending || Number(profileWorkedDays) < 0 || Number(profileWorkedDays) > 30} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-50">{updatePayrollProfile.isPending ? "Kaydediliyor..." : "Yasal profili kaydet"}</button>
           {updatePayrollProfile.error ? <p role="alert" className="text-sm text-red-700">{updatePayrollProfile.error.response?.data?.message ?? "Profil kaydedilemedi."}</p> : null}
         </section>
       ) : null}

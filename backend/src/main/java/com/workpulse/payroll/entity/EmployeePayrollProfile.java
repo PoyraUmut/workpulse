@@ -71,6 +71,9 @@ public class EmployeePayrollProfile extends AuditableEntity {
     @Column(name = "transport_payment_type", nullable = false, length = 40)
     private TransportPaymentType transportPaymentType = TransportPaymentType.CASH;
 
+    @Column(name = "minimum_wage_exemption_enabled", nullable = false)
+    private Boolean minimumWageExemptionEnabled = true;
+
     @Column(name = "worked_days", nullable = false)
     private Integer workedDays = 30;
 

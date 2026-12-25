@@ -43,6 +43,7 @@ public class EmployeePayrollProfileServiceImpl implements EmployeePayrollProfile
         profile.setMealPaymentType(request.mealPaymentType());
         profile.setTransportPaymentType(request.transportPaymentType());
         profile.setWorkedDays(request.workedDays());
+        profile.setMinimumWageExemptionEnabled(request.minimumWageExemptionEnabled());
         profile.setPreviousEmployerTaxYear(request.previousEmployerTaxYear());
         profile.setPreviousEmployerCumulativeTaxBase(money(request.previousEmployerCumulativeTaxBase()));
         profile.setPreviousEmployerTaxWithheldBeforeExemption(money(request.previousEmployerTaxWithheldBeforeExemption()));
@@ -63,6 +64,7 @@ public class EmployeePayrollProfileServiceImpl implements EmployeePayrollProfile
                     profile.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.CASH);
                     profile.setTransportPaymentType(EmployeePayrollProfile.TransportPaymentType.CASH);
                     profile.setWorkedDays(30);
+                    profile.setMinimumWageExemptionEnabled(true);
                     profile.setPreviousEmployerCumulativeTaxBase(BigDecimal.ZERO);
                     profile.setPreviousEmployerTaxWithheldBeforeExemption(BigDecimal.ZERO);
                     return profileRepository.save(profile);
@@ -76,6 +78,7 @@ public class EmployeePayrollProfileServiceImpl implements EmployeePayrollProfile
                 profile.getMealPaymentType(),
                 profile.getTransportPaymentType(),
                 profile.getWorkedDays(),
+                profile.getMinimumWageExemptionEnabled(),
                 profile.getPreviousEmployerTaxYear(),
                 profile.getPreviousEmployerCumulativeTaxBase(),
                 profile.getPreviousEmployerTaxWithheldBeforeExemption()
