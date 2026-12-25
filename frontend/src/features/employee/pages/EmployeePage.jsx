@@ -74,7 +74,7 @@ function EmployeeForm({ employee, departments = [], branches = [], employees = [
       jobTitle: form.jobTitle,
       hireDate: form.hireDate,
       salary: Number(form.salary),
-      ...(employee ? {} : { departmentId: form.departmentId }),
+      departmentId: form.departmentId,
       branchId: form.branchId,
       managerId: form.managerId || null,
       isManager: form.isManager,
@@ -150,22 +150,20 @@ function EmployeeForm({ employee, departments = [], branches = [], employees = [
             {employees.filter((candidate) => candidate.isManager && candidate.id !== employee?.id && candidate.status === "ACTIVE").map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.firstName} {candidate.lastName}</option>)}
           </select>
         </label>
-        {!employee ? (
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">Departman</span>
-            <select
-              value={form.departmentId}
-              onChange={update("departmentId")}
-              required
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600"
-            >
-              <option value="">Departman seçin</option>
-              {departments.map((department) => (
-                <option key={department.id} value={department.id}>{department.name}</option>
-              ))}
-            </select>
-          </label>
-        ) : null}
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">Departman</span>
+          <select
+            value={form.departmentId}
+            onChange={update("departmentId")}
+            required
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600"
+          >
+            <option value="">Departman seçin</option>
+            {departments.map((department) => (
+              <option key={department.id} value={department.id}>{department.name}</option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
