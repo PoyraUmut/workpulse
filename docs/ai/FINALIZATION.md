@@ -1,8 +1,8 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `c2653fcc`  
-**Working branch:** `workpulse/documents-subscription-api-e2e`  
+**Baseline:** `development/workpulse-mvp` at `56ca0e2`  
+**Working branch:** `development/workpulse-mvp`  
 **Last reviewed:** 2026-12-25
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
