@@ -22,6 +22,7 @@ All notable changes to this project will be documented in this file.
 - Sidebar navigation is now role-specific: employees see self-service modules, managers see team operations, administrators see organization management, and Super Admins see platform operations.
 - Added the frontend Node test runner and five automated tests for role-specific navigation; the frontend CI now executes these tests before building and linting.
 - Branch listing and department listing/detail endpoints now require organization administrator roles; backend regression tests cover these method-level authorization rules.
+- Organization-wide attendance, employee, leave, department, payroll and reporting summaries now require Admin access; a backend regression test covers the report service guards.
 ### Remaining
 - When April 2026 has no completed attendance records, the calculation conservatively falls back to the pre-change meal rule for the whole month; payroll administrators must ensure attendance is complete before calculating.
 - 2027 income-tax tariff and annual exemption parameters must be loaded after official publication.
