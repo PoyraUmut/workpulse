@@ -62,6 +62,10 @@
 - Special regimes such as R&D incentives, apprentices, disability deductions, complex part-time insurance, foreign-worker exceptions, severance/notice pay and electronic Muhtasar/SGK declaration filing are not claimed as supported.
 - The payslip is an internal payroll statement, not a certified statutory declaration or accountant-approved filing.
 
+## Tenant context lifecycle
+
+- The JWT authentication filter clears the thread-local tenant context in a `finally` block for all request paths, including requests without a Bearer token. A regression test verifies stale context is cleared before the downstream chain runs. This is request-thread hygiene; it does not replace organization-scoped repository queries, authorization checks or database tenant constraints.
+
 ## Documents and operations
 
 - The Spring Boot S3 adapter and unit tests use AWS SDK v2 and path-style requests, compatible with Cloudflare R2's documented S3 endpoint. Compose and backup/restore scripts now target a configured S3-compatible provider, with Cloudflare R2 as the deployment target. No live account integration, least-privilege credential verification, malware scanning, retention policy, provider-native versioning, local-to-cloud migration or recovery drill has been completed.
