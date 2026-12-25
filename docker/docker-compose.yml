@@ -4,11 +4,7 @@ services:
     container_name: workpulse-postgres
     restart: unless-stopped
     env_file:
-      - .env
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-workpulse}
-      POSTGRES_USER: ${POSTGRES_USER:-workpulse}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in docker/.env}
+      - ../.env
     ports:
       - "5432:5432"
     volumes:
@@ -32,12 +28,9 @@ services:
     ports:
       - "8080:8080"
     env_file:
-      - .env
+      - ../.env
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-workpulse}
-      DB_USERNAME: ${POSTGRES_USER:-workpulse}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in docker/.env}
 
 volumes:
   postgres_data:
