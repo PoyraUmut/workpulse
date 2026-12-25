@@ -36,9 +36,10 @@ public interface PayrollRepository extends JpaRepository<Payroll, UUID> {
     );
 
     @EntityGraph(attributePaths = {"employee", "statutorySnapshot"})
-    Optional<Payroll> findByEmployeeIdAndPayrollPeriod(
+    Optional<Payroll> findByEmployeeIdAndPayrollPeriodAndEmployeeOrganizationId(
             UUID employeeId,
-            LocalDate payrollPeriod
+            LocalDate payrollPeriod,
+            UUID organizationId
     );
 
     @EntityGraph(attributePaths = {"employee", "statutorySnapshot"})
