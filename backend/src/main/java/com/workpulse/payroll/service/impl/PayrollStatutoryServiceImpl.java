@@ -48,10 +48,11 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
                     .orElseThrow(() -> new BusinessException("The original legal payroll rules are unavailable."))
                 : legalParameterRepository.findEffective(period.atDay(1)).stream().findFirst()
                     .orElseThrow(() -> new BusinessException("No statutory payroll rules are configured for this period."));
-        List<PayrollTaxBracket> brackets = taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(rules.getTaxYear());
-        if (brackets.isEmpty()) {
-            throw new BusinessException("Income tax brackets are not configured for this payroll year.");
+        if (!rules.getTaxYear().equals(period.getYear())) {
+            throw new BusinessException("Statutory payroll rules do not match the payroll period year.");
         }
+        List<PayrollTaxBracket> brackets = taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(rules.getTaxYear());
+        validateTaxBrackets(rules.getTaxYear(), brackets);
 
         EmployeePayrollProfile profile = snapshot != null && snapshot.getInsuranceType() != null
                 ? profileFromSnapshot(snapshot)
@@ -316,6 +317,45 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
     private BigDecimal transportSgkExemption(EmployeePayrollProfile profile, BigDecimal amount) {
         return profile.getTransportPaymentType() == EmployeePayrollProfile.TransportPaymentType.CASH
                 ? BigDecimal.ZERO : amount;
+    }
+
+    private void validateTaxBrackets(Integer taxYear, List<PayrollTaxBracket> brackets) {
+        if (brackets.isEmpty()) {
+            throw new BusinessException("Income tax brackets are not configured for this payroll year.");
+        }
+
+        BigDecimal expectedLowerBound = BigDecimal.ZERO;
+        BigDecimal expectedBaseTax = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+        for (int index = 0; index < brackets.size(); index++) {
+            PayrollTaxBracket bracket = brackets.get(index);
+            BigDecimal lowerBound = bracket.getLowerBound();
+            BigDecimal upperBound = bracket.getUpperBound();
+            BigDecimal rate = bracket.getRate();
+            BigDecimal baseTax = bracket.getBaseTax();
+            boolean lastBracket = index == brackets.size() - 1;
+
+            if (!taxYear.equals(bracket.getTaxYear())
+                    || bracket.getBracketOrder() != index + 1
+                    || lowerBound == null
+                    || lowerBound.compareTo(expectedLowerBound) != 0
+                    || rate == null
+                    || rate.signum() < 0
+                    || rate.compareTo(HUNDRED) > 0
+                    || baseTax == null
+                    || baseTax.compareTo(expectedBaseTax) != 0
+                    || (lastBracket && upperBound != null)
+                    || (!lastBracket && (upperBound == null || upperBound.compareTo(lowerBound) <= 0))) {
+                throw new BusinessException("Income tax brackets are incomplete or inconsistent for this payroll year.");
+            }
+
+            if (!lastBracket) {
+                expectedBaseTax = baseTax.add(upperBound.subtract(lowerBound)
+                        .multiply(rate).divide(HUNDRED, 8, RoundingMode.HALF_UP))
+                        .setScale(2, RoundingMode.HALF_UP);
+                expectedLowerBound = upperBound;
+            }
+        }
     }
 
     private BigDecimal taxFor(BigDecimal cumulativeBase, List<PayrollTaxBracket> brackets) {
