@@ -17,6 +17,11 @@ import {
   useUpdateEmployee,
 } from "../hooks/useEmployees";
 
+function localDateValue() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+}
+
 function formatDate(value) {
   return new Intl.DateTimeFormat("tr-TR", {
     dateStyle: "medium",
@@ -50,7 +55,7 @@ function EmployeeForm({ employee, rehire = false, departments = [], branches = [
     email: employee?.email ?? "",
     phone: employee?.phone ?? "",
     jobTitle: employee?.jobTitle ?? "",
-    hireDate: employee?.hireDate ?? "",
+    hireDate: rehire ? localDateValue() : employee?.hireDate ?? "",
     salary: employee?.salary?.toString() ?? "",
     departmentId: employee?.departmentId ?? "",
     branchId: employee?.branchId ?? "",
