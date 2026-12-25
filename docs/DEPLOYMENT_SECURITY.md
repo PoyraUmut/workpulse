@@ -2,22 +2,27 @@
 
 ## Docker Compose
 
-The Compose stack reads its runtime configuration from `docker/.env`. Create it from the committed template:
+The Compose stack reads the project-root `.env` file, matching the repository's existing setup instructions. Create it by copying the committed template:
 
 ```bash
-cd docker
 cp .env.example .env
 ```
 
-Replace every placeholder with real values before starting the stack. Use a unique, randomly generated database password and a JWT signing secret of at least 32 bytes. Configure SMTP credentials from the mail provider. Do not commit `.env`.
+Replace every placeholder with real values before starting the stack. For the full Compose stack, `DB_URL` must use the hostname `postgres`:
 
-Start the stack from the `docker` directory:
-
-```bash
-docker compose --env-file .env up --build -d
+```env
+DB_URL=jdbc:postgresql://postgres:5432/workpulse
 ```
 
-The backend connects to PostgreSQL through the Compose service hostname `postgres`, not `localhost`. The backend waits for the database health check before starting. PostgreSQL data is stored in the named `postgres_data` volume.
+Use a unique, randomly generated database password and a JWT signing secret of at least 32 bytes. Configure SMTP credentials from the mail provider. Do not commit `.env`.
+
+Start the stack from the repository root:
+
+```bash
+docker compose -f docker/docker-compose.yml up --build -d
+```
+
+The backend waits for the PostgreSQL health check before starting. PostgreSQL data is stored in the named `postgres_data` volume.
 
 For local development without the full stack, the `dev` profile uses local PostgreSQL defaults. Mail settings can be supplied through `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, and `MAIL_PASSWORD`. The fallback mail host is localhost and does not represent a production SMTP service.
 
