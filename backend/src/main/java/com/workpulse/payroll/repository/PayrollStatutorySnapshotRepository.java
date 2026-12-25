@@ -79,6 +79,19 @@ public interface PayrollStatutorySnapshotRepository extends JpaRepository<Payrol
             @Param("periodStart") LocalDate periodStart
     );
     @Query("""
+        SELECT COALESCE(SUM(s.minimumWageIncomeTaxBase), 0)
+        FROM PayrollStatutorySnapshot s
+        WHERE s.payroll.employee.id = :employeeId
+          AND s.payroll.payrollPeriod >= :yearStart
+          AND s.payroll.payrollPeriod < :periodStart
+        """)
+    BigDecimal sumPriorMinimumWageIncomeTaxBase(
+            @Param("employeeId") UUID employeeId,
+            @Param("yearStart") LocalDate yearStart,
+            @Param("periodStart") LocalDate periodStart
+    );
+
+    @Query("""
         SELECT COUNT(s)
         FROM PayrollStatutorySnapshot s
         WHERE s.payroll.employee.id = :employeeId
