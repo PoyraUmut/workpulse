@@ -32,7 +32,7 @@
 - Frontend CI runs Node regression tests for role navigation, authentication-session storage and API error handling, then builds the production bundle and smoke-tests the preview server, direct `/login` route and generated JavaScript asset. This is a deployment smoke test, not a full browser-interaction E2E suite.
 
 - A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS, MinIO administrator and dedicated application credentials; example placeholders must be replaced before deployment. The README documents generating the MFA key as Base64 of exactly 32 random bytes.
-- The full-stack Compose command is documented in the root README. Frontend deployment remains separate. PostgreSQL, MinIO and backend ports bind to localhost; MinIO initialization creates a private document bucket and a dedicated application user with bucket-scoped list/read/write/delete permissions. The backend receives only this application's credentials; MinIO root credentials remain confined to the initialization/administrative container. Backend CI validates Compose interpolation and configuration.
+- The full-stack Compose command is documented in the root README. Frontend deployment remains separate. PostgreSQL, MinIO and backend ports bind to localhost; MinIO initialization creates a private document bucket and a dedicated application user with bucket-scoped list/read/write/delete permissions. The backend receives only this application's credentials; MinIO root credentials remain confined to the initialization/administrative container. Backend CI validates Compose interpolation and configuration, but live MinIO policy enforcement and application-level object operations have not yet been tested. The developer-machine checklist is in TESTING.md.
 - Manual timestamped backup and confirmation-guarded restore scripts now cover PostgreSQL and the private MinIO document bucket under the ignored root `backups/` directory. Database dumps receive a SHA-256 checksum, verified before any destructive restore steps. Daily scheduling, encrypted/off-site replication, retention cleanup, and a successful isolated restore drill remain release blockers.
 
 ## Authentication and authorization
@@ -59,7 +59,7 @@
 
 ## Documents and operations
 
-- S3-compatible storage and private MinIO are implemented; automated S3 client tests exist, but real MinIO integration, malware scanning, retention lifecycle, versioning/backup policy and local-to-S3 migration remain open.
+- S3-compatible storage and private MinIO configuration are implemented; automated S3 client tests exist, but live MinIO integration and least-privilege policy verification remain open, alongside malware scanning, retention lifecycle, versioning/backup policy and local-to-S3 migration.
 - Email outbox/retry/idempotency needs a complete operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs Node-based regression tests for role-specific navigation, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests the production preview and lints. A dedicated React component and full browser-interaction E2E suite is still outstanding.
