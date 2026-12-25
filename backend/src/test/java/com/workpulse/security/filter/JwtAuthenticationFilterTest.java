@@ -58,7 +58,7 @@ class JwtAuthenticationFilterTest {
         when(jwtService.isTokenValid("valid-token", email)).thenReturn(true);
         when(jwtService.extractUserId("valid-token")).thenReturn(userId);
         when(jwtService.extractOrganizationId("valid-token")).thenReturn(organizationId);
-        when(jwtService.extractRole("valid-token")).thenReturn(UserRole.ADMIN);
+        when(jwtService.extractRole("valid-token")).thenReturn(UserRole.MANAGER);
         when(jwtService.extractTokenVersion("valid-token")).thenReturn(0);
         when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
         when(userDetailsService.loadUserByUser(any(User.class))).thenReturn(userDetails);
@@ -167,7 +167,7 @@ class JwtAuthenticationFilterTest {
         User user = mock(User.class);
         when(user.getId()).thenReturn(userId);
         when(user.getEmail()).thenReturn("admin@workpulse.test");
-        when(user.getRole()).thenReturn(UserRole.ADMIN);
+        when(user.getRole()).thenReturn(UserRole.MANAGER);
         when(user.getEnabled()).thenReturn(enabled);
         when(user.getOrganization()).thenReturn(organization);
         when(user.getTokenVersion()).thenReturn(0);
