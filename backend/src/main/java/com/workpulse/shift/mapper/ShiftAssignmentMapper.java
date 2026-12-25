@@ -17,7 +17,7 @@ public class ShiftAssignmentMapper {
                 assignment.getShift().getName(),
                 assignment.getStartAt(),
                 assignment.getEndAt(),
-                assignment.getShift().getBreakMinutes(),
+                assignment.getBreakMinutes() == null ? assignment.getShift().getBreakMinutes() : assignment.getBreakMinutes(),
                 assignment.getActive()
         );
     }

@@ -21,6 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import com.workpulse.leave.repository.LeaveRepository;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -62,11 +64,13 @@ class ShiftAssignmentMaintenanceServiceImplTest {
         when(shift.getId()).thenReturn(shiftId);
         when(shift.getName()).thenReturn("Updated");
         when(shift.getBreakMinutes()).thenReturn(30);
+        when(shift.getStartTime()).thenReturn(LocalTime.of(9, 0));
+        when(shift.getEndTime()).thenReturn(LocalTime.of(17, 0));
         when(employee.getId()).thenReturn(UUID.randomUUID());
         when(employee.getFullName()).thenReturn("Ada Lovelace");
         when(shiftAssignmentRepository.existsOverlappingAssignmentExcludingId(
                 assignmentId, employee.getId(), organizationId,
-                originalStart.plusHours(1), originalStart.plusHours(9)
+                originalStart.toLocalDate().atTime(9, 0), originalStart.toLocalDate().atTime(17, 0)
         )).thenReturn(false);
         when(shiftAssignmentRepository.saveAndFlush(any(ShiftAssignment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -77,8 +81,8 @@ class ShiftAssignmentMaintenanceServiceImplTest {
         );
 
         assertFalse(existing.getActive());
-        assertEquals(originalStart.plusHours(1), response.startAt());
-        assertEquals(originalStart.plusHours(9), response.endAt());
+        assertEquals(originalStart.toLocalDate().atTime(9, 0), response.startAt());
+        assertEquals(originalStart.toLocalDate().atTime(17, 0), response.endAt());
         assertEquals("Updated", response.shiftName());
         verify(shiftAssignmentRepository, times(2)).saveAndFlush(any(ShiftAssignment.class));
         verify(auditLogService, times(2)).log(any(), any(), any(), any());

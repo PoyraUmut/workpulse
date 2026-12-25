@@ -389,7 +389,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     ) {
         attendance.setScheduledStartAt(assignment.getStartAt());
         attendance.setScheduledEndAt(assignment.getEndAt());
-        attendance.setScheduledBreakMinutes(assignment.getShift().getBreakMinutes());
+        attendance.setScheduledBreakMinutes(assignment.getBreakMinutes() == null ? assignment.getShift().getBreakMinutes() : assignment.getBreakMinutes());
         long lateMinutes = Duration.between(assignment.getStartAt(), checkIn).toMinutes();
         attendance.setLateMinutes((int) Math.max(0, lateMinutes));
     }

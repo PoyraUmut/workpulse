@@ -41,5 +41,8 @@ public class ShiftAssignment extends AuditableEntity {
     private LocalDateTime endAt;
 
     @Column(nullable = false)
+    private Integer breakMinutes = 0;
+
+    @Column(nullable = false)
     private Boolean active = true;
 }

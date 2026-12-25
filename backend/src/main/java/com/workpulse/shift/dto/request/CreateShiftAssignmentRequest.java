@@ -14,6 +14,7 @@ public record CreateShiftAssignmentRequest(
         @NotNull LocalDateTime startAt,
         @NotNull LocalDateTime endAt,
         Set<DayOfWeek> repeatDays,
-        LocalDate repeatUntil
+        LocalDate repeatUntil,
+        Integer repeatDayOfMonth
 ) {
 }

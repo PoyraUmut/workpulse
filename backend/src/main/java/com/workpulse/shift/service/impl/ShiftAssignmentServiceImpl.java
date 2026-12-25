@@ -22,6 +22,8 @@ import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import com.workpulse.shift.repository.ShiftRepository;
 import com.workpulse.shift.service.ShiftAssignmentService;
 import com.workpulse.organization.entity.Organization;
+import com.workpulse.leave.enums.LeaveStatus;
+import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.notification.dto.request.CreateNotificationRequest;
 import com.workpulse.notification.enums.NotificationType;
 import com.workpulse.notification.service.NotificationService;
@@ -36,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,6 +56,7 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
+    private final LeaveRepository leaveRepository;
 
     @Override
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
@@ -69,14 +73,15 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
                 .filter(value -> Boolean.TRUE.equals(value.getActive()))
                 .orElseThrow(() -> new ResourceNotFoundException("Active shift not found."));
 
-        List<LocalDateTime> occurrenceStarts = resolveOccurrenceStarts(request);
-        long durationMinutes = ChronoUnit.MINUTES.between(request.startAt(), request.endAt());
+        List<LocalDate> occurrenceDates = resolveOccurrenceDates(request);
         List<ShiftAssignment> assignments = new ArrayList<>();
 
-        for (LocalDateTime occurrenceStart : occurrenceStarts) {
-            LocalDateTime occurrenceEnd = occurrenceStart.plusMinutes(durationMinutes);
+        for (LocalDate occurrenceDate : occurrenceDates) {
+            ShiftInterval interval = resolveInterval(shift, occurrenceDate);
+            validateInterval(interval.startAt(), interval.endAt());
+            validateLeaveConflict(employee, interval.startAt(), interval.endAt());
             if (shiftAssignmentRepository.existsOverlappingAssignment(
-                    employee.getId(), organizationId, occurrenceStart, occurrenceEnd
+                    employee.getId(), organizationId, interval.startAt(), interval.endAt()
             )) {
                 throw new BusinessException("The employee already has an overlapping shift assignment.");
             }
@@ -85,8 +90,9 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
             assignment.setEmployee(employee);
             assignment.setShift(shift);
             assignment.setOrganization(tenantService.getCurrentOrganization());
-            assignment.setStartAt(occurrenceStart);
-            assignment.setEndAt(occurrenceEnd);
+            assignment.setStartAt(interval.startAt());
+            assignment.setEndAt(interval.endAt());
+            assignment.setBreakMinutes(shift.getBreakMinutes());
             assignment.setActive(true);
             assignments.add(assignment);
         }
@@ -119,16 +125,17 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ShiftAssignmentResponse update(UUID assignmentId, UpdateShiftAssignmentRequest request) {
         ShiftAssignment existing = getManageableFutureAssignment(assignmentId);
-        validateUpdatedInterval(request.startAt(), request.endAt());
-
         UUID organizationId = tenantService.getOrganizationId();
         Shift shift = shiftRepository.findByIdAndOrganization_Id(request.shiftId(), organizationId)
                 .filter(value -> Boolean.TRUE.equals(value.getActive()))
                 .orElseThrow(() -> new ResourceNotFoundException("Active shift not found."));
 
+        ShiftInterval interval = resolveInterval(shift, request.startAt().toLocalDate());
+        validateInterval(interval.startAt(), interval.endAt());
+        validateLeaveConflict(existing.getEmployee(), interval.startAt(), interval.endAt());
         if (shiftAssignmentRepository.existsOverlappingAssignmentExcludingId(
                 existing.getId(), existing.getEmployee().getId(), organizationId,
-                request.startAt(), request.endAt()
+                interval.startAt(), interval.endAt()
         )) {
             throw new BusinessException("The employee already has an overlapping shift assignment.");
         }
@@ -140,8 +147,9 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         replacement.setEmployee(existing.getEmployee());
         replacement.setShift(shift);
         replacement.setOrganization(existing.getOrganization());
-        replacement.setStartAt(request.startAt());
-        replacement.setEndAt(request.endAt());
+        replacement.setStartAt(interval.startAt());
+        replacement.setEndAt(interval.endAt());
+        replacement.setBreakMinutes(shift.getBreakMinutes());
         replacement.setActive(true);
         ShiftAssignment saved;
         try {
@@ -219,14 +227,36 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         return assignment;
     }
 
-    private void validateUpdatedInterval(LocalDateTime startAt, LocalDateTime endAt) {
-        if (startAt == null || endAt == null || !startAt.isAfter(LocalDateTime.now())
-                || !endAt.isAfter(startAt)) {
-            throw new BusinessException("Updated shift times must be valid and in the future.");
+    private void validateInterval(LocalDateTime startAt, LocalDateTime endAt) {
+        if (!startAt.isAfter(LocalDateTime.now()) || !endAt.isAfter(startAt)) {
+            throw new BusinessException("Shift assignment times must be valid and in the future.");
         }
         if (ChronoUnit.MINUTES.between(startAt, endAt) > 24 * 60) {
             throw new BusinessException("A shift assignment cannot exceed 24 hours.");
         }
+    }
+
+    private ShiftInterval resolveInterval(Shift shift, LocalDate date) {
+        LocalDateTime startAt = LocalDateTime.of(date, shift.getStartTime());
+        LocalDateTime endAt = LocalDateTime.of(date, shift.getEndTime());
+        if (!endAt.isAfter(startAt)) {
+            endAt = endAt.plusDays(1);
+        }
+        return new ShiftInterval(startAt, endAt);
+    }
+
+    private void validateLeaveConflict(Employee employee, LocalDateTime startAt, LocalDateTime endAt) {
+        boolean approvedLeave = leaveRepository
+                .existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+                        employee.getId(), List.of(LeaveStatus.APPROVED),
+                        endAt.toLocalDate(), startAt.toLocalDate()
+                );
+        if (approvedLeave) {
+            throw new BusinessException("The employee has approved leave during this shift.");
+        }
+    }
+
+    private record ShiftInterval(LocalDateTime startAt, LocalDateTime endAt) {
     }
 
     @Override
@@ -270,7 +300,15 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
             throw new BusinessException("A shift assignment cannot exceed 24 hours.");
         }
 
-        boolean recurring = request.repeatDays() != null && !request.repeatDays().isEmpty();
+        boolean weeklyRecurring = request.repeatDays() != null && !request.repeatDays().isEmpty();
+        boolean monthlyRecurring = request.repeatDayOfMonth() != null;
+        if (weeklyRecurring && monthlyRecurring) {
+            throw new BusinessException("Choose either weekly or monthly recurrence.");
+        }
+        boolean recurring = weeklyRecurring || monthlyRecurring;
+        if (monthlyRecurring && (request.repeatDayOfMonth() < 1 || request.repeatDayOfMonth() > 31)) {
+            throw new BusinessException("Monthly recurrence day must be between 1 and 31.");
+        }
         if (recurring && request.repeatUntil() == null) {
             throw new BusinessException("Repeat end date is required for recurring assignments.");
         }
@@ -288,23 +326,34 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         }
     }
 
-    private List<LocalDateTime> resolveOccurrenceStarts(CreateShiftAssignmentRequest request) {
-        if (request.repeatDays() == null || request.repeatDays().isEmpty()) {
-            return List.of(request.startAt());
+    private List<LocalDate> resolveOccurrenceDates(CreateShiftAssignmentRequest request) {
+        LocalDate firstDate = request.startAt().toLocalDate();
+        if ((request.repeatDays() == null || request.repeatDays().isEmpty())
+                && request.repeatDayOfMonth() == null) {
+            return List.of(firstDate);
         }
-
-        List<LocalDateTime> starts = new ArrayList<>();
-        LocalDate date = request.startAt().toLocalDate();
-        while (!date.isAfter(request.repeatUntil())) {
-            if (request.repeatDays().contains(date.getDayOfWeek())) {
-                starts.add(LocalDateTime.of(date, request.startAt().toLocalTime()));
+        List<LocalDate> dates = new ArrayList<>();
+        if (request.repeatDayOfMonth() != null) {
+            YearMonth month = YearMonth.from(firstDate);
+            YearMonth lastMonth = YearMonth.from(request.repeatUntil());
+            while (!month.isAfter(lastMonth)) {
+                if (request.repeatDayOfMonth() <= month.lengthOfMonth()) {
+                    LocalDate occurrence = month.atDay(request.repeatDayOfMonth());
+                    if (!occurrence.isBefore(firstDate) && !occurrence.isAfter(request.repeatUntil())) {
+                        dates.add(occurrence);
+                    }
+                }
+                month = month.plusMonths(1);
             }
-            date = date.plusDays(1);
+        } else {
+            LocalDate date = firstDate;
+            while (!date.isAfter(request.repeatUntil())) {
+                if (request.repeatDays().contains(date.getDayOfWeek())) dates.add(date);
+                date = date.plusDays(1);
+            }
         }
-        if (starts.isEmpty()) {
-            throw new BusinessException("No dates match the selected recurring weekdays.");
-        }
-        return starts;
+        if (dates.isEmpty()) throw new BusinessException("No dates match the selected recurrence.");
+        return dates;
     }
 
     private void assertCanManageEmployee(Employee employee) {

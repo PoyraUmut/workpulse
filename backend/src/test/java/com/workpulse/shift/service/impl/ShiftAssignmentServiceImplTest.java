@@ -26,6 +26,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import com.workpulse.leave.repository.LeaveRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -45,6 +48,7 @@ class ShiftAssignmentServiceImplTest {
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
     @Mock NotificationService notificationService;
+    @Mock LeaveRepository leaveRepository;
     @Mock Employee employee;
     @Mock Shift shift;
     @Mock Organization organization;
@@ -73,13 +77,17 @@ class ShiftAssignmentServiceImplTest {
         lenient().when(shift.getId()).thenReturn(shiftId);
         lenient().when(shift.getName()).thenReturn("Morning");
         lenient().when(shift.getBreakMinutes()).thenReturn(30);
+        lenient().when(shift.getStartTime()).thenReturn(LocalTime.of(9, 0));
+        lenient().when(shift.getEndTime()).thenReturn(LocalTime.of(17, 0));
         lenient().when(shiftAssignmentRepository.saveAllAndFlush(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
     void assign_shouldCreateSingleOvernightAssignment() {
-        LocalDateTime start = LocalDateTime.of(2026, 12, 24, 22, 0);
-        LocalDateTime end = LocalDateTime.of(2026, 12, 25, 6, 0);
+        LocalDateTime start = LocalDate.now().plusDays(1).atTime(22, 0);
+        when(shift.getStartTime()).thenReturn(LocalTime.of(22, 0));
+        when(shift.getEndTime()).thenReturn(LocalTime.of(6, 0));
+        LocalDateTime end = LocalDate.now().plusDays(2).atTime(6, 0);
         when(shiftAssignmentRepository.existsOverlappingAssignment(employeeId, organizationId, start, end))
                 .thenReturn(false);
         var assignedUser = mock(com.workpulse.auth.entity.User.class);
@@ -89,7 +97,7 @@ class ShiftAssignmentServiceImplTest {
         when(assignedUser.getId()).thenReturn(assignedUserId);
 
         var result = shiftAssignmentService.assign(
-                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
+                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null, null)
         );
 
         assertEquals(1, result.size());
@@ -106,7 +114,7 @@ class ShiftAssignmentServiceImplTest {
 
     @Test
     void assign_shouldCreateWeeklyOccurrencesUntilRequestedDate() {
-        LocalDateTime start = LocalDateTime.of(2026, 12, 21, 9, 0);
+        LocalDateTime start = LocalDate.now().with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).plusWeeks(1).atTime(9, 0);
         LocalDateTime end = LocalDateTime.of(2026, 12, 21, 17, 0);
         when(shiftAssignmentRepository.existsOverlappingAssignment(
                 eq(employeeId), eq(organizationId), any(), any()
@@ -116,7 +124,7 @@ class ShiftAssignmentServiceImplTest {
                 new CreateShiftAssignmentRequest(
                         employeeId, shiftId, start, end,
                         Set.of(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                        start.toLocalDate().plusDays(9)
+                        start.toLocalDate().plusDays(9), null
                 )
         );
 
@@ -129,7 +137,7 @@ class ShiftAssignmentServiceImplTest {
 
     @Test
     void assign_shouldRejectOverlappingAssignmentsWithoutSavingAny() {
-        LocalDateTime start = LocalDateTime.of(2026, 12, 24, 9, 0);
+        LocalDateTime start = LocalDate.now().plusDays(1).atTime(9, 0);
         LocalDateTime end = LocalDateTime.of(2026, 12, 24, 17, 0);
         when(shiftAssignmentRepository.existsOverlappingAssignment(employeeId, organizationId, start, end))
                 .thenReturn(true);
