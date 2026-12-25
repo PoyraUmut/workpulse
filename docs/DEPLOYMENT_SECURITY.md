@@ -1,0 +1,40 @@
+# Deployment and Security Notes
+
+## Docker Compose
+
+The Compose stack reads its runtime configuration from `docker/.env`. Create it from the committed template:
+
+```bash
+cd docker
+cp .env.example .env
+```
+
+Replace every placeholder with real values before starting the stack. Use a unique, randomly generated database password and a JWT signing secret of at least 32 bytes. Configure SMTP credentials from the mail provider. Do not commit `.env`.
+
+Start the stack from the `docker` directory:
+
+```bash
+docker compose --env-file .env up --build -d
+```
+
+The backend connects to PostgreSQL through the Compose service hostname `postgres`, not `localhost`. The backend waits for the database health check before starting. PostgreSQL data is stored in the named `postgres_data` volume.
+
+For local development without the full stack, the `dev` profile uses local PostgreSQL defaults. Mail settings can be supplied through `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, and `MAIL_PASSWORD`. The fallback mail host is localhost and does not represent a production SMTP service.
+
+## Credential exposure response
+
+Credentials were previously present in tracked development configuration. Removing a credential from the latest file does not remove it from Git history or invalidate it.
+
+Before any public or production deployment:
+
+1. Rotate the SMTP credentials in the mail provider.
+2. Replace any database password that was ever used outside an isolated local environment.
+3. Generate a new JWT signing secret and update every running backend instance together.
+4. Review GitHub Actions logs, deployment logs, and provider access logs for unexpected use.
+5. Store production secrets in the deployment platform's secret manager, not in Git.
+
+History rewriting is not a substitute for credential rotation. If repository history must be purged, coordinate a repository-wide history rewrite and require every clone/fork to resynchronize. Do not force-push as part of routine deployment configuration fixes.
+
+## Verification still required
+
+GitHub Actions validates the backend build/tests and frontend lint/build. A successful CI run does not prove a live deployment is healthy. Before release, run the Docker Compose stack with real environment values and verify database migrations, backend health, SMTP delivery, and the frontend-to-backend integration.
