@@ -76,6 +76,7 @@ public class AuthServiceImpl implements AuthService {
         if (!Boolean.TRUE.equals(user.getEnabled())
                 || !Boolean.TRUE.equals(user.getMfaEnabled())
                 || !user.getEmail().equals(jwtService.extractUsername(challengeToken))
+                || user.getTokenVersion() != jwtService.extractTokenVersion(challengeToken)
                 || !mfaService.verifyLoginCode(userId, code)) {
             throw new BusinessException("Authenticator or recovery code is invalid.");
         }
