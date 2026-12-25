@@ -140,7 +140,7 @@ public class DocumentServiceImpl implements DocumentService {
     public DocumentResponse findById(UUID id) {
         Document document = getDocument(id);
         assertCanAccess(document.getEmployee());
-        assertCanAccessCategory(document.getCategory());
+        assertCanAccessCategory(document.getCategory(), document.getEmployee());
         return DocumentMapper.toResponse(document);
     }
 
@@ -229,23 +229,13 @@ public class DocumentServiceImpl implements DocumentService {
         throw new AccessDeniedException("You are not allowed to access this employee's documents.");
     }
 
-    private void assertCanAccessCategory(DocumentCategory category) {
+    private void assertCanAccessCategory(DocumentCategory category, Employee employee) {
 
         if (tenantService.getRole() == UserRole.MANAGER
-                && !category.isManagerVisible()
-                && !isCurrentEmployeeDocument()) {
+                && !employee.getId().equals(getCurrentEmployee().getId())
+                && !category.isManagerVisible()) {
             throw new AccessDeniedException("You are not allowed to access this document category.");
         }
-    }
-
-    private boolean isCurrentEmployeeDocument() {
-        return getCurrentEmployee().getId().equals(
-                userRepository.findByIdAndOrganization_Id(
-                        tenantService.getUserId(),
-                        tenantService.getOrganizationId()
-                ).orElseThrow(() -> new ResourceNotFoundException("User not found."))
-                        .getEmployee().getId()
-        );
     }
 
     private Document getDocument(UUID id) {
