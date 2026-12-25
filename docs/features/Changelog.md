@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Organization export tenant-scope regression coverage — 2026-12-25
+
+### Tests
+- The organization export regression test now explicitly verifies that every exported dataset query, including documents and payroll, is scoped to the active organization ID.
+
 ### Spreadsheet-safe organization exports — 2026-12-25
 
 ### Fixed
