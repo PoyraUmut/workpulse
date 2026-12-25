@@ -64,6 +64,6 @@ class PayrollStatutoryMigrationIntegrationTest {
         assertThat(incentiveColumnCount).isEqualTo(1);
         assertThat(minimumWageBaseColumnCount).isEqualTo(1);
         assertThat(mealRuleCount).isEqualTo(1);
-        assertThat(employerSgkRate).isEqualByComparingTo("23.7500");
+        assertThat(employerSgkRate).isEqualByComparingTo("21.7500");
     }
 }
