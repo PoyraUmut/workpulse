@@ -81,7 +81,7 @@
 | P1 | Migration upgrade path has not been validated against representative existing data | Clean install plus upgrade test from a representative pre-V37 database |
 | P0 | S3-compatible storage is not yet live-verified | Provision private R2 bucket and scoped token; pass application-level S3 authorization and isolated recovery tests |
 | P1 | Document storage operations are not fully production-verified | Application-level S3 integration, malware/retention/access controls and recovery test |
-| P1 | Core journeys lack browser E2E coverage | Onboarding-to-employee, leave, shift/attendance, payroll, documents and subscription E2E |
+| P1 | Full business journeys lack browser E2E coverage | Onboarding-to-employee, leave, shift/attendance, payroll, documents and subscription E2E against a running backend |
 | P1 | Backup/restore and production operations are unverified | RPO 24h / RTO 8h restore drill, monitoring and runbooks |
 | P2 | Some notification and email workflows lack end-to-end delivery evidence | Outbox retry/idempotency and delivery verification |
 | P2 | Payroll salary permissions remain Admin-only rather than granular HR permissions | Explicit salary permission model before broader HR roles receive access |
