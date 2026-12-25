@@ -7,6 +7,7 @@ import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.dto.response.EmployeeEmploymentPeriodResponse;
+import com.workpulse.employee.dto.response.EmployeeAssignmentHistoryResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import com.workpulse.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -56,6 +57,12 @@ public class EmployeeController {
     @Operation(summary = "Get the authenticated manager's team without compensation data")
     public PageResponse<ManagerTeamMemberResponse> findMyTeam(Pageable pageable) {
         return PageResponse.from(employeeService.findMyTeam(pageable));
+    }
+
+    @GetMapping("/{id}/assignments")
+    @Operation(summary = "Get employee branch, department and manager assignment history")
+    public List<EmployeeAssignmentHistoryResponse> findAssignmentHistory(@PathVariable UUID id) {
+        return employeeService.findAssignmentHistory(id);
     }
 
     @GetMapping("/{id}/employment-periods")
