@@ -29,7 +29,7 @@ Bu klasör WorkPulse için **tek ve güncel ürün/teknik referansıdır**. Kodu
 ## Değişmez kavramlar
 
 - `Organization`, `User` ve `Employee` farklı kavramlardır. Kullanıcı hesabı çalışan profiliyle bire bir aynı şey değildir; `User.employee` ilişkisi nullable olabilir.
-- Tenant sınırı her zaman organization'dır. Branch ve department, tenant içindeki veri erişim kapsamını daraltır.
+- Tenant sınırı her zaman organization'dır. Branch ve department çalışanların organizasyonel sınıflandırması ve filtrelemesidir; MVP'de Manager erişim yetkisi yalnızca açıkça atanmış doğrudan raporlara dayanır.
 - Geçmiş kayıtlar (çalışan atamaları, puantaj, izin, ücret ve denetim kayıtları) güncel organizasyon yapısı değiştiğinde yeniden yazılmaz.
 - Uygulanmış Flyway migration dosyaları değiştirilmez; yeni şema değişiklikleri yeni migration ile yapılır.
 - Mevcut API sözleşmesi ve DTO'lar kaynak koddan doğrulanmadan değiştirilmez.
