@@ -68,7 +68,7 @@ class DocumentServiceImplTest {
         );
 
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
-        when(tenantService.getUserId()).thenReturn(userId);
+        lenient().when(tenantService.getUserId()).thenReturn(userId);
     }
 
     @Test
