@@ -20,7 +20,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - V44 enforces same-organization employee relationships to departments, primary branches and optional direct managers. PostgreSQL integration tests reject each cross-organization relationship and verify the three constraints are installed.
 - JWT userId/orgId/role mismatch rejected; disabled user and role change invalidate stale authority.
 - Employee can access only own data.
-- Manager restricted to assigned branch/department; salary denied absent explicit permission.
+- Manager actions restricted to explicitly assigned direct reports; branch/department membership alone grants no access. Salary denied absent explicit permission.
 - Audit endpoints require audit permission.
 - Document download rechecks current authorization.
 - Super Admin has no implicit tenant data access.
