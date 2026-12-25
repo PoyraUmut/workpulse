@@ -10,6 +10,7 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.entity.Payroll;
+import com.workpulse.payroll.entity.PayrollStatutorySnapshot;
 import com.workpulse.payroll.entity.PayrollPeriod;
 import com.workpulse.payroll.entity.PayrollAdjustment;
 import com.workpulse.payroll.entity.EmployeeSalaryHistory;
@@ -318,6 +319,9 @@ class PayrollServiceImplTest {
         payroll.setPayrollPeriod(LocalDate.of(2026, 12, 1));
         payroll.setStatus(PayrollStatus.PENDING);
         payroll.setBaseSalary(new BigDecimal("1000.00"));
+        PayrollStatutorySnapshot snapshot = new PayrollStatutorySnapshot();
+        snapshot.setWorkedDays(30);
+        payroll.setStatutorySnapshot(snapshot);
         PayrollPeriod openPeriod = new PayrollPeriod();
         openPeriod.setStatus(PayrollPeriodStatus.OPEN);
         PayrollAdjustment adjustment = new PayrollAdjustment();
@@ -344,6 +348,7 @@ class PayrollServiceImplTest {
         assertEquals(new BigDecimal("1100.00"), payroll.getNetSalary());
         assertEquals(new BigDecimal("100.00"), payroll.getAdjustmentEarnings());
         assertEquals(PayrollAdjustmentStatus.APPROVED, adjustment.getStatus());
+        verify(statutoryService).calculateAndSave(payroll, 30);
     }
 
     private void stubCreatePayroll() {
