@@ -1,5 +1,7 @@
-import { useMemo } from "react";
+
 import { useSelector } from "react-redux";
+
+import { readRoleFromAccessToken } from "../../../lib/jwt";
 
 import Button from "../../../components/ui/Button";
 import AttendanceCorrectionsPanel from "../components/AttendanceCorrectionsPanel";
@@ -14,17 +16,6 @@ import {
   useOwnAttendance,
   useTeamAttendance,
 } from "../hooks/useAttendance";
-
-function readRoleFromToken(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    const normalized = decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=");
-    return JSON.parse(normalized).role ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function formatDate(value) {
   if (!value) return "—";
@@ -135,10 +126,7 @@ function AttendanceTable({ records, isLoading, error, title, canApproveOvertime 
 
 export default function AttendancePage() {
   const session = useSelector((state) => state.auth.session);
-  const role = useMemo(
-    () => readRoleFromToken(session?.accessToken ?? ""),
-    [session?.accessToken]
-  );
+  const role = readRoleFromAccessToken(session?.accessToken ?? "");
   const isEmployee = role === "EMPLOYEE";
   const isManager = role === "MANAGER";
   const canSelfRecord = isEmployee || isManager;
