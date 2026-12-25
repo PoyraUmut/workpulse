@@ -14,6 +14,7 @@ import com.workpulse.organizationSettings.repository.OrganizationSettingsReposit
 import com.workpulse.organizationSettings.service.OrganizationSettingsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -26,6 +27,7 @@ public class OrganizationSettingsServiceImpl implements OrganizationSettingsServ
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
     public OrganizationSettingsResponse getSettings() {
 
         log.info("Fetching organization settings.");
@@ -36,6 +38,7 @@ public class OrganizationSettingsServiceImpl implements OrganizationSettingsServ
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public OrganizationSettingsResponse update(UpdateOrganizationSettingsRequest request) {
 
         log.info("Updating organization settings.");

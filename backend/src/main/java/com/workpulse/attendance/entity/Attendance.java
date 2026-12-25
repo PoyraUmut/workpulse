@@ -1,6 +1,7 @@
 package com.workpulse.attendance.entity;
 
 import com.workpulse.attendance.enums.AttendanceStatus;
+import com.workpulse.attendance.enums.OvertimeApprovalStatus;
 import com.workpulse.common.entity.AuditableEntity;
 import com.workpulse.employee.entity.Employee;
 import jakarta.persistence.*;
@@ -10,6 +11,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(
@@ -44,11 +46,36 @@ public class Attendance extends AuditableEntity {
 
     private LocalDateTime checkOut;
 
+    private LocalDateTime scheduledStartAt;
+
+    private LocalDateTime scheduledEndAt;
+
+    private Integer scheduledBreakMinutes;
+
+    @Column(nullable = false)
+    private Integer actualBreakMinutes = 0;
+
+    private LocalDateTime breakStartedAt;
+
+    @Column(nullable = false)
+    private Integer lateMinutes = 0;
+
+    @Column(nullable = false)
+    private Integer earlyDepartureMinutes = 0;
+
     @Column(nullable = false)
     private Integer workingMinutes = 0;
 
     @Column(nullable = false)
     private Integer overtimeMinutes = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private OvertimeApprovalStatus overtimeApprovalStatus = OvertimeApprovalStatus.NOT_APPLICABLE;
+
+    private UUID overtimeDecidedByUserId;
+
+    private LocalDateTime overtimeDecidedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

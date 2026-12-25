@@ -1,13 +1,16 @@
 package com.workpulse.report.service.impl;
 
+import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.enums.EmployeeStatus;
-import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.leave.enums.LeaveStatus;
 import com.workpulse.report.dto.response.AttendanceSummaryResponse;
 import com.workpulse.report.service.AttendanceReportService;
+import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -19,40 +22,39 @@ import java.util.UUID;
 public class AttendanceReportServiceImpl implements AttendanceReportService {
 
     private final AttendanceRepository attendanceRepository;
-    private final EmployeeRepository employeeRepository;
+    private final ShiftAssignmentRepository shiftAssignmentRepository;
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public AttendanceSummaryResponse getAttendanceSummary() {
-
         UUID organizationId = tenantService.getOrganizationId();
+        LocalDate today = LocalDate.now();
 
-        long activeEmployees = employeeRepository.countByOrganizationIdAndStatus(
+        long expectedEmployees = shiftAssignmentRepository.countExpectedEmployees(
                 organizationId,
-                EmployeeStatus.ACTIVE
+                EmployeeStatus.ACTIVE,
+                today.atStartOfDay(),
+                today.plusDays(1).atStartOfDay(),
+                LeaveStatus.APPROVED,
+                today
         );
 
-        long todayPresentEmployees =
-                attendanceRepository.countByEmployeeOrganizationIdAndWorkDate(
+        long todayPresentEmployees = attendanceRepository
+                .countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(
                         organizationId,
-                        LocalDate.now()
+                        EmployeeStatus.ACTIVE,
+                        today,
+                        AttendanceStatus.PRESENT
                 );
 
-        long todayAbsentEmployees = Math.max(0, activeEmployees - todayPresentEmployees);
-
-        BigDecimal attendanceRate;
-
-        if (activeEmployees == 0) {
-            attendanceRate = BigDecimal.ZERO;
-        } else {
-            attendanceRate = BigDecimal.valueOf(todayPresentEmployees)
-                    .multiply(BigDecimal.valueOf(100))
-                    .divide(
-                            BigDecimal.valueOf(activeEmployees),
-                            2,
-                            RoundingMode.HALF_UP
-                    );
-        }
+        long presentExpectedEmployees = Math.min(todayPresentEmployees, expectedEmployees);
+        long todayAbsentEmployees = Math.max(0, expectedEmployees - presentExpectedEmployees);
+        BigDecimal attendanceRate = expectedEmployees == 0
+                ? BigDecimal.ZERO
+                : BigDecimal.valueOf(presentExpectedEmployees)
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(BigDecimal.valueOf(expectedEmployees), 2, RoundingMode.HALF_UP);
 
         return AttendanceSummaryResponse.builder()
                 .todayPresentEmployees(todayPresentEmployees)

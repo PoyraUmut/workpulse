@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -21,6 +22,7 @@ public class ShiftController {
     private final ShiftService shiftService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ShiftResponse create(
             @Valid @RequestBody CreateShiftRequest request
     ) {
@@ -28,6 +30,7 @@ public class ShiftController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public PageResponse<ShiftResponse> findAll(
             @ParameterObject Pageable pageable
     ) {
@@ -38,6 +41,7 @@ public class ShiftController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER','EMPLOYEE')")
     public ShiftResponse findById(
             @PathVariable UUID id
     ) {
@@ -45,6 +49,7 @@ public class ShiftController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public ShiftResponse update(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateShiftRequest request
@@ -53,6 +58,7 @@ public class ShiftController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','MANAGER')")
     public void delete(
             @PathVariable UUID id
     ) {

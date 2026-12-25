@@ -1,6 +1,7 @@
 package com.workpulse.attendance.dto.response;
 
 import com.workpulse.attendance.enums.AttendanceStatus;
+import com.workpulse.attendance.enums.OvertimeApprovalStatus;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,6 +24,24 @@ public record AttendanceResponse(
         Integer workingMinutes,
 
         Integer overtimeMinutes,
+
+        OvertimeApprovalStatus overtimeApprovalStatus,
+
+        LocalDateTime overtimeDecidedAt,
+
+        LocalDateTime scheduledStartAt,
+
+        LocalDateTime scheduledEndAt,
+
+        Integer lateMinutes,
+
+        Integer earlyDepartureMinutes,
+
+        Integer scheduledBreakMinutes,
+
+        Integer actualBreakMinutes,
+
+        LocalDateTime breakStartedAt,
 
         AttendanceStatus status,
 

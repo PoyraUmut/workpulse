@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -95,6 +96,7 @@ public class AuditLogServiceImpl implements AuditLogService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public Page<AuditLogResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -112,6 +114,7 @@ public class AuditLogServiceImpl implements AuditLogService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public AuditLogResponse findById(UUID id) {
 
         log.info("Fetching audit log. Id: {}", id);

@@ -29,6 +29,10 @@ public interface HolidayRepository extends JpaRepository<Holiday, UUID> {
             UUID organizationId
     );
 
+    java.util.List<Holiday> findAllByOrganizationIdAndDateBetween(UUID organizationId, LocalDate startDate, LocalDate endDate);
+
+    java.util.List<Holiday> findAllByOrganizationIdAndRecurringTrue(UUID organizationId);
+
     Page<Holiday> findAllByOrganizationId(
             UUID organizationId,
             Pageable pageable

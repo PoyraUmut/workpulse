@@ -1,0 +1,156 @@
+# MVP Finalization and Release Checklist
+
+**Status:** active finalization plan  
+**Baseline:** `development/workpulse-mvp` at `66bebd7`  
+**Working branch:** `development/workpulse-mvp`  
+**Last reviewed:** 2026-12-25
+
+This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
+
+## Product completion rule
+
+WorkPulse is a modular-monolith HR/workforce SaaS for 10–100 employee companies, including both office and shift-based teams. The goal is a coherent, usable MVP, not a feature catalogue. Preserve the current architecture and completed modules. Do not add microservices, Redis/RabbitMQ, native apps, recruitment, performance-review expansion, e-signature, OCR, or unrelated features during MVP finalization.
+
+The 2026 statutory payroll scope is frozen. Fix reproducible calculation or workflow defects only. Keep 2027 payroll unavailable until the complete applicable official parameter set is implemented and reviewed by a qualified payroll professional. The internal payslip is not an official declaration or legal certification.
+
+The bounded MVP authentication and tenant-isolation baseline is closed. Do not reopen general security hardening without a reproducible defect or changed access path. Continue the separate release tests for live integrations, operational recovery and business journeys.
+
+## Current verified baseline
+
+- Active development branch: `development/workpulse-mvp`; PR #7 and PR #8 are merged. Latest code verification head: `738c3bb`.
+- Flyway schema: V1–V47.
+- Latest PR #8 backend and frontend GitHub Actions checks both passed; backend executed 312 tests with zero failures. Docker Compose and backup/restore script validations also passed.
+- Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
+- Authenticated leave, shift/attendance and payroll workflows have PostgreSQL-backed HTTP vertical integration tests. The shift test persists manager-created assignments and employee check-in/out; the payroll test persists a statutory snapshot and verifies approval, payment and employee payslip access.
+- Existing Playwright leave/login scenarios mock API responses; they are not backend-connected browser E2E.
+- The S3 adapter now passes a LocalStack-backed S3 compatibility test in CI, including upload/download/delete and missing-object handling. CI also sends a real SMTP message through Mailpit. No live R2 account, production SMTP provider, production deployment or isolated restore drill has been verified.
+- The repository is pre-MVP and must not be described as production-ready.
+
+The existing approximately 75% MVP progress figure remains a scope-based estimate from the project documentation. Do not increase it for documentation edits, isolated unit tests or CI green alone. Increase it only after a meaningful roadmap milestone and its acceptance criteria are verified.
+
+## Execution order
+
+### F-01 — Reconcile product contract and release documentation
+
+**Status:** in progress.
+
+- Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
+- Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
+- Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
+- After PR #8, refresh the current-state verification SHA and migration baseline to the merged development head. PR #7 and PR #8 are now merged; the code verification head is `738c3bb`.
+- Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
+
+**Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
+
+### F-02 — Close remaining code-level MVP workflow gaps
+
+**Status:** implemented; employee department editing, offboarding session revocation, employment-period/rehire workflow and effective-dated assignment history are implemented. Effective-dated branch/department/manager assignment history is now recorded from V46 onward and exposed in the employee workspace. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked legacy snapshot.
+
+- Review the complete onboarding path from organization registration through setup, branch/department configuration, employee creation, invitation, activation and first dashboard.
+- Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose both employment and assignment history. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked migration snapshot.
+- Review manager direct-report authorization consistently across team, leave, shift, attendance and documents. Employees must never be able to submit actions for another employee; managers must never act outside their direct reports.
+- Review shift publication/visibility and the monthly planning workflow for both office and shift-based organizations. A standard-hours customer must not be forced to create shift assignments.
+- Review attendance-to-payroll handoff, approved overtime snapshot, monthly close and employee payslip visibility as one workflow.
+- Review document upload/download/delete behavior and storage failure compensation.
+- Verify the approved subscription payment records period start/end and snapshots the number of employees employed on the organization-local billing start date. Future periods are captured by the scheduled worker.
+- Review subscription trial expiry, manual payment submission/review, grace period, cancellation and export behavior.
+- Remove or clearly label any placeholder route that is part of the committed MVP. Non-MVP routes may remain deferred and must not appear as available product features.
+
+**Acceptance:** each core journey has a documented API contract, UI path, authorization checks, negative tests and persisted-state assertions. No mocked test is counted as proof of backend persistence.
+
+### F-03 — Backend-connected integration and E2E coverage
+
+**Status:** partially complete. Leave, shift/attendance, payroll, document management and subscription payment activation now have backend HTTP/PostgreSQL vertical integration tests. The document test verifies upload, persisted metadata, authorized download, employee list access, cross-employee download denial and deletion. The subscription test verifies admin payment submission/history, Super Admin review/approval, activation, period dates and employee-count snapshot. Backend CI passes 314 tests with zero failures; frontend CI passes. Coverage measure for the seven listed critical journeys: 5/7 (71%) have at least one backend HTTP/PostgreSQL vertical slice; 2/7 (29%) currently meet their listed API journey scope (leave and documents). Shift/attendance, payroll and subscription are partial vertical slices, not complete end-to-end business lifecycles. Browser-to-backend coverage remains outstanding.
+
+Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
+
+1. Organization registration/setup -> branch/department -> employee -> invitation/activation.
+2. Employee leave request -> direct manager approval -> balance ledger -> notification.
+3. Shift assignment -> employee schedule view -> attendance check-in/out -> correction/overtime review.
+4. Approved overtime -> payroll creation snapshot -> approval/payment -> employee own payslip.
+5. Document upload -> authorized list/download -> cross-employee and unauthorized-role denial.
+6. Trial -> payment request -> Super Admin review -> active subscription -> cancellation/expiry restrictions.
+7. Employee offboarding -> recorded employment period end -> rehire -> new employment period -> new activation invitation -> password reset/reactivation.
+
+Use isolated tenant fixtures. Assert both success and denial paths, not just HTTP status. Avoid brittle tests that depend on wall-clock dates; use a controlled clock where the current code supports it, otherwise make the time assumptions explicit.
+
+**Acceptance:** all critical journeys above pass against PostgreSQL in CI; UI-to-API tests are distinguished from service-only and mocked-browser tests. Current API coverage: leave, shift/attendance, payroll, documents and subscription payment activation. Remaining: onboarding/invitation, subscription cancellation/expiry, offboarding/rehire, complete monthly attendance-to-payroll flow and browser-to-backend E2E.
+
+### F-04 — Migration upgrade safety
+
+**Status:** outstanding; local/CI work can begin without the user's computer.
+
+- Keep clean-database migration installation in CI.
+- Add a representative upgrade fixture from an earlier schema/data snapshot, including existing organizations, employees, branches, departments, shifts, attendance, leave, payroll and documents metadata where feasible.
+- Run all migrations through V47 against the fixture.
+- Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
+- Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
+
+**Acceptance:** clean install and representative upgrade both pass on PostgreSQL 17.
+
+### F-05 — Real provider and production environment verification
+
+**Status:** deferred until the user can access their computer and provider accounts.
+
+- Provision a private Cloudflare R2 bucket and bucket-scoped Object Read & Write token.
+- Configure endpoint, bucket and credentials using the local ignored `.env`; never commit or paste secrets.
+- Run application upload/download/delete tests and verify that the token cannot access another bucket or administer the account.
+- Configure a real transactional SMTP provider; verify invitation, leave, shift and subscription emails, retry/backoff, permanent failure alerting and duplicate-delivery behavior.
+- Verify production CORS, TLS/reverse proxy, health checks, database connection limits, secret separation and log redaction.
+
+**Acceptance:** live provider checks pass in an isolated environment and no real credential is present in Git history/current files.
+
+### F-06 — Backup, restore and operations
+
+**Status:** deferred for real-environment verification; scripts already exist.
+
+- Install AWS CLI v2 on the host used for backups.
+- Schedule daily database and document-object backups.
+- Encrypt backups at rest and replicate them to a separate/off-site destination.
+- Define and configure approved retention/lifecycle rules.
+- Restore a selected backup to an isolated PostgreSQL database and isolated bucket.
+- Verify object counts, database records and SHA-256 manifests.
+- Record measured recovery time and prove RPO <= 24h / RTO <= 8h.
+- Add operational monitoring, alert ownership, incident steps and credential-rotation runbook.
+
+**Acceptance:** a documented successful isolated restore drill and monitored backup schedule. Shell syntax or checksum unit tests alone do not satisfy this gate.
+
+### F-07 — Legal, privacy and pilot gate
+
+**Status:** deferred until an authorized reviewer and pilot organizations are available.
+
+- Have a qualified Turkish payroll professional review supported 2026 statutory fixtures and the limits of the supported profile set. Do not enable 2027 payroll without complete official rules and review.
+- Review KVKK roles, notices, lawful basis, data-subject requests, retention/deletion schedule, employee document access and incident handling with qualified counsel.
+- Review leave, working-time, overtime and record-retention policies with qualified professionals.
+- Run a pilot with at least one standard-hours office organization and one shift-based organization.
+- Capture operational defects and fix P0/P1 issues before broad release.
+
+**Acceptance:** written review outcomes, pilot sign-off and no open P0/P1 release defects.
+
+## Work that requires the user's computer — explicitly deferred
+
+Do not ask the user to perform these steps until they confirm computer access is available. Keep them here so none are lost.
+
+1. Pull the finalization branch and install the required JDK 21, Docker Desktop/WSL2 and Node version if not already present.
+2. Copy `.env.example` to the ignored root `.env`; fill only locally with database, JWT, MFA key, exact frontend CORS origin, SMTP and R2 values.
+3. Generate a new independent JWT secret and a Base64-encoded 32-byte MFA encryption key. Do not reuse sample values.
+4. Install AWS CLI v2 on the host and configure access using the R2 endpoint and bucket-scoped credentials.
+5. Create/verify the private R2 bucket and perform upload, download, delete and wrong-bucket denial tests.
+6. Run the local clean install and full backend/frontend test commands from README.
+7. Test a representative existing database upgrade and perform an isolated restore; never run restore against the only copy of real data.
+8. Configure daily encrypted/off-site backup scheduling and retention.
+9. Verify real SMTP delivery and failure/retry behavior.
+10. Review production DNS/TLS/reverse proxy, CORS, health checks and secrets.
+11. Complete payroll/SMMM, KVKK and working-time reviews; then run office and shift-company pilot scenarios.
+
+## Release decision
+
+Do not merge or deploy solely because CI is green. A pilot release requires F-01 through F-04 complete, no P0/P1 code defects, current backend/frontend CI green, and an explicit record of any accepted pilot limitation. A public production release additionally requires F-05 through F-07 complete.
+
+At every implementation checkpoint, report:
+- verified completed scope;
+- outstanding scope;
+- tests actually run and their result;
+- tests not run and why;
+- manual steps deferred to the user;
+- progress percentage only when the accepted scope milestone changes.

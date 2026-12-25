@@ -28,6 +28,8 @@ public enum AuditAction {
 
     CHECK_IN,
 
-    CHECK_OUT
+    CHECK_OUT,
+
+    CANCEL
 
 }

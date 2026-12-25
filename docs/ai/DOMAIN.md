@@ -3,7 +3,7 @@
 This describes target behavior. Current differences are in [CURRENT_STATE.md](CURRENT_STATE.md) and [DATABASE.md](DATABASE.md).
 
 ## Organization and people
-Organization is tenant boundary; it owns branches and departments. Department may be organization-wide or branch-specific. Employee has one primary branch/department at a time (General fallback), and at most one optional same-tenant direct manager. Remote employees retain a primary branch. Transfers create effective-dated assignment history; never rewrite past records.
+Organization is tenant boundary; it owns branches and departments. Department may be organization-wide or branch-specific. Employee has one primary branch/department at a time (General fallback), and at most one optional same-tenant direct manager. In the MVP, Manager actions are restricted to explicitly assigned direct reports; branch/department membership alone does not grant access. Remote employees retain a primary branch. Transfers create effective-dated assignment history; never rewrite past records.
 
 User is login identity; Employee is workforce profile. Employee contact email optional and separate from unique User login email. Employee may exist without User; Owner User may exist without Employee. One User belongs to one Organization in MVP. Employment statuses: INVITED, ACTIVE, INACTIVE, ARCHIVED. Rehire closes old EmploymentPeriod and creates new period/assignment; termination records date/reason, disables login, reviews pending leave/future shifts and archives without deleting history.
 

@@ -17,6 +17,18 @@ public final class LeaveMapper {
             CreateLeaveRequest request,
             Employee employee
     ) {
+        return toEntity(
+                request,
+                employee,
+                Math.toIntExact(ChronoUnit.DAYS.between(request.startDate(), request.endDate()) + 1)
+        );
+    }
+
+    public static LeaveRequest toEntity(
+            CreateLeaveRequest request,
+            Employee employee,
+            int totalDays
+    ) {
 
         LeaveRequest leave = new LeaveRequest();
 
@@ -25,14 +37,7 @@ public final class LeaveMapper {
         leave.setStartDate(request.startDate());
         leave.setEndDate(request.endDate());
 
-        leave.setTotalDays(
-                Math.toIntExact(
-                        ChronoUnit.DAYS.between(
-                                request.startDate(),
-                                request.endDate()
-                        ) + 1
-                )
-        );
+        leave.setTotalDays(totalDays);
 
         leave.setReason(request.reason());
         leave.setStatus(LeaveStatus.PENDING);

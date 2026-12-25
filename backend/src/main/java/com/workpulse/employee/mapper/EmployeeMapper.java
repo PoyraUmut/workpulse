@@ -1,6 +1,7 @@
 package com.workpulse.employee.mapper;
 
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.branch.entity.Branch;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
@@ -15,7 +16,8 @@ public class EmployeeMapper {
     public static Employee toEntity(
             CreateEmployeeRequest request,
             Organization organization,
-            Department department
+            Department department,
+            Branch branch
     ) {
 
         Employee employee = new Employee();
@@ -32,6 +34,7 @@ public class EmployeeMapper {
 
         employee.setOrganization(organization);
         employee.setDepartment(department);
+        employee.setBranch(branch);
 
         return employee;
     }
@@ -50,6 +53,9 @@ public class EmployeeMapper {
                 employee.getStatus(),
                 employee.getOrganization().getId(),
                 employee.getDepartment().getId(),
+                employee.getBranch().getId(),
+                employee.getManager() == null ? null : employee.getManager().getId(),
+                employee.getIsManager(),
                 employee.getCreatedAt(),
                 employee.getUpdatedAt()
         );

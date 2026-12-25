@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -32,6 +33,7 @@ public class ShiftServiceImpl implements ShiftService {
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ShiftResponse create(CreateShiftRequest request) {
 
         log.info("Creating shift: {}", request.name());
@@ -67,6 +69,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
     public Page<ShiftResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -84,6 +87,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
     public ShiftResponse findById(UUID id) {
 
         log.info("Fetching shift. Id: {}", id);
@@ -92,6 +96,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public ShiftResponse update(UUID id, UpdateShiftRequest request) {
 
         log.info("Updating shift. Id: {}", id);
@@ -126,6 +131,7 @@ public class ShiftServiceImpl implements ShiftService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public void delete(UUID id) {
 
         log.info("Deleting shift. Id: {}", id);

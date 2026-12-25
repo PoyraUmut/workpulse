@@ -1,6 +1,7 @@
 package com.workpulse.report.service.impl;
 
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.attendance.enums.AttendanceStatus;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.enums.EmployeeStatus;
@@ -12,6 +13,7 @@ import com.workpulse.report.dto.response.DashboardReportResponse;
 import com.workpulse.report.service.DashboardReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
@@ -30,6 +32,7 @@ public class DashboardReportServiceImpl implements DashboardReportService {
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public DashboardReportResponse getDashboardReport() {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -77,9 +80,11 @@ public class DashboardReportServiceImpl implements DashboardReportService {
                 LeaveStatus.REJECTED
         );
 
-        long todayPresentEmployees = attendanceRepository.countByEmployeeOrganizationIdAndWorkDate(
+        long todayPresentEmployees = attendanceRepository.countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(
                 organizationId,
-                LocalDate.now()
+                EmployeeStatus.ACTIVE,
+                LocalDate.now(),
+                AttendanceStatus.PRESENT
         );
 
         return DashboardReportResponse.builder()

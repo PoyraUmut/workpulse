@@ -1,36 +1,29 @@
 # Database and Persistence
 
 ## Current schema
-PostgreSQL with Hibernate schema validation; Flyway applies migrations.
-1. `V1__init_clean.sql`: PostgreSQL dump-style baseline with organization, user, department, employee, attendance, leave, payroll, performance, shift, document, notification, role/permission, settings, holiday and audit tables.
-2. `V2__alter_users_and_invitations.sql`: adds `employees.is_owner`, nullable `users.employee_id` and invitation token storage.
+PostgreSQL with Hibernate schema validation; Flyway applies migrations. The `workpulse/storage-release` review branch contains V1 through V47; its base development branch currently contains V1 through V46. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
 
-Never edit applied migrations. Add the next sequential migration. Validate against clean and upgraded PostgreSQL databases.
+Key later migrations include:
+- V3–V5: branches and employee manager relationships.
+- V6–V12: shift assignments, attendance snapshots/breaks/overtime/corrections and approved overtime payroll snapshot.
+- V13–V16: leave cancellation/balance ledger, payroll period lifecycle and allowances.
+- V17–V20: subscription trial/payment lifecycle, owner identity/export and support tickets.
+- V21–V26: token revocation, email outbox, refresh tokens and MFA enrollment/recovery/limits.
+- V27–V30: shift break snapshots, early departure, effective-dated salary history and payroll adjustments.
+- V41–V44: composite foreign keys enforcing same-organization employee ownership for payroll, shift, attendance correction, leave ledger, document, invitation, department, primary branch and direct-manager relationships.
+- V45: employment-period history, one-current-period-per-employee partial unique index, same-organization employee FK, period date checks and legacy inactive employee backfill with unknown termination dates explicitly marked estimated.
+- V46: effective-dated branch/department/manager assignment history, same-organization composite FKs to employee/branch/department/manager, one-current-assignment partial unique index and legacy snapshot rows for active employees. Assignment changes from V46 onward are recorded; pre-V46 assignment transitions cannot be reconstructed.
+- V47: subscription payment period start/end, billed employee-count snapshot and capture timestamp. Employee counts are derived from employment periods as of the billing period's organization-local start date; unknown legacy termination dates are excluded rather than guessed. Previously approved payments are retained without fabricated historical snapshots.
+- V31–V40: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 adds/backfills monthly minimum-wage tax bases; V38 adds the effective-dated 2026 meal SGK exemption change; V39 sets the 2026 employer SGK-only rate to 21.75%, with employer unemployment calculated separately; V40 snapshots actual benefit-eligible workday counts.
 
 ## Current model cautions
-- Organization, User and Employee are distinct; `User.employee_id` nullable.
-- Onboarding creates Organization, settings, roles, General department and ADMIN User; it does not create Employee.
-- Existing employee email schema/code may conflict with target optional contact email; resolve via forward migration.
-- Attendance is day-record oriented; insufficient for overnight/multiple sessions.
-- Shift is template-like, not a full roster.
-- Leave/Payroll lack target immutable balance ledger and locked monthly period.
-- Invitation token currently stored raw; target is hashed and single-use.
-- File metadata uses local filesystem storage; bytes are outside PostgreSQL.
-
-## Target data model (conceptual, not implemented)
-**People:** Organization, Branch, Department, User, Employee, EmploymentPeriod, EmployeeAssignment, InvitationToken(tokenHash/expiry/usedAt/revokedAt), UserScope. One active primary assignment per employee; no overlapping periods; same-tenant relations. Rehire closes prior period and creates new period/assignment.
-
-**Leave:** LeaveType, versioned/effective-dated LeavePolicy, EmployeeLeaveBalance summary, LeaveRequest with policy/amount snapshot, LeaveApprovalHistory, immutable LeaveBalanceTransaction. Pending does not deduct; approval posts one idempotent transaction; cancellation posts reversal.
-
-**Scheduling:** WorkSchedule, WorkScheduleDay, ShiftTemplate, ShiftAssignment(planned time snapshot, break, employee, branch, work date, status), WorkScheduleException. Org default -> branch override -> rare employee exception. No planned shift is not absence.
-
-**Attendance:** session-based AttendanceRecord; immutable AttendanceEvent (CLOCK_IN/OUT, BREAK_START/END); AttendanceCorrectionRequest; AttendanceAdjustment; OvertimeApproval. One open session; server timestamps; preserve original events; support breaks and overnight.
-
-**Compensation/close:** EmployeeCompensation, CompensationHistory, PayrollPeriod, PayrollRecord, PayrollItem, PayrollAdjustment, PeriodClose, PeriodCloseCheck, PeriodSnapshot, PeriodCorrectionRequest. Closed periods immutable; corrections use approved adjustments.
-
-**Documents/notifications:** Document, DocumentCategory, DocumentVersion, DocumentAccessLog; Notification, NotificationPreference, NotificationDelivery, NotificationOutbox. Store object key/metadata, not file bytes; never persist presigned URL as identifier.
-
-**SaaS:** SubscriptionPlan, Subscription, SubscriptionPeriod, PaymentRequest, Payment, SupportTicket, SupportMessage, SupportAttachment. Tenant-owned rows remain tenant-scoped; platform payment review is separate.
+- Organization, User and Employee are distinct; `User.employee_id` is nullable.
+- Tenant-owned records must be scoped through organization ownership at every read/write path.
+- Employee payroll profiles are tenant-scoped and contain statutory profile selections; statutory snapshots retain the rule/profile inputs used for each payroll.
+- Legal parameters and tax brackets are year/effective-date data. A new year must not reuse stale prior-year rates. Missing required rules must block statutory payroll calculation.
+- Historical payrolls and statutory snapshots must not be rewritten by later profile or legal-parameter edits. Corrections should use explicit approved adjustments and period controls.
+- Attendance remains day-record oriented and does not yet represent all multiple-session or exceptional schedule cases.
+- S3-compatible storage uses private object keys; file bytes are outside PostgreSQL. Object lifecycle, malware scanning, real integration and restore remain operational gaps.
 
 ## General rules
-UUID primary keys. Tenant-owned rows include organization ownership directly or through verified parent. Natural-key uniqueness is tenant-scoped. Avoid cascade delete for historical data. Effective-date policies, compensation, schedules and assignments. Use optimistic/transactional locking for balance and period close. Index tenant + common filters. Audit destructive/sensitive changes.
+UUID primary keys. Tenant-owned rows include organization ownership directly or through a verified parent. Natural-key uniqueness is tenant-scoped. Avoid cascade delete for historical data. Effective-date policies, compensation, schedules and assignments. Use optimistic/transactional locking for balance and period close. Index tenant + common filters. Audit destructive/sensitive changes.

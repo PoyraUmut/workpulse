@@ -28,6 +28,11 @@ public class CustomUserDetailsService implements UserDetailsService {
                         new UsernameNotFoundException("User not found.")
                 );
 
+        return loadUserByUser(user);
+    }
+
+    public UserDetails loadUserByUser(User user) {
+
         List<GrantedAuthority> authorities = new ArrayList<>();
 
         authorities.add(

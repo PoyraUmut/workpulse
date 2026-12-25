@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test",
+    "test:smoke": "node scripts/deployment-smoke.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",

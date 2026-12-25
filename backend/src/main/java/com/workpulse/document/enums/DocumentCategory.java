@@ -7,6 +7,10 @@ public enum DocumentCategory {
     DIPLOMA,
     CV,
     IDENTITY,
-    OTHER
+    OTHER;
+
+    public boolean isManagerVisible() {
+        return this != CONTRACT && this != IDENTITY;
+    }
 
 }

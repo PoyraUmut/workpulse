@@ -7,4 +7,9 @@ public interface AuthService {
 
     LoginResponse login(LoginRequest request);
 
+    LoginResponse verifyMfa(String challengeToken, String code);
+
+    LoginResponse refresh(String refreshToken);
+
+    void logout();
 }

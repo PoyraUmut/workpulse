@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.Set;
 import java.util.UUID;
@@ -38,6 +39,7 @@ public class RoleServiceImpl implements RoleService {
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public RoleResponse create(CreateRoleRequest request) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -91,6 +93,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public Page<RoleResponse> findAll(Pageable pageable) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -109,6 +112,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public RoleResponse findById(UUID id) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -121,6 +125,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public RoleResponse update(UUID id, UpdateRoleRequest request) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -158,6 +163,7 @@ public class RoleServiceImpl implements RoleService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public void delete(UUID id) {
 
         UUID organizationId = tenantService.getOrganizationId();

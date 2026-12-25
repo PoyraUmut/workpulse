@@ -35,7 +35,14 @@ public record CreateEmployeeRequest(
         BigDecimal salary,
 
         @NotNull(message = "Department id is required.")
-        UUID departmentId
+        UUID departmentId,
+
+        @NotNull(message = "Branch id is required.")
+        UUID branchId,
+
+        UUID managerId,
+
+        Boolean isManager
 
 ) {
 }

@@ -18,6 +18,7 @@ import com.workpulse.performance.service.PerformanceReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -33,6 +34,7 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PerformanceReviewResponse create(CreatePerformanceReviewRequest request) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -104,6 +106,7 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PerformanceReviewResponse getById(UUID reviewId) {
 
         return PerformanceReviewMapper.toResponse(
@@ -112,6 +115,7 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public Page<PerformanceReviewResponse> getAll(Pageable pageable) {
 
         UUID organizationId = tenantService.getOrganizationId();
@@ -125,6 +129,7 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PerformanceReviewResponse submit(UUID reviewId) {
 
         PerformanceReview review = getReview(reviewId);
@@ -151,6 +156,7 @@ public class PerformanceReviewServiceImpl implements PerformanceReviewService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public PerformanceReviewResponse complete(UUID reviewId) {
 
         PerformanceReview review = getReview(reviewId);

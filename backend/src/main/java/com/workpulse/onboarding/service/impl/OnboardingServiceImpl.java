@@ -17,7 +17,7 @@ import com.workpulse.organization.enums.OrganizationStatus;
 import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.organizationSettings.service.OrganizationSettingsInitializationService;
 import com.workpulse.role.service.RoleInitializationService;
-import com.workpulse.security.jwt.JwtService;
+import com.workpulse.subscription.service.SubscriptionService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,8 +35,8 @@ public class OnboardingServiceImpl implements OnboardingService {
     private final DepartmentRepository departmentRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
     private final AuditLogService auditLogService;
+    private final SubscriptionService subscriptionService;
 
     @Override
     @Transactional
@@ -61,6 +61,7 @@ public class OnboardingServiceImpl implements OnboardingService {
         organization.setStatus(OrganizationStatus.ACTIVE);
 
         Organization savedOrg = organizationRepository.save(organization);
+        subscriptionService.initializeTrial(savedOrg);
 
         organizationSettingsInitializationService.initializeDefaultSettings(savedOrg);
         roleInitializationService.initializeDefaultRoles(savedOrg);
@@ -78,6 +79,7 @@ public class OnboardingServiceImpl implements OnboardingService {
         ownerUser.setPassword(passwordEncoder.encode(request.password()));
         ownerUser.setRole(UserRole.ADMIN);
         ownerUser.setEnabled(true);
+        ownerUser.setOrganizationOwner(true);
         ownerUser.setOrganization(savedOrg);
 
         User savedUser = userRepository.save(ownerUser);
@@ -91,14 +93,11 @@ public class OnboardingServiceImpl implements OnboardingService {
                 "Workspace created. Owner account activated: " + savedUser.getEmail()
         );
 
-        String token = jwtService.generateToken(savedUser);
-
         log.info("Workspace created successfully. Organization Id: {}, Owner Id: {}", savedOrg.getId(), savedUser.getId());
 
         return new OnboardingResponse(
                 savedOrg.getId(),
-                savedUser.getId(),
-                token
+                savedUser.getId()
         );
     }
 }

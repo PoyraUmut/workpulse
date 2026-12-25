@@ -27,10 +27,13 @@
 Feature-first structure; TanStack Query for server state, Redux for cross-feature client state. UI visibility is not authorization. Implement loading/empty/validation/error/success. No demo data masking API errors. Turkish UI, English identifiers. Vite env values are public; no secrets.
 
 ## Security and data
-Every tenant query/mutation verifies organization ownership; Manager verifies branch/department scope; Employee self-service identity comes from principal. Salary/document/audit/export require explicit permission. Never log passwords/tokens/recovery codes/document bytes/sensitive data. Hash invitation tokens. Validate file size/type and authorize download. Use immutable event/ledger/history for attendance, leave, compensation and period close.
+Every tenant query/mutation verifies organization ownership; Manager actions are restricted to explicitly assigned direct reports in the MVP; branch/department membership alone grants no access. Employee self-service identity comes from the authenticated principal. Salary/document/audit/export require explicit permission. Never log passwords/tokens/recovery codes/document bytes/sensitive data. Hash invitation tokens. Validate file size/type and authorize download. Use immutable event/ledger/history for attendance, leave, compensation and period close.
 
 ## Testing and completion
 Test success, validation, transitions, authorization denial and cross-tenant access. Use PostgreSQL integration tests for DB behavior; H2 is not equivalent. Run focused tests, then relevant suite and frontend lint/build. Never hide failures or claim unrun checks. Backend CRUD alone is not complete user workflow. Update state/domain/API/frontend/roadmap docs after material changes.
+
+## Real-environment and manual operations
+Whenever a code change requires a developer or operator to update a local `.env`, install/pull software, run a command, configure a cloud service, rotate a secret, perform a data migration, verify a live integration, or complete a deployment/recovery step, record the exact action in the appropriate maintained documentation (README, TESTING, DEVELOPMENT, ROADMAP or module-specific guide). Separate automated CI verification from checks that require a real environment. Never imply a local/live check was performed when it was not. Include safe ordering, prerequisites, expected result and relevant warnings; never record actual secrets.
 
 ## Task report
 For substantial work record Task ID, module, user workflow, dependencies, code classification, backend/frontend/migration changes, authorization/scope, audit/history, tests run, acceptance and risks.

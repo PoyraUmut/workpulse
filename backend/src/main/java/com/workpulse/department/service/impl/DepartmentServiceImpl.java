@@ -10,6 +10,7 @@ import com.workpulse.department.dto.request.CreateDepartmentRequest;
 import com.workpulse.department.dto.request.UpdateDepartmentRequest;
 import com.workpulse.department.dto.response.DepartmentResponse;
 import com.workpulse.department.entity.Department;
+import com.workpulse.department.enums.DepartmentStatus;
 import com.workpulse.department.mapper.DepartmentMapper;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.department.service.DepartmentService;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -32,6 +34,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public DepartmentResponse create(CreateDepartmentRequest request) {
 
         log.info("Creating department: {}", request.name());
@@ -74,6 +77,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public Page<DepartmentResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -91,6 +95,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public DepartmentResponse findById(UUID id) {
 
         log.info("Fetching department. Id: {}", id);
@@ -101,6 +106,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public DepartmentResponse update(UUID id, UpdateDepartmentRequest request) {
 
         log.info("Updating department. Id: {}", id);
@@ -142,20 +148,22 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public void delete(UUID id) {
 
         log.info("Deleting department. Id: {}", id);
 
         Department department = getDepartmentById(id);
 
+        department.setStatus(DepartmentStatus.PASSIVE);
+        departmentRepository.save(department);
+
         auditLogService.log(
                 AuditModule.DEPARTMENT,
-                AuditAction.DELETE,
+                AuditAction.UPDATE,
                 department.getId(),
-                "Department deleted: " + department.getName()
+                "Department deactivated: " + department.getName()
         );
-
-        departmentRepository.delete(department);
 
         log.info("Department deleted successfully. Id: {}", id);
     }

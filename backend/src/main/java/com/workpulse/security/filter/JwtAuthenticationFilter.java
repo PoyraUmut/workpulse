@@ -1,6 +1,8 @@
 package com.workpulse.security.filter;
 
+import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.auth.security.CustomUserDetailsService;
 import com.workpulse.common.security.TenantContext;
 import com.workpulse.common.security.TenantInfo;
@@ -29,6 +31,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -37,72 +40,84 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
 
-        String authHeader = request.getHeader("Authorization");
-
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
+        TenantContext.clear();
 
         try {
+            String authHeader = request.getHeader("Authorization");
 
-            String token = authHeader.substring(7);
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                filterChain.doFilter(request, response);
+                return;
+            }
 
-            String email = jwtService.extractUsername(token);
+            try {
+                String token = authHeader.substring(7);
+                String email = jwtService.extractUsername(token);
 
-            if (email != null
-                    && SecurityContextHolder.getContext().getAuthentication() == null) {
+                if (email != null
+                        && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                UserDetails userDetails =
-                        userDetailsService.loadUserByUsername(email);
+                    User user = userRepository.findByEmail(email).orElse(null);
 
-                if (jwtService.isTokenValid(token, userDetails.getUsername())) {
+                    if (user != null
+                            && Boolean.TRUE.equals(user.getEnabled())
+                            && jwtService.isTokenValid(token, user.getEmail())) {
 
-                    UUID userId = jwtService.extractUserId(token);
+                        UUID tokenUserId = jwtService.extractUserId(token);
+                        UUID tokenOrganizationId = jwtService.extractOrganizationId(token);
+                        UserRole tokenRole = jwtService.extractRole(token);
+                        int tokenVersion = jwtService.extractTokenVersion(token);
 
-                    UUID organizationId =
-                            jwtService.extractOrganizationId(token);
+                        boolean claimsMatchCurrentUser =
+                                user.getId().equals(tokenUserId)
+                                        && user.getOrganization().getId().equals(tokenOrganizationId)
+                                        && user.getRole() == tokenRole
+                                        && user.getTokenVersion() == tokenVersion;
 
-                    UserRole role =
-                            jwtService.extractRole(token);
+                        String purpose = jwtService.extractPurpose(token);
+                        boolean setupToken = "MFA_SETUP".equals(purpose);
+                        boolean setupEndpoint = request.getRequestURI().equals("/api/v1/auth/mfa/setup")
+                                || request.getRequestURI().equals("/api/v1/auth/mfa/confirm");
+                        boolean requiredMfaMissing = (Boolean.TRUE.equals(user.getOrganizationOwner())
+                                || user.getRole().name().equals("ADMIN"))
+                                && !Boolean.TRUE.equals(user.getMfaEnabled());
+                        boolean tokenPurposeAllowed = setupToken
+                                ? jwtService.isMfaSetupToken(token) && setupEndpoint
+                                : purpose == null && !requiredMfaMissing;
 
-                    TenantInfo tenantInfo = new TenantInfo(
-                            userId,
-                            organizationId,
-                            role,
-                            email
-                    );
+                        if (claimsMatchCurrentUser && tokenPurposeAllowed) {
+                            UserDetails userDetails = userDetailsService.loadUserByUser(user);
 
-                    TenantContext.setCurrentUser(tenantInfo);
-
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(
-                                    userDetails,
-                                    null,
-                                    userDetails.getAuthorities()
+                            TenantInfo tenantInfo = new TenantInfo(
+                                    user.getId(),
+                                    user.getOrganization().getId(),
+                                    user.getRole(),
+                                    user.getEmail()
                             );
 
-                    authentication.setDetails(
-                            new WebAuthenticationDetailsSource()
-                                    .buildDetails(request)
-                    );
+                            TenantContext.setCurrentUser(tenantInfo);
 
-                    SecurityContextHolder
-                            .getContext()
-                            .setAuthentication(authentication);
+                            UsernamePasswordAuthenticationToken authentication =
+                                    new UsernamePasswordAuthenticationToken(
+                                            userDetails,
+                                            null,
+                                            userDetails.getAuthorities()
+                                    );
+
+                            authentication.setDetails(
+                                    new WebAuthenticationDetailsSource().buildDetails(request)
+                            );
+
+                            SecurityContextHolder.getContext().setAuthentication(authentication);
+                        }
+                    }
                 }
+            } catch (JwtException | IllegalArgumentException ex) {
+                log.warn("Invalid JWT token: {}", ex.getMessage());
             }
 
             filterChain.doFilter(request, response);
-
-        } catch (JwtException | IllegalArgumentException ex) {
-
-            log.warn("Invalid JWT token: {}", ex.getMessage());
-
-            filterChain.doFilter(request, response);
-
         } finally {
-
             TenantContext.clear();
         }
     }

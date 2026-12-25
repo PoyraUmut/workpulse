@@ -10,6 +10,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import jakarta.persistence.OneToOne;
 
 @Entity
 @Table(
@@ -41,6 +42,9 @@ public class Payroll extends AuditableEntity {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal baseSalary = BigDecimal.ZERO;
 
+    @Column(nullable = false)
+    private Integer approvedOvertimeMinutes = 0;
+
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal overtimePayment = BigDecimal.ZERO;
 
@@ -48,7 +52,19 @@ public class Payroll extends AuditableEntity {
     private BigDecimal bonus = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal mealAllowance = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal transportAllowance = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal deduction = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal adjustmentEarnings = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal adjustmentDeductions = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal grossSalary = BigDecimal.ZERO;
@@ -61,4 +77,7 @@ public class Payroll extends AuditableEntity {
     private PayrollStatus status;
 
     private LocalDate paymentDate;
+
+    @OneToOne(mappedBy = "payroll", fetch = FetchType.LAZY)
+    private PayrollStatutorySnapshot statutorySnapshot;
 }

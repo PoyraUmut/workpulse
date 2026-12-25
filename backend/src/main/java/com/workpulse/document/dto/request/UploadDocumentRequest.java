@@ -7,7 +7,6 @@ import java.util.UUID;
 
 public record UploadDocumentRequest(
 
-        @NotNull
         UUID employeeId,
 
         @NotNull

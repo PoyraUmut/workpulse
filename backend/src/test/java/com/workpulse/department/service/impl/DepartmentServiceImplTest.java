@@ -306,9 +306,8 @@ class DepartmentServiceImplTest {
     }
 
     @Test
-    void delete_shouldLogAuditEntryAndDeleteDepartment_whenDepartmentExistsForCurrentOrganization() {
+    void delete_shouldDeactivateDepartmentAndLogAuditEntry_whenDepartmentExistsForCurrentOrganization() {
 
-        // Arrange
         UUID organizationId = UUID.randomUUID();
         UUID departmentId = UUID.randomUUID();
         Department department = departmentForDelete(departmentId, "Engineering");
@@ -316,20 +315,19 @@ class DepartmentServiceImplTest {
         when(departmentRepository.findByIdAndOrganizationId(departmentId, organizationId))
                 .thenReturn(Optional.of(department));
 
-        // Act
         departmentService.delete(departmentId);
 
-        // Assert
         verify(tenantService).getOrganizationId();
         verify(departmentRepository).findByIdAndOrganizationId(departmentId, organizationId);
+        verify(department).setStatus(DepartmentStatus.PASSIVE);
+        verify(departmentRepository).save(department);
         verify(auditLogService).log(
                 AuditModule.DEPARTMENT,
-                AuditAction.DELETE,
+                AuditAction.UPDATE,
                 departmentId,
-                "Department deleted: Engineering"
+                "Department deactivated: Engineering"
         );
-        verify(departmentRepository).delete(department);
-        verifyNoMoreInteractions(tenantService, departmentRepository, auditLogService);
+        verifyNoMoreInteractions(tenantService, departmentRepository, department, auditLogService);
     }
 
     @Test

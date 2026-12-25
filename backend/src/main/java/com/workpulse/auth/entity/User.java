@@ -34,6 +34,21 @@ public class User extends AuditableEntity {
     @Column(nullable = false)
     private Boolean enabled;
 
+    @Column(name = "is_organization_owner", nullable = false)
+    private Boolean organizationOwner = false;
+
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    @Column(name = "mfa_enabled", nullable = false)
+    private Boolean mfaEnabled = false;
+
+    @Column(name = "mfa_secret_encrypted")
+    private String mfaSecretEncrypted;
+
+    @Column(name = "mfa_pending_secret_encrypted")
+    private String mfaPendingSecretEncrypted;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
     private Organization organization;

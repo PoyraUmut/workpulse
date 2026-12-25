@@ -3,18 +3,19 @@ services:
     image: postgres:17
     container_name: workpulse-postgres
     restart: unless-stopped
-    env_file:
-      - ../.env
+    environment:
+      POSTGRES_DB: workpulse
+      POSTGRES_USER: ${DB_USERNAME:-workpulse}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-workpulse} -d ${POSTGRES_DB:-workpulse}"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-workpulse} -d workpulse"]
+      interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 10s
+      retries: 20
 
   app:
     build:
@@ -26,12 +27,26 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8080:8080"
-    env_file:
-      - ../.env
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-workpulse}
+      DB_URL: jdbc:postgresql://postgres:5432/workpulse
+      DB_USERNAME: ${DB_USERNAME:-workpulse}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST in the root .env file}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Set MAIL_USERNAME in the root .env file}
+      MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME}}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Set MAIL_PASSWORD in the root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?Set MFA_ENCRYPTION_KEY in the root .env file}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:?Set APP_CORS_ALLOWED_ORIGINS in the root .env file}
+      STORAGE_PROVIDER: s3
+      S3_ENDPOINT: ${S3_ENDPOINT:?Set S3_ENDPOINT in the root .env file}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET in the root .env file}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID in the root .env file}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY in the root .env file}
 
 volumes:
   postgres_data:

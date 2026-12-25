@@ -1,6 +1,7 @@
 package com.workpulse.employee.entity;
 
 import com.workpulse.common.entity.AuditableEntity;
+import com.workpulse.branch.entity.Branch;
 import com.workpulse.department.entity.Department;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.organization.entity.Organization;
@@ -58,5 +59,16 @@ public class Employee extends AuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id", nullable = false)
     private Department department;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "branch_id", nullable = false)
+    private Branch branch;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "manager_id")
+    private Employee manager;
+
+    @Column(nullable = false)
+    private Boolean isManager = false;
 
 }
