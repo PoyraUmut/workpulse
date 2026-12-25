@@ -4,8 +4,7 @@ import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.BusinessException;
-import com.workpulse.email.dto.request.EmailRequest;
-import com.workpulse.email.service.EmailService;
+import com.workpulse.email.service.EmailOutboxService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
@@ -36,7 +35,7 @@ import java.util.UUID;
 public class InvitationServiceImpl implements InvitationService {
 
     private final InvitationTokenRepository invitationTokenRepository;
-    private final EmailService emailService;
+    private final EmailOutboxService emailOutboxService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmployeeRepository employeeRepository;
@@ -49,6 +48,7 @@ public class InvitationServiceImpl implements InvitationService {
     private String invitationUrl;
 
     @Override
+    @Transactional
     public InvitationToken createInvitation(Employee employee, Organization organization) {
 
         InvitationToken token = new InvitationToken();
@@ -137,23 +137,18 @@ public class InvitationServiceImpl implements InvitationService {
 
         String link = invitationUrl + "?token=" + rawToken;
 
-        try {
-            emailService.sendEmail(new EmailRequest(
-                    employee.getEmail(),
-                    "WorkPulse Davetiyesi — Hesabınızı Aktifleştirin",
-                    "Sayın " + employee.getFirstName() + ",\n\n"
-                            + organization.getName()
-                            + " adlı firmaya WorkPulse hesabınıza davet edildiniz.\n\n"
-                            + "Hesabınızı aktifleştirmek için aşağıdaki bağlantıya tıklayınız:\n"
-                            + link + "\n\n"
-                            + "Bu bağlantı " + expiryHours
-                            + " saat içerisinde geçerlidir."
-            ));
-
-            log.info("Invitation email sent to: {}", employee.getEmail());
-
-        } catch (Exception e) {
-            log.warn("Failed to send invitation email to: {}", employee.getEmail(), e);
-        }
+        emailOutboxService.enqueue(
+                employee.getEmail(),
+                "WorkPulse Davetiyesi — Hesabınızı Aktifleştirin",
+                "Sayın " + employee.getFirstName() + ",\n\n"
+                        + organization.getName()
+                        + " adlı firmaya WorkPulse hesabınıza davet edildiniz.\n\n"
+                        + "Hesabınızı aktifleştirmek için aşağıdaki bağlantıya tıklayınız:\n"
+                        + link + "\n\n"
+                        + "Bu bağlantı " + expiryHours
+                        + " saat içerisinde geçerlidir.",
+                "invitation:" + invitationToken.getId()
+        );
+        log.info("Invitation email queued for: {}", employee.getEmail());
     }
 }

@@ -7,7 +7,7 @@ import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
-import com.workpulse.email.service.EmailService;
+import com.workpulse.email.service.EmailOutboxService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.invitation.entity.InvitationToken;
 import com.workpulse.invitation.repository.InvitationTokenRepository;
@@ -30,7 +30,7 @@ import static org.mockito.Mockito.*;
 class InvitationServiceImplTest {
 
     private InvitationTokenRepository invitationTokenRepository;
-    private EmailService emailService;
+    private EmailOutboxService emailOutboxService;
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
     private EmployeeRepository employeeRepository;
@@ -40,18 +40,42 @@ class InvitationServiceImplTest {
     @BeforeEach
     void setUp() {
         invitationTokenRepository = mock(InvitationTokenRepository.class);
-        emailService = mock(EmailService.class);
+        emailOutboxService = mock(EmailOutboxService.class);
         userRepository = mock(UserRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
         employeeRepository = mock(EmployeeRepository.class);
         tenantService = mock(TenantService.class);
         invitationService = new InvitationServiceImpl(
                 invitationTokenRepository,
-                emailService,
+                emailOutboxService,
                 userRepository,
                 passwordEncoder,
                 employeeRepository,
                 tenantService
+        );
+    }
+
+    @Test
+    void createInvitationQueuesEmailWithStableIdempotencyKey() {
+        Employee employee = mock(Employee.class);
+        Organization organization = mock(Organization.class);
+        InvitationToken savedToken = mock(InvitationToken.class);
+        UUID invitationId = UUID.randomUUID();
+        when(employee.getEmail()).thenReturn("new.employee@workpulse.test");
+        when(employee.getFirstName()).thenReturn("New");
+        when(organization.getName()).thenReturn("WorkPulse Demo");
+        when(invitationTokenRepository.save(any(InvitationToken.class))).thenReturn(savedToken);
+        when(savedToken.getId()).thenReturn(invitationId);
+        org.springframework.test.util.ReflectionTestUtils.setField(invitationService, "expiryHours", 24);
+        org.springframework.test.util.ReflectionTestUtils.setField(invitationService, "invitationUrl", "https://app.workpulse.test/invite");
+
+        invitationService.createInvitation(employee, organization);
+
+        verify(emailOutboxService).enqueue(
+                eq("new.employee@workpulse.test"),
+                eq("WorkPulse Davetiyesi — Hesabınızı Aktifleştirin"),
+                contains("https://app.workpulse.test/invite?token="),
+                eq("invitation:" + invitationId)
         );
     }
 

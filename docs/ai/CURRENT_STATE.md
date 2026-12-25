@@ -278,3 +278,11 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - The frontend calls the logout endpoint before clearing its local session and always clears the local session even if the network request fails.
 - Added regression tests for logout version increment/audit and rejection of a revoked token. Backend CI and frontend build/lint passed on commit `e1bb58a`.
 - Remaining: refresh-token rotation, per-device session management, MFA and password-change-driven token revocation.
+
+
+### Transactional email outbox foundation (2026-12-25)
+- V22 creates a persistent email outbox with unique idempotency keys, PENDING/PROCESSING/SENT/FAILED states, attempt tracking and scheduled retry timestamps.
+- Invitation creation now stores its email in the outbox in the same transaction as the invitation token. A failed SMTP attempt no longer gets silently swallowed after the invitation has been created.
+- A scheduled dispatcher claims batches under database row locks, sends synchronously so delivery exceptions are observable, retries failures with exponential backoff (up to five attempts), and releases stale PROCESSING claims after ten minutes.
+- Email delivery is at-least-once: a process crash after SMTP accepts a message but before SENT is committed can cause a retry. Provider-level idempotency is not available in the current SMTP integration.
+- Backend/frontend CI for this increment must pass before treating it as verified. Email provider configuration and end-to-end SMTP delivery still require environment-level validation.
