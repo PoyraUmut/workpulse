@@ -31,7 +31,9 @@ public class SubscriptionAccessFilter extends OncePerRequestFilter {
         String requestUri = request.getRequestURI();
 
         if (tenant == null || requestUri.startsWith("/api/v1/subscriptions/")
-                || requestUri.equals("/api/v1/exports/organization")) {
+                || requestUri.equals("/api/v1/exports/organization")
+                || requestUri.equals("/api/v1/auth/mfa/setup")
+                || requestUri.equals("/api/v1/auth/mfa/confirm")) {
             filterChain.doFilter(request, response);
             return;
         }
