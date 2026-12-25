@@ -25,6 +25,19 @@ public interface PayrollStatutorySnapshotRepository extends JpaRepository<Payrol
     );
 
     @Query("""
+        SELECT COALESCE(SUM(s.incomeTaxBeforeExemption), 0)
+        FROM PayrollStatutorySnapshot s
+        WHERE s.payroll.employee.id = :employeeId
+          AND s.payroll.payrollPeriod >= :yearStart
+          AND s.payroll.payrollPeriod < :periodStart
+        """)
+    BigDecimal sumPriorIncomeTaxBeforeExemption(
+            @Param("employeeId") UUID employeeId,
+            @Param("yearStart") LocalDate yearStart,
+            @Param("periodStart") LocalDate periodStart
+    );
+
+    @Query("""
         SELECT COALESCE(SUM(s.incomeTax), 0)
         FROM PayrollStatutorySnapshot s
         WHERE s.payroll.employee.id = :employeeId

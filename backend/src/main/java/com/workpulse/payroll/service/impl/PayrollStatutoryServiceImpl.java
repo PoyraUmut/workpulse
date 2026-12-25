@@ -83,11 +83,18 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
 
         BigDecimal priorIncomeTaxBase = snapshotRepository.sumPriorIncomeTaxBase(
                 payroll.getEmployee().getId(), yearStart, period.atDay(1));
-        BigDecimal priorIncomeTax = snapshotRepository.sumPriorIncomeTax(
+        BigDecimal priorIncomeTaxBeforeExemption = snapshotRepository.sumPriorIncomeTaxBeforeExemption(
                 payroll.getEmployee().getId(), yearStart, period.atDay(1));
-        BigDecimal cumulativeBase = priorIncomeTaxBase.add(incomeTaxBase);
+        BigDecimal priorEmployerTaxBase = profile.getPreviousEmployerTaxYear() != null
+                && profile.getPreviousEmployerTaxYear().equals(rules.getTaxYear())
+                ? money(profile.getPreviousEmployerCumulativeTaxBase()) : BigDecimal.ZERO;
+        BigDecimal priorEmployerTaxWithheld = profile.getPreviousEmployerTaxYear() != null
+                && profile.getPreviousEmployerTaxYear().equals(rules.getTaxYear())
+                ? money(profile.getPreviousEmployerTaxWithheldBeforeExemption()) : BigDecimal.ZERO;
+        BigDecimal cumulativeBase = priorEmployerTaxBase.add(priorIncomeTaxBase).add(incomeTaxBase);
         BigDecimal taxBeforeExemption = taxFor(cumulativeBase, brackets)
-                .subtract(taxFor(priorIncomeTaxBase, brackets)).max(BigDecimal.ZERO);
+                .subtract(priorIncomeTaxBeforeExemption)
+                .subtract(priorEmployerTaxWithheld).max(BigDecimal.ZERO);
 
         BigDecimal minimumWageGross = rules.getMinimumWageGross().multiply(days).divide(THIRTY, 8, RoundingMode.HALF_UP);
         BigDecimal minimumWageTaxBase = minimumWageGross

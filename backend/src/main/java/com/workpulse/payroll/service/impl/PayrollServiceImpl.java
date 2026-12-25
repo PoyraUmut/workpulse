@@ -31,6 +31,7 @@ import com.workpulse.payroll.repository.PayrollRepository;
 import com.workpulse.payroll.entity.EmployeeSalaryHistory;
 import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
 import com.workpulse.payroll.service.PayrollService;
+import com.workpulse.payroll.service.PayrollStatutoryService;
 import com.workpulse.notification.dto.request.CreateNotificationRequest;
 import com.workpulse.notification.enums.NotificationType;
 import com.workpulse.notification.service.NotificationService;
@@ -65,6 +66,7 @@ public class PayrollServiceImpl implements PayrollService {
     private final TenantService tenantService;
     private final AuditLogService auditLogService;
     private final NotificationService notificationService;
+    private final PayrollStatutoryService statutoryService;
 
     @Override
     @Transactional
@@ -135,6 +137,8 @@ public class PayrollServiceImpl implements PayrollService {
         calculatePayroll(payroll);
 
         Payroll savedPayroll = payrollRepository.save(payroll);
+        statutoryService.calculateAndSave(savedPayroll);
+        savedPayroll = payrollRepository.save(savedPayroll);
         applicableAdjustments.forEach(adjustment -> adjustment.setAppliedPayroll(savedPayroll));
         if (!applicableAdjustments.isEmpty()) {
             adjustmentRepository.saveAll(applicableAdjustments);

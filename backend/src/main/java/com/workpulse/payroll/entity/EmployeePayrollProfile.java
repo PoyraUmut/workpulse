@@ -77,6 +77,9 @@ public class EmployeePayrollProfile extends AuditableEntity {
     @Column(name = "previous_employer_cumulative_tax_base", nullable = false, precision = 14, scale = 2)
     private java.math.BigDecimal previousEmployerCumulativeTaxBase = java.math.BigDecimal.ZERO;
 
+    @Column(name = "previous_employer_tax_withheld_before_exemption", nullable = false, precision = 14, scale = 2)
+    private java.math.BigDecimal previousEmployerTaxWithheldBeforeExemption = java.math.BigDecimal.ZERO;
+
     @Column(name = "previous_employer_tax_year")
     private Integer previousEmployerTaxYear;
 }
