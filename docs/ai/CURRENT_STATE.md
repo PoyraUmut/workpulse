@@ -18,7 +18,7 @@
 ## Implemented product areas
 
 - Organization onboarding, organization settings, branches and departments.
-- Employee management, invitations/activation/renewal, manager relationships and offboarding.
+- Employee management, invitations/activation/renewal, manager relationships and offboarding. Employee profile edits now update the primary department as well as branch/manager; inactive departments are rejected for new assignments. Effective-dated assignment history and rehire employment periods remain outstanding.
 - Leave requests, manager/admin approval, cancellation, working-day and holiday calculations, annual leave ledger and balance adjustments. Regression tests enforce Manager direct-report-only leave listing and prevent employees from cancelling another employee's request.
 - The stateless API security chain returns HTTP 401 for unauthenticated requests through an explicit authentication entry point.
 - A live HTTP integration test boots the Spring application on a random port and verifies unauthenticated leave listing/submission, balance access, and manager approval are rejected by the real security chain. It also seeds PostgreSQL-backed employee/manager accounts, authenticates through the login API, submits an employee sick-leave request, approves it through the manager API, and verifies persisted status/approver identity plus employee notification. This is a backend HTTP-to-database vertical integration test, not a browser/UI E2E test.
