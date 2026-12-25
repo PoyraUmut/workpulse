@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `development/workpulse-mvp` — active MVP completion branch. This document describes the code on that branch, not the production release. Flyway migrations currently run through V40. The branch is under the open draft pull request #2 and is not yet merged to `main`.
+**Snapshot:** `development/workpulse-mvp` — active MVP completion branch. This document describes the code on that branch, not the production release. Flyway migrations currently run through V41. The branch is under the open draft pull request #2 and is not yet merged to `main`.
 
 ## Overall status
 
@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V40.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V41.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
@@ -42,7 +42,7 @@
 - Invitation tokens are expiring, one-time and stored as hashes.
 - Tenant business access is not granted to platform Super Admin by default; support access is a separate workflow.
 - MFA and additional authentication hardening are considered sufficient for the current MVP scope. Do not expand this area without a concrete release-blocking defect.
-- Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths. Organization-wide report summaries, payroll summary, branch reads, department reads and audit log reads have explicit administrator-only method guards. Subscription payment submission/history and organization subscription management are Admin-only, while platform payment review is Super Admin-only at the service boundary. Leave service methods now also enforce employee self-service, manager review, and administrator balance-adjustment roles. Payroll ID lookup has an explicit cross-organization isolation regression test. Payroll adjustment approval now scopes its target-period payroll lookup by both employee and active organization; service regression tests verify the organization predicate and reject adjustment IDs belonging to another organization. Document download and these read guards have regression coverage. Manager document access includes the manager's own employee profile and files, including restricted personal categories, while direct-report access remains category-limited; a regression test covers the manager's own restricted-document download.
+- Tenant isolation now has database-enforced composite foreign keys for employee salary history, statutory payroll profiles and payroll adjustments. Adjustment references are also constrained to payrolls belonging to the same employee. V41 adds the referenced composite unique keys. PostgreSQL integration tests reject cross-organization profile/history rows and assert the new constraints exist. Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths. Organization-wide report summaries, payroll summary, branch reads, department reads and audit log reads have explicit administrator-only method guards. Subscription payment submission/history and organization subscription management are Admin-only, while platform payment review is Super Admin-only at the service boundary. Leave service methods now also enforce employee self-service, manager review, and administrator balance-adjustment roles. Payroll ID lookup has an explicit cross-organization isolation regression test. Payroll adjustment approval now scopes its target-period payroll lookup by both employee and active organization; service regression tests verify the organization predicate and reject adjustment IDs belonging to another organization. Document download and these read guards have regression coverage. Manager document access includes the manager's own employee profile and files, including restricted personal categories, while direct-report access remains category-limited; a regression test covers the manager's own restricted-document download.
 
 ## Payroll — current implementation and known gaps
 
@@ -63,14 +63,14 @@
 - Email outbox now recovers a concurrent duplicate enqueue race through the database unique constraint and returns the existing message ID; a regression test covers the constraint-conflict path. Delivery is at-least-once: a crash after SMTP acceptance but before marking the row SENT can cause a retry and duplicate delivery. Exactly-once SMTP delivery is not guaranteed; provider-side monitoring and permanent-failure alerting remain operational tasks. SMTP delivery semantics, retry/backoff under real provider failures, stale-claim recovery and duplicate-delivery monitoring still need operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs Node-based regression tests for role-specific navigation, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests the production preview and lints. A dedicated React component and full browser-interaction E2E suite is still outstanding.
-- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. CI for commit `a8f78b7437d6b02608e87c1d61283e7de58a730b` passed for both backend and frontend. Later changes to deployment documentation, authentication-session cleanup and Compose secret handling have separate CI runs; verify the latest branch-head runs before treating them as green.
+- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The current V41 payroll tenant constraints have dedicated PostgreSQL integration coverage; verify the latest branch-head CI after this migration before treating it as green.
 
 ## Release blockers
 
 | Priority | Gap | Required exit |
 |---|---|---|
 | P0 | Complete 2027 statutory payroll parameters are not yet available/seeded; 2027 payroll must remain blocked until verified rules exist | Add the complete effective-dated official parameter set, regression fixtures and SMMM/legal review before enabling 2027 payroll |
-| P0 | Tenant/sensitive-data isolation coverage is incomplete | Negative cross-tenant tests across every module, payroll, exports, documents and support |
+| P0 | Tenant/sensitive-data isolation coverage is incomplete | Negative cross-tenant tests across every module, payroll, exports, documents and support; V41 now enforces employee/org consistency for sensitive payroll relations at the database layer |
 | P1 | Migration upgrade path has not been validated against representative existing data | Clean install plus upgrade test from a representative pre-V37 database |
 | P0 | S3-compatible storage is not yet live-verified | Provision private R2 bucket and scoped token; pass application-level S3 authorization and isolated recovery tests |
 | P1 | Document storage operations are not fully production-verified | Application-level S3 integration, malware/retention/access controls and recovery test |
