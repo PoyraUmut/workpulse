@@ -3,6 +3,8 @@ package com.workpulse.report.service;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.attendance.repository.AttendanceCorrectionRepository;
 import com.workpulse.auth.entity.User;
+import com.workpulse.branch.repository.BranchRepository;
+import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.security.TenantService;
@@ -54,6 +56,10 @@ class OrganizationDataExportServiceTest {
     @Mock
     private OrganizationRepository organizationRepository;
     @Mock
+    private BranchRepository branchRepository;
+    @Mock
+    private DepartmentRepository departmentRepository;
+    @Mock
     private EmployeeRepository employeeRepository;
     @Mock
     private LeaveRepository leaveRepository;
@@ -96,12 +102,14 @@ class OrganizationDataExportServiceTest {
         when(organization.getTimezone()).thenReturn("Europe/Istanbul");
         when(organization.getCurrency()).thenReturn("TRY");
         when(organization.getStatus()).thenReturn(null);
+        when(branchRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(departmentRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(employeeRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(leaveRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(leaveBalanceEntryRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(attendanceRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(attendanceCorrectionRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
-        when(shiftAssignmentRepository.findAllForOrganization(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(shiftAssignmentRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(payrollRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(payrollPeriodRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(documentRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
@@ -122,7 +130,7 @@ class OrganizationDataExportServiceTest {
         }
 
         assertTrue(entries.containsAll(List.of(
-                "organization.csv", "employees.csv", "leaves.csv", "leave-balance-ledger.csv",
+                "organization.csv", "branches.csv", "departments.csv", "employees.csv", "leaves.csv", "leave-balance-ledger.csv",
                 "attendance.csv", "attendance-corrections.csv", "shifts.csv", "payroll.csv",
                 "payroll-periods.csv", "documents.csv", "export-metadata.csv")));
         assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
