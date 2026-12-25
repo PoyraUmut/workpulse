@@ -79,3 +79,87 @@ test("successful login stores the session and opens the dashboard", async ({ pag
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("workpulse.auth.session")))
     .toContain("header.eyJyb2xlIjoiQURNSU4ifQ.signature");
 });
+
+test("employee can submit a leave request and see it in the request list", async ({ page }) => {
+  const token = "header.eyJyb2xlIjoiRU1QTE9ZRUV9.signature";
+  await page.addInitScript((accessToken) => {
+    sessionStorage.setItem("workpulse.auth.session", JSON.stringify({
+      accessToken,
+      tokenType: "Bearer",
+    }));
+  }, token);
+
+  let createdRequest = null;
+
+  await page.route("**/api/v1/leaves/me", async (route) => {
+    if (route.request().method() === "POST") {
+      const payload = route.request().postDataJSON();
+      createdRequest = {
+        ...payload,
+        id: "leave-request-1",
+        employeeName: "Test Employee",
+        totalDays: 1,
+        status: "PENDING",
+      };
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify(createdRequest),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ content: createdRequest ? [createdRequest] : [] }),
+    });
+  });
+
+  await page.route("**/api/v1/leaves/me/balance", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        leaveYear: new Date().getFullYear(),
+        remainingDays: 10,
+        entitlementDays: 14,
+        carryOverDays: 0,
+        usedDays: 4,
+      }),
+    });
+  });
+
+  await page.route("**/api/v1/notifications/unread-count", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "0",
+    });
+  });
+
+  const start = new Date();
+  start.setDate(start.getDate() + 7);
+  const end = new Date(start);
+  const toDateInput = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  await page.goto("/leaves");
+  await expect(page.getByRole("heading", { name: "İzin Yönetimi" })).toBeVisible();
+  await page.locator('input[type="date"]').nth(0).fill(toDateInput(start));
+  await page.locator('input[type="date"]').nth(1).fill(toDateInput(end));
+  await page.getByPlaceholder("Onaylayacak kişiye kısa bir not ekleyin").fill("Playwright leave request");
+  await page.getByRole("button", { name: "Talep gönder" }).click();
+
+  await expect(page.getByText("Playwright leave request")).toBeVisible();
+  expect(createdRequest).toMatchObject({
+    leaveType: "ANNUAL",
+    startDate: toDateInput(start),
+    endDate: toDateInput(end),
+    reason: "Playwright leave request",
+  });
+});
