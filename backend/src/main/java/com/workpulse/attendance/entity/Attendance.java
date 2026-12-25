@@ -61,6 +61,9 @@ public class Attendance extends AuditableEntity {
     private Integer lateMinutes = 0;
 
     @Column(nullable = false)
+    private Integer earlyDepartureMinutes = 0;
+
+    @Column(nullable = false)
     private Integer workingMinutes = 0;
 
     @Column(nullable = false)

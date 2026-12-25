@@ -215,6 +215,9 @@ public class AttendanceServiceImpl implements AttendanceService {
             overtimeMinutes = (int) Math.max(0, workingMinutes - scheduledMinutes);
         }
         attendance.setOvertimeMinutes(overtimeMinutes);
+        int earlyDepartureMinutes = attendance.getScheduledEndAt() == null ? 0
+                : (int) Math.max(0, Duration.between(checkOut, attendance.getScheduledEndAt()).toMinutes());
+        attendance.setEarlyDepartureMinutes(earlyDepartureMinutes);
         attendance.setOvertimeApprovalStatus(overtimeMinutes > 0 ? OvertimeApprovalStatus.PENDING : OvertimeApprovalStatus.NOT_APPLICABLE);
 
         Attendance updatedAttendance = attendanceRepository.save(attendance);
@@ -279,6 +282,9 @@ public class AttendanceServiceImpl implements AttendanceService {
             overtimeMinutes = (int) Math.max(0, workingMinutes - scheduledMinutes);
         }
         attendance.setOvertimeMinutes(overtimeMinutes);
+        int earlyDepartureMinutes = attendance.getScheduledEndAt() == null ? 0
+                : (int) Math.max(0, Duration.between(checkOut, attendance.getScheduledEndAt()).toMinutes());
+        attendance.setEarlyDepartureMinutes(earlyDepartureMinutes);
         attendance.setOvertimeApprovalStatus(
                 overtimeMinutes > 0 ? OvertimeApprovalStatus.PENDING : OvertimeApprovalStatus.NOT_APPLICABLE
         );

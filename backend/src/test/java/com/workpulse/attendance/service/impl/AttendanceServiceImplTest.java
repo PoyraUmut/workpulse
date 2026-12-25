@@ -137,6 +137,28 @@ class AttendanceServiceImplTest {
         verify(attendance).setOvertimeApprovalStatus(OvertimeApprovalStatus.PENDING);
     }
 
+    @Test void checkOut_shouldRecordEarlyDepartureAgainstScheduledEnd() {
+        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID();
+        Employee employee=employee(employeeId);
+        LocalDateTime checkIn=LocalDateTime.now().minusHours(7);
+        Attendance attendance=attendance(attendanceId,employee,checkIn);
+        LocalDateTime scheduledEnd=LocalDateTime.now().plusMinutes(30);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
+        when(attendanceRepository.findFirstByEmployeeAndCheckOutIsNullOrderByCheckInDesc(employee)).thenReturn(Optional.of(attendance));
+        when(attendance.getScheduledStartAt()).thenReturn(checkIn);
+        when(attendance.getScheduledEndAt()).thenReturn(scheduledEnd);
+        when(attendance.getActualBreakMinutes()).thenReturn(0);
+        when(attendanceRepository.save(attendance)).thenReturn(attendance);
+
+        attendanceService.checkOut(new CheckOutRequest(employeeId));
+
+        org.mockito.ArgumentCaptor<Integer> earlyCaptor=org.mockito.ArgumentCaptor.forClass(Integer.class);
+        verify(attendance).setEarlyDepartureMinutes(earlyCaptor.capture());
+        org.junit.jupiter.api.Assertions.assertTrue(earlyCaptor.getValue() >= 29);
+        org.junit.jupiter.api.Assertions.assertTrue(earlyCaptor.getValue() <= 30);
+    }
+
     @Test void checkOut_shouldCalculateOvertimeAgainstScheduledEnd() {
         UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(),attendanceId=UUID.randomUUID();
         Employee employee=employee(employeeId);

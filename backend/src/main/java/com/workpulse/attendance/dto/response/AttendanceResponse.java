@@ -35,6 +35,8 @@ public record AttendanceResponse(
 
         Integer lateMinutes,
 
+        Integer earlyDepartureMinutes,
+
         Integer scheduledBreakMinutes,
 
         Integer actualBreakMinutes,

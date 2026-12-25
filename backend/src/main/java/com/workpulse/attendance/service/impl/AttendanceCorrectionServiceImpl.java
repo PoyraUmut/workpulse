@@ -182,6 +182,11 @@ public class AttendanceCorrectionServiceImpl implements AttendanceCorrectionServ
             lateMinutes = (int) Math.max(0, Duration.between(attendance.getScheduledStartAt(), checkIn).toMinutes());
         }
         attendance.setLateMinutes(lateMinutes);
+        int earlyDepartureMinutes = 0;
+        if (attendance.getScheduledEndAt() != null) {
+            earlyDepartureMinutes = (int) Math.max(0, Duration.between(checkOut, attendance.getScheduledEndAt()).toMinutes());
+        }
+        attendance.setEarlyDepartureMinutes(earlyDepartureMinutes);
 
         int overtimeMinutes = 0;
         if (attendance.getScheduledStartAt() != null && attendance.getScheduledEndAt() != null) {
