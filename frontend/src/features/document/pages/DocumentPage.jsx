@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
+
+import { readRoleFromAccessToken } from "../../../lib/jwt";
 
 import { useEmployees, useMyTeam } from "../../employee/hooks/useEmployees";
 import {
@@ -18,16 +20,6 @@ const CATEGORIES = [
   ["OTHER", "Diğer"],
 ];
 
-function readRole(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    return JSON.parse(decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=")).role ?? null;
-  } catch {
-    return null;
-  }
-}
-
 function formatSize(size) {
   if (size < 1024) return `${size} B`;
   if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
@@ -44,7 +36,7 @@ function categoryLabel(category) {
 
 export default function DocumentPage() {
   const token = useSelector((state) => state.auth.session?.accessToken ?? "");
-  const role = useMemo(() => readRole(token), [token]);
+  const role = readRoleFromAccessToken(token);
   const isAdmin = role === "ADMIN";
   const isManager = role === "MANAGER";
   const isEmployee = role === "EMPLOYEE";
