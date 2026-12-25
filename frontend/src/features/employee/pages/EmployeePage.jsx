@@ -14,6 +14,7 @@ import {
   useResendEmployeeInvitation,
   useRehireEmployee,
   useEmployeeEmploymentPeriods,
+  useEmployeeAssignmentHistory,
   useUpdateEmployee,
 } from "../hooks/useEmployees";
 
@@ -49,6 +50,7 @@ function EmployeeStatus({ status }) {
 
 function EmployeeForm({ employee, rehire = false, departments = [], branches = [], employees = [], onSubmit, isPending, onCancel }) {
   const employmentPeriodsQuery = useEmployeeEmploymentPeriods(employee?.id, Boolean(employee));
+  const assignmentHistoryQuery = useEmployeeAssignmentHistory(employee?.id, Boolean(employee));
   const [form, setForm] = useState({
     firstName: employee?.firstName ?? "",
     lastName: employee?.lastName ?? "",
@@ -186,6 +188,33 @@ function EmployeeForm({ employee, rehire = false, departments = [], branches = [
           </select>
         </label>
       </div>
+
+      {employee ? (
+        <section className="rounded-lg border border-slate-200 p-4">
+          <h3 className="text-sm font-semibold text-slate-800">Şube, departman ve yönetici geçmişi</h3>
+          {assignmentHistoryQuery.isLoading ? (
+            <p className="mt-2 text-sm text-slate-500">Atama geçmişi yükleniyor...</p>
+          ) : assignmentHistoryQuery.error ? (
+            <p className="mt-2 text-sm text-red-700" role="alert">Atama geçmişi yüklenemedi.</p>
+          ) : assignmentHistoryQuery.data?.length ? (
+            <ol className="mt-3 space-y-3">
+              {assignmentHistoryQuery.data.map((assignment) => (
+                <li key={assignment.id} className="border-l-2 border-slate-200 pl-3">
+                  <p className="text-sm font-medium text-slate-800">
+                    {assignment.branchName} · {assignment.departmentName} · {assignment.managerName || "Yönetici atanmamış"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {formatDate(assignment.effectiveFrom)} – {assignment.current ? "Devam ediyor" : assignment.effectiveTo ? formatDate(assignment.effectiveTo) : "Bitiş tarihi bilinmiyor"}
+                  </p>
+                  {assignment.legacySnapshot ? <p className="mt-1 text-xs text-amber-700">Bu kayıt sistem geçişindeki mevcut atamayı gösterir; önceki atama değişikliklerinin tarihi mevcut değildir.</p> : null}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">Henüz atama geçmişi bulunmuyor.</p>
+          )}
+        </section>
+      ) : null}
 
       {employee ? (
         <section className="rounded-lg border border-slate-200 p-4">
