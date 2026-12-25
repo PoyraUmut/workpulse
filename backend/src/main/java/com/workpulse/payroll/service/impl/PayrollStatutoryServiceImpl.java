@@ -1,6 +1,7 @@
 package com.workpulse.payroll.service.impl;
 
 import com.workpulse.common.exception.BusinessException;
+import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.payroll.entity.EmployeePayrollProfile;
 import com.workpulse.payroll.entity.Payroll;
 import com.workpulse.payroll.entity.PayrollLegalParameter;
@@ -30,6 +31,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
     private static final BigDecimal THIRTY = new BigDecimal("30");
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
+    private final AttendanceRepository attendanceRepository;
     private final EmployeePayrollProfileRepository profileRepository;
     private final PayrollLegalParameterRepository legalParameterRepository;
     private final PayrollTaxBracketRepository taxBracketRepository;
@@ -70,6 +72,37 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal days = BigDecimal.valueOf(workedDays);
         BigDecimal meal = money(payroll.getMealAllowance());
         BigDecimal transport = money(payroll.getTransportAllowance());
+        LocalDate periodStart = period.atDay(1);
+        LocalDate periodEnd = period.atEndOfMonth();
+        int attendanceWorkedDays = Math.toIntExact(attendanceRepository
+                .countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
+                        payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId(),
+                        periodStart, periodEnd));
+        int mealEligibleDays = attendanceWorkedDays > 0 ? attendanceWorkedDays : workedDays;
+        int mealEligibleDaysBeforeChange = period.isBefore(YearMonth.of(2026, 4)) ? mealEligibleDays : 0;
+        int mealEligibleDaysAfterChange = period.isAfter(YearMonth.of(2026, 4)) ? mealEligibleDays : 0;
+        PayrollLegalParameter postChangeMealRules = rules;
+        if (period.equals(YearMonth.of(2026, 4))) {
+            postChangeMealRules = legalParameterRepository.findEffective(LocalDate.of(2026, 4, 17))
+                    .stream().findFirst().orElse(rules);
+            if (attendanceWorkedDays > 0) {
+                mealEligibleDaysBeforeChange = Math.toIntExact(attendanceRepository
+                        .countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
+                                payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId(),
+                                periodStart, LocalDate.of(2026, 4, 16)));
+                mealEligibleDaysAfterChange = Math.toIntExact(attendanceRepository
+                        .countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
+                                payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId(),
+                                LocalDate.of(2026, 4, 17), periodEnd));
+                mealEligibleDays = mealEligibleDaysBeforeChange + mealEligibleDaysAfterChange;
+            } else {
+                mealEligibleDaysBeforeChange = workedDays;
+                mealEligibleDaysAfterChange = 0;
+            }
+        } else if (period.equals(YearMonth.of(2026, 4))) {
+            mealEligibleDaysBeforeChange = mealEligibleDays;
+        }
+        int transportEligibleDays = mealEligibleDays;
         if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.ON_PREMISES && meal.signum() > 0) {
             throw new BusinessException("On-premises meals are in-kind benefits and must not be entered as a cash or meal-card allowance.");
         }
@@ -83,9 +116,10 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         if (profile.getTransportPaymentType() == EmployeePayrollProfile.TransportPaymentType.PUBLIC_TRANSPORT_CARD) {
             nonCashBenefits = nonCashBenefits.add(transport);
         }
-        BigDecimal mealIncomeExemption = mealIncomeExemption(profile, rules, meal, days);
-        BigDecimal transportIncomeExemption = transportIncomeExemption(profile, rules, transport, days);
-        BigDecimal mealSgkExemption = mealSgkExemption(profile, rules, meal, days);
+        BigDecimal mealIncomeExemption = mealIncomeExemption(profile, rules, meal, BigDecimal.valueOf(mealEligibleDays));
+        BigDecimal transportIncomeExemption = transportIncomeExemption(profile, rules, transport, BigDecimal.valueOf(transportEligibleDays));
+        BigDecimal mealSgkExemption = mealSgkExemption(profile, rules, postChangeMealRules, meal,
+                mealEligibleDaysBeforeChange, mealEligibleDaysAfterChange);
         BigDecimal transportSgkExemption = transportSgkExemption(profile, transport);
         BigDecimal sgkBaseBeforeLimits = gross.subtract(mealSgkExemption).subtract(transportSgkExemption).max(BigDecimal.ZERO);
         BigDecimal sgkMinimum = rules.getSgkDailyBaseMin().multiply(days);
@@ -183,6 +217,10 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         snapshot.setPreviousEmployerTaxWithheldBeforeExemption(money(profile.getPreviousEmployerTaxWithheldBeforeExemption()));
         snapshot.setTaxYear(rules.getTaxYear());
         snapshot.setWorkedDays(workedDays);
+        snapshot.setMealEligibleDays(mealEligibleDays);
+        snapshot.setMealEligibleDaysBeforeChange(mealEligibleDaysBeforeChange);
+        snapshot.setMealEligibleDaysAfterChange(mealEligibleDaysAfterChange);
+        snapshot.setTransportEligibleDays(transportEligibleDays);
         snapshot.setGrossEarnings(gross);
         snapshot.setNonCashBenefits(nonCashBenefits.setScale(2, RoundingMode.HALF_UP));
         snapshot.setSgkBase(sgkBase);
@@ -243,13 +281,36 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         return amount.min(rules.getTransportIncomeTaxExemptionDaily().multiply(days));
     }
 
-    private BigDecimal mealSgkExemption(EmployeePayrollProfile profile, PayrollLegalParameter rules, BigDecimal amount, BigDecimal days) {
+    private BigDecimal mealSgkExemption(
+            EmployeePayrollProfile profile,
+            PayrollLegalParameter rules,
+            PayrollLegalParameter postChangeRules,
+            BigDecimal amount,
+            int daysBeforeChange,
+            int daysAfterChange
+    ) {
         if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.ON_PREMISES) return amount;
+        BigDecimal beforeDays = BigDecimal.valueOf(daysBeforeChange);
+        BigDecimal afterDays = BigDecimal.valueOf(daysAfterChange);
+        BigDecimal totalExemptionLimit = rules.getMealSgkExemptionDaily().multiply(beforeDays)
+                .add(postChangeRules.getMealSgkExemptionDaily().multiply(afterDays));
         if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.MEAL_CARD) {
-            return amount.multiply(rules.getMealSgkExemptionRate()).divide(HUNDRED, 8, RoundingMode.HALF_UP)
-                    .min(rules.getMealSgkExemptionDaily().multiply(days));
+            BigDecimal totalDays = beforeDays.add(afterDays);
+            if (totalDays.signum() == 0) return BigDecimal.ZERO;
+            BigDecimal dailyMealAmount = amount.divide(totalDays, 8, RoundingMode.HALF_UP);
+            BigDecimal beforeAmount = dailyMealAmount.multiply(beforeDays);
+            BigDecimal afterAmount = dailyMealAmount.multiply(afterDays);
+            BigDecimal beforeExemption = beforeAmount.multiply(rules.getMealSgkExemptionRate())
+                    .divide(HUNDRED, 8, RoundingMode.HALF_UP)
+                    .min(rules.getMealSgkExemptionDaily().multiply(beforeDays));
+            BigDecimal afterExemption = beforeAmount.signum() == 0 && afterDays.signum() == 0
+                    ? BigDecimal.ZERO
+                    : afterAmount.multiply(postChangeRules.getMealSgkExemptionRate())
+                        .divide(HUNDRED, 8, RoundingMode.HALF_UP)
+                        .min(postChangeRules.getMealSgkExemptionDaily().multiply(afterDays));
+            return beforeExemption.add(afterExemption).setScale(2, RoundingMode.HALF_UP);
         }
-        return amount.min(rules.getMealSgkExemptionDaily().multiply(days));
+        return amount.min(totalExemptionLimit).setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal transportSgkExemption(EmployeePayrollProfile profile, BigDecimal amount) {
