@@ -7,7 +7,6 @@ import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.document.repository.DocumentRepository;
 import com.workpulse.document.storage.FileStorageService;
-import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.organization.entity.Organization;
@@ -74,14 +73,12 @@ class OrganizationDataExportServiceTest {
         UUID organizationId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         Organization organization = org.mockito.Mockito.mock(Organization.class);
-        Employee employee = org.mockito.Mockito.mock(Employee.class);
         User user = org.mockito.Mockito.mock(User.class);
         when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
         when(tenantService.getUserId()).thenReturn(userId);
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(user));
-        when(user.getEmployee()).thenReturn(employee);
-        when(employee.getIsOwner()).thenReturn(true);
+        when(user.getOrganizationOwner()).thenReturn(true);
         when(organizationRepository.findById(organizationId)).thenReturn(Optional.of(organization));
         when(organization.getId()).thenReturn(organizationId);
         when(organization.getName()).thenReturn("Test Company");
@@ -124,13 +121,11 @@ class OrganizationDataExportServiceTest {
         UUID organizationId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         User user = org.mockito.Mockito.mock(User.class);
-        Employee employee = org.mockito.Mockito.mock(Employee.class);
         when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
         when(tenantService.getUserId()).thenReturn(userId);
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
         when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(user));
-        when(user.getEmployee()).thenReturn(employee);
-        when(employee.getIsOwner()).thenReturn(false);
+        when(user.getOrganizationOwner()).thenReturn(false);
 
         assertThrows(AccessDeniedException.class,
                 () -> exportService.writeExport(new ByteArrayOutputStream()));
