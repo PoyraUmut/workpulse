@@ -84,7 +84,7 @@ class PayrollStatutoryServiceImplTest {
         rules.setSgkDailyBaseMax(new BigDecimal("9909.00"));
         rules.setEmployeeSgkRate(new BigDecimal("14.0000"));
         rules.setEmployeeUnemploymentRate(new BigDecimal("1.0000"));
-        rules.setEmployerSgkRate(new BigDecimal("21.7500"));
+        rules.setEmployerSgkRate(new BigDecimal("23.7500"));
         rules.setEmployerUnemploymentRate(new BigDecimal("2.0000"));
         rules.setStampTaxRate(new BigDecimal("0.007590"));
         rules.setMealIncomeTaxExemptionDaily(new BigDecimal("300.00"));
@@ -103,7 +103,7 @@ class PayrollStatutoryServiceImplTest {
                 .thenReturn(brackets());
         lenient().when(snapshotRepository.sumPriorIncomeTaxBase(any(), any(), any())).thenReturn(BigDecimal.ZERO);
         lenient().when(snapshotRepository.sumPriorIncomeTaxBeforeExemption(any(), any(), any())).thenReturn(BigDecimal.ZERO);
-        lenient().when(snapshotRepository.countPriorSnapshots(any(), any(), any())).thenReturn(0L);
+        lenient().when(snapshotRepository.sumPriorMinimumWageIncomeTaxBase(any(), any(), any())).thenReturn(BigDecimal.ZERO);
         lenient().when(snapshotRepository.save(any(PayrollStatutorySnapshot.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
@@ -121,9 +121,9 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("0.00"), snapshot.getIncomeTax());
         assertEquals(new BigDecimal("0.00"), snapshot.getStampTax());
         assertEquals(new BigDecimal("28075.50"), payroll.getNetSalary());
-        assertEquals(new BigDecimal("7184.03"), snapshot.getEmployerSgk());
+        assertEquals(new BigDecimal("7844.63"), snapshot.getEmployerSgk());
         assertEquals(new BigDecimal("660.60"), snapshot.getEmployerUnemployment());
-        assertEquals(new BigDecimal("40874.63"), snapshot.getEmployerTotalCost());
+        assertEquals(new BigDecimal("41535.23"), snapshot.getEmployerTotalCost());
     }
 
     @Test
@@ -131,7 +131,7 @@ class PayrollStatutoryServiceImplTest {
         profile.setEmployerIncentive(EmployeePayrollProfile.EmployerIncentive.TWO_POINT);
         when(snapshotRepository.sumPriorIncomeTaxBase(any(), any(), any())).thenReturn(new BigDecimal("180000.00"));
         when(snapshotRepository.sumPriorIncomeTaxBeforeExemption(any(), any(), any())).thenReturn(new BigDecimal("27000.00"));
-        when(snapshotRepository.countPriorSnapshots(any(), any(), any())).thenReturn(4L);
+        when(snapshotRepository.sumPriorMinimumWageIncomeTaxBase(any(), any(), any())).thenReturn(new BigDecimal("112302.00"));
         Payroll payroll = payroll(new BigDecimal("50000.00"));
 
         PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 30);
@@ -141,7 +141,7 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("4211.33"), snapshot.getMinimumWageIncomeTaxExemption());
         assertEquals(new BigDecimal("3788.67"), snapshot.getIncomeTax());
         assertEquals(new BigDecimal("1000.00"), snapshot.getEmployerIncentiveAmount());
-        assertEquals(new BigDecimal("9875.00"), snapshot.getEmployerSgk());
+        assertEquals(new BigDecimal("10875.00"), snapshot.getEmployerSgk());
     }
 
 
