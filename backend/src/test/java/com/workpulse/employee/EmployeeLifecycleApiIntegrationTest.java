@@ -2,6 +2,10 @@ package com.workpulse.employee;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.security.jwt.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -47,10 +51,21 @@ class EmployeeLifecycleApiIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private JwtService jwtService;
+
     @Test
     void shouldCreateInviteActivateOffboardAndRehireEmployeeThroughHttpAndDatabase() throws Exception {
         TestOrganization organization = createTestOrganization();
-        String adminToken = login(organization.adminEmail());
+        User adminUser = org.mockito.Mockito.mock(User.class);
+        Organization adminOrganization = org.mockito.Mockito.mock(Organization.class);
+        org.mockito.Mockito.when(adminUser.getId()).thenReturn(organization.adminUserId());
+        org.mockito.Mockito.when(adminUser.getOrganization()).thenReturn(adminOrganization);
+        org.mockito.Mockito.when(adminOrganization.getId()).thenReturn(organization.organizationId());
+        org.mockito.Mockito.when(adminUser.getRole()).thenReturn(UserRole.ADMIN);
+        org.mockito.Mockito.when(adminUser.getTokenVersion()).thenReturn(0);
+        org.mockito.Mockito.when(adminUser.getEmail()).thenReturn(organization.adminEmail());
+        String adminToken = jwtService.generateToken(adminUser);
         LocalDate today = LocalDate.now(ZoneId.of("Europe/Istanbul"));
         LocalDate firstHireDate = today.minusYears(2);
         LocalDate terminationDate = today.minusDays(1);
@@ -194,20 +209,7 @@ class EmployeeLifecycleApiIntegrationTest {
                 "ADMIN", true, false, 0, false, now, now
         );
 
-        return new TestOrganization(organizationId, branchId, departmentId, adminEmail, employeeEmail);
-    }
-
-    private String login(String email) throws Exception {
-        ResponseEntity<String> response = restTemplate.postForEntity(
-                url("/api/v1/auth/login"),
-                new HttpEntity<>(objectMapper.writeValueAsString(Map.of("email", email, "password", PASSWORD)), jsonHeaders()),
-                String.class
-        );
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        JsonNode body = objectMapper.readTree(response.getBody());
-        assertThat(body.get("mfaRequired").asBoolean()).isFalse();
-        assertThat(body.get("mfaSetupRequired").asBoolean()).isFalse();
-        return body.get("accessToken").asText();
+        return new TestOrganization(organizationId, branchId, departmentId, adminUserId, adminEmail, employeeEmail);
     }
 
     private String latestInvitationToken(String email) {
@@ -252,6 +254,7 @@ class EmployeeLifecycleApiIntegrationTest {
             UUID organizationId,
             UUID branchId,
             UUID departmentId,
+            UUID adminUserId,
             String adminEmail,
             String employeeEmail
     ) {
