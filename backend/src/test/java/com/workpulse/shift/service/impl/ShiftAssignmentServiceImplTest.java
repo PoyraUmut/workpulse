@@ -115,7 +115,7 @@ class ShiftAssignmentServiceImplTest {
     @Test
     void assign_shouldCreateWeeklyOccurrencesUntilRequestedDate() {
         LocalDateTime start = LocalDate.now().with(java.time.temporal.TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)).plusWeeks(1).atTime(9, 0);
-        LocalDateTime end = LocalDateTime.of(2026, 12, 21, 17, 0);
+        LocalDateTime end = start.toLocalDate().atTime(17, 0);
         when(shiftAssignmentRepository.existsOverlappingAssignment(
                 eq(employeeId), eq(organizationId), any(), any()
         )).thenReturn(false);
