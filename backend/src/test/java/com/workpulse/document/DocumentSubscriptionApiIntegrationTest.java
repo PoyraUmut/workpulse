@@ -117,6 +117,14 @@ class DocumentSubscriptionApiIntegrationTest {
         assertThat(download.getStatusCode().value()).isEqualTo(200);
         assertThat(download.getBody()).containsExactly(pdf);
 
+        ResponseEntity<String> employeeDocuments = restTemplate.exchange(
+                url("/api/v1/documents"),
+                HttpMethod.GET,
+                new HttpEntity<>(bearerHeaders(employeeToken)),
+                String.class
+        );
+        assertThat(employeeDocuments.getStatusCode().value()).isEqualTo(200);
+
         ResponseEntity<String> employeeDownload = restTemplate.exchange(
                 url("/api/v1/documents/" + documentId + "/download"),
                 HttpMethod.GET,
