@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Email outbox delivery and recovery regression coverage — 2026-12-25
+
+### Tests
+- Added service tests for successful delivery state transitions, retry scheduling with exponential backoff, permanent failure after the fifth attempt, stale-claim release invocation, and duplicate idempotency-key races.
+- These tests exercise the outbox service with mocked persistence and SMTP delivery. They do not replace PostgreSQL multi-worker locking tests or a live SMTP provider verification.
+
+
+
 ### Performance review, holiday and organization settings authorization — 2026-12-25
 
 ### Security
