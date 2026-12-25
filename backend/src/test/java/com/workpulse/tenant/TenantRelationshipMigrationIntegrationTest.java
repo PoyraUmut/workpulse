@@ -1,0 +1,220 @@
+package com.workpulse.tenant;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@SpringBootTest
+@ActiveProfiles("dev")
+@Transactional
+class TenantRelationshipMigrationIntegrationTest {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    void shouldRejectShiftAssignmentWhenShiftBelongsToAnotherOrganization() {
+        UUID organizationId = insertOrganization("Shift Owner");
+        UUID otherOrganizationId = insertOrganization("Other Shift Owner");
+        UUID employeeId = insertEmployee(organizationId);
+        UUID shiftId = insertShift(otherOrganizationId);
+        LocalDateTime now = LocalDateTime.now();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into shift_assignments
+                    (id, employee_id, shift_id, organization_id, start_at, end_at, active, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), employeeId, shiftId, organizationId,
+                now.plusDays(1), now.plusDays(1).plusHours(8), true, now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectAttendanceCorrectionForDifferentEmployeeThanAttendanceOwner() {
+        UUID organizationId = insertOrganization("Attendance Tenant");
+        UUID attendanceOwnerId = insertEmployee(organizationId);
+        UUID correctionOwnerId = insertEmployee(organizationId);
+        UUID attendanceId = insertAttendance(attendanceOwnerId);
+        LocalDateTime now = LocalDateTime.now();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into attendance_correction_requests
+                    (id, attendance_id, employee_id, organization_id, requested_check_in,
+                     requested_check_out, reason, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), attendanceId, correctionOwnerId, organizationId,
+                now.minusHours(1), now.plusHours(7), "Tenant integrity test", "PENDING", now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectLeaveBalanceEntryWhenEmployeeAndOrganizationDoNotMatch() {
+        UUID organizationId = insertOrganization("Leave Entry Owner");
+        UUID otherOrganizationId = insertOrganization("Other Leave Owner");
+        UUID employeeId = insertEmployee(organizationId);
+        LocalDateTime now = LocalDateTime.now();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into leave_balance_entries
+                    (id, organization_id, employee_id, leave_year, entry_type, days_delta, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), otherOrganizationId, employeeId, LocalDate.now().getYear(),
+                "ALLOCATION", 14, now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectLeaveBalanceEntryLinkedToAnotherEmployeesLeaveRequest() {
+        UUID organizationId = insertOrganization("Leave Request Owner");
+        UUID leaveOwnerId = insertEmployee(organizationId);
+        UUID ledgerOwnerId = insertEmployee(organizationId);
+        UUID leaveRequestId = insertLeaveRequest(leaveOwnerId);
+        LocalDateTime now = LocalDateTime.now();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into leave_balance_entries
+                    (id, organization_id, employee_id, leave_year, entry_type, days_delta,
+                     leave_request_id, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), organizationId, ledgerOwnerId, LocalDate.now().getYear(),
+                "USAGE", -1, leaveRequestId, now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldInstallShiftAttendanceAndLeaveTenantConstraints() {
+        Integer constraintCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from pg_constraint
+                where conname in (
+                    'fk_shift_assignment_employee_org',
+                    'fk_shift_assignment_shift_org',
+                    'fk_attendance_correction_employee_org',
+                    'fk_attendance_correction_attendance_employee',
+                    'fk_leave_balance_employee_org',
+                    'fk_leave_balance_request_employee'
+                )
+                """,
+                Integer.class
+        );
+
+        assertThat(constraintCount).isEqualTo(6);
+    }
+
+    private UUID insertOrganization(String label) {
+        UUID organizationId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbcTemplate.update(
+                """
+                insert into organizations
+                    (id, name, email, phone, timezone, currency, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                organizationId, label, organizationId + "@example.test",
+                "5550000000", "Europe/Istanbul", "TRY", "ACTIVE", now, now
+        );
+        return organizationId;
+    }
+
+    private UUID insertEmployee(UUID organizationId) {
+        UUID departmentId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        UUID employeeId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbcTemplate.update(
+                """
+                insert into departments (id, organization_id, name, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?)
+                """,
+                departmentId, organizationId, "Tenant Test", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                """
+                insert into branches (id, organization_id, name, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?)
+                """,
+                branchId, organizationId, "Tenant Test Branch", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                """
+                insert into employees
+                    (id, first_name, last_name, email, phone, job_title, hire_date, is_owner,
+                     salary, status, organization_id, department_id, branch_id, is_manager,
+                     created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                employeeId, "Test", "Employee", employeeId + "@example.test", "5550000000",
+                "Tester", LocalDate.now(), false, new BigDecimal("30000.00"), "ACTIVE",
+                organizationId, departmentId, branchId, false, now, now
+        );
+        return employeeId;
+    }
+
+    private UUID insertShift(UUID organizationId) {
+        UUID shiftId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbcTemplate.update(
+                """
+                insert into shifts
+                    (id, organization_id, name, start_time, end_time, break_minutes, active, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                shiftId, organizationId, "Tenant Test Shift", LocalTime.of(9, 0),
+                LocalTime.of(17, 0), 30, true, now, now
+        );
+        return shiftId;
+    }
+
+    private UUID insertAttendance(UUID employeeId) {
+        UUID attendanceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbcTemplate.update(
+                """
+                insert into attendances
+                    (id, employee_id, work_date, check_in, working_minutes, overtime_minutes,
+                     status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                attendanceId, employeeId, LocalDate.now(), now, 420, 0, "PRESENT", now, now
+        );
+        return attendanceId;
+    }
+
+    private UUID insertLeaveRequest(UUID employeeId) {
+        UUID leaveRequestId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbcTemplate.update(
+                """
+                insert into leave_requests
+                    (id, employee_id, leave_type, start_date, end_date, total_days,
+                     status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                leaveRequestId, employeeId, "ANNUAL", LocalDate.now().plusDays(10),
+                LocalDate.now().plusDays(10), 1, "PENDING", now, now
+        );
+        return leaveRequestId;
+    }
+}
