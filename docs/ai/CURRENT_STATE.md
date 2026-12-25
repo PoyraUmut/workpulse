@@ -34,7 +34,7 @@
 - Invitation tokens are expiring, one-time and stored as hashes.
 - Tenant business access is not granted to platform Super Admin by default; support access is a separate workflow.
 - MFA and additional authentication hardening are considered sufficient for the current MVP scope. Do not expand this area without a concrete release-blocking defect.
-- Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths. Organization-wide report summaries, payroll summary, branch reads, department reads and audit log reads have explicit administrator-only method guards. Subscription payment submission/history and organization subscription management are Admin-only, while platform payment review is Super Admin-only at the service boundary. Document download and these read guards have regression coverage.
+- Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths. Organization-wide report summaries, payroll summary, branch reads, department reads and audit log reads have explicit administrator-only method guards. Subscription payment submission/history and organization subscription management are Admin-only, while platform payment review is Super Admin-only at the service boundary. Leave service methods now also enforce employee self-service, manager review, and administrator balance-adjustment roles. Document download and these read guards have regression coverage.
 
 ## Payroll — current implementation and known gaps
 
@@ -55,7 +55,7 @@
 - Email outbox/retry/idempotency needs a complete operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs five Node-based unit tests for role-specific navigation, then builds and lints. A dedicated React component and browser E2E suite is still outstanding.
-- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The branch-head CI run at `d0760aee671610d4cbb88f7e7421e48e46e17cba` passed all 234 backend tests and frontend CI. A duplicate backend run for the same commit failed during the Maven build step before tests; a separate run completed successfully. Subsequent audit-log and subscription service authorization changes are awaiting CI verification.
+- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The branch-head CI run at `d0760aee671610d4cbb88f7e7421e48e46e17cba` passed all 234 backend tests and frontend CI. A duplicate backend run for the same commit failed during the Maven build step before tests; a separate run completed successfully. Subsequent audit-log, subscription, and leave service authorization changes are awaiting CI verification.
 
 ## Release blockers
 
