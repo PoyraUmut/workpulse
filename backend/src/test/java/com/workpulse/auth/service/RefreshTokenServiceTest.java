@@ -73,6 +73,7 @@ class RefreshTokenServiceTest {
 
         assertThrows(BusinessException.class, () -> service.rotate(rawToken));
 
+        assertNotNull(current.getRevokedAt());
         verify(repository, never()).save(any(RefreshToken.class));
     }
 

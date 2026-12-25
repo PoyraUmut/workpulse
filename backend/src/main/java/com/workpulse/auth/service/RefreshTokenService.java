@@ -39,7 +39,7 @@ public class RefreshTokenService {
         return rawToken;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public Rotation rotate(String rawToken) {
         RefreshToken current = refreshTokenRepository.findActiveByTokenHashForUpdate(hash(rawToken))
                 .orElseThrow(() -> new BusinessException("Refresh token is invalid or expired."));
