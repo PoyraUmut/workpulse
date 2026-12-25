@@ -38,3 +38,10 @@ A route/placeholder is not a feature. Completion includes API integration, state
 - Super Admin uses `/platform/payments` to review pending payment notices and approve/reject them. Approval activates the paid subscription; the API remains the authorization boundary.
 - Admins can schedule cancellation at the end of an active trial or paid period.
 - Pricing catalog, bank account instructions and proof-of-transfer upload are not implemented yet.
+
+
+## Expired subscription data export
+- When the tenant subscription is EXPIRED or CANCELLED, the `/subscription` page displays a company data archive download action.
+- The action downloads a streamed ZIP archive from the owner-only export endpoint. The backend checks both ADMIN role and the persisted organization-owner marker; the UI is not the security boundary.
+- The archive contains CSV exports for organization structure, users, employees, leave and balance ledger, attendance and corrections, shifts, payroll and payroll periods, plus original uploaded documents.
+- Only subscription management and the exact organization export API remain available after expiry; ordinary application APIs continue to be blocked.
