@@ -7,8 +7,7 @@ ALTER TABLE payroll_statutory_snapshots
 UPDATE payroll_statutory_snapshots
 SET meal_eligible_days = worked_days,
     meal_eligible_days_before_change = CASE
-        WHEN payroll_period < DATE '2026-04-01' THEN worked_days
-        WHEN payroll_period = DATE '2026-04-01' THEN worked_days
+        WHEN payroll_period < DATE '2026-04-01' OR payroll_period = DATE '2026-04-01' THEN worked_days
         ELSE 0
     END,
     meal_eligible_days_after_change = CASE
