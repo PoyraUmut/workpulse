@@ -76,7 +76,7 @@ class AttendanceServiceImplTest {
         when(assignment.getStartAt()).thenReturn(scheduledStart);
         when(assignment.getEndAt()).thenReturn(scheduledEnd);
         when(assignment.getShift()).thenReturn(shift);
-        lenient().lenient().when(shift.getBreakMinutes()).thenReturn(30);
+        lenient().when(shift.getBreakMinutes()).thenReturn(30);
         when(attendanceRepository.save(any(Attendance.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
