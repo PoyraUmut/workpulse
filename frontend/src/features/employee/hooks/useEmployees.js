@@ -59,8 +59,10 @@ export function useOffboardEmployee() {
 
   return useMutation({
     mutationFn: offboardEmployee,
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", variables.id, "employment-periods"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", variables.id, "assignments"] });
     },
   });
 }
@@ -73,6 +75,7 @@ export function useUpdateEmployee() {
     onSuccess: (employee) => {
       queryClient.setQueryData(["employees", employee.id], employee);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "assignments"] });
     },
   });
 }
