@@ -18,7 +18,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - V42 enforces employee/organization consistency for shift assignments and leave ledger entries, requires assigned shifts to belong to the same organization, and binds attendance corrections and leave-ledger usage entries to their owning employee.
 - V43 enforces employee/organization consistency for documents and invitation tokens.
 - V44 enforces same-organization employee relationships to departments, primary branches and optional direct managers. PostgreSQL integration tests reject each cross-organization relationship and verify the three constraints are installed.
-- JWT userId/orgId/role mismatch rejected; disabled user and role change invalidate stale authority.
+- JWT userId/orgId/role mismatch rejected; disabled user and role change invalidate stale authority. Offboarding increments token version, revokes all refresh sessions, and refresh rotation rejects disabled users.
 - Employee can access only own data.
 - Manager actions restricted to explicitly assigned direct reports; branch/department membership alone grants no access. Salary denied absent explicit permission.
 - Audit endpoints require audit permission.
