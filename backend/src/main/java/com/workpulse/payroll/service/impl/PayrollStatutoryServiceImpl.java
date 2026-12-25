@@ -40,17 +40,22 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
     public PayrollStatutorySnapshot calculateAndSave(Payroll payroll, Integer requestedWorkedDays) {
         YearMonth period = YearMonth.from(payroll.getPayrollPeriod());
         LocalDate yearStart = period.atDay(1).withDayOfYear(1);
-        List<PayrollLegalParameter> effectiveRules = legalParameterRepository.findEffective(period.atEndOfMonth());
-        PayrollLegalParameter rules = effectiveRules.stream().findFirst()
-                .orElseThrow(() -> new BusinessException("No statutory payroll rules are configured for this period."));
+        PayrollStatutorySnapshot snapshot = snapshotRepository.findByPayroll_Id(payroll.getId()).orElse(null);
+        PayrollLegalParameter rules = snapshot != null && snapshot.getLegalParameterId() != null
+                ? legalParameterRepository.findById(snapshot.getLegalParameterId())
+                    .orElseThrow(() -> new BusinessException("The original legal payroll rules are unavailable."))
+                : legalParameterRepository.findEffective(period.atEndOfMonth()).stream().findFirst()
+                    .orElseThrow(() -> new BusinessException("No statutory payroll rules are configured for this period."));
         List<PayrollTaxBracket> brackets = taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(rules.getTaxYear());
         if (brackets.isEmpty()) {
             throw new BusinessException("Income tax brackets are not configured for this payroll year.");
         }
 
-        EmployeePayrollProfile profile = profileRepository
-                .findByEmployee_IdAndOrganization_Id(payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId())
-                .orElseGet(() -> createDefaultProfile(payroll));
+        EmployeePayrollProfile profile = snapshot != null && snapshot.getInsuranceType() != null
+                ? profileFromSnapshot(snapshot)
+                : profileRepository.findByEmployee_IdAndOrganization_Id(
+                    payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId()
+                ).orElseGet(() -> createDefaultProfile(payroll));
         int workedDays = requestedWorkedDays == null ? (profile.getWorkedDays() == null ? 30 : profile.getWorkedDays()) : requestedWorkedDays;
         if (workedDays < 0 || workedDays > 30) {
             throw new BusinessException("Payroll worked days must be between 0 and 30.");
@@ -164,9 +169,19 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal employerCost = gross.add(employerSgk).add(employerUnemployment).setScale(2, RoundingMode.HALF_UP);
 
         payroll.setNetSalary(net);
-        PayrollStatutorySnapshot snapshot = snapshotRepository.findByPayroll_Id(payroll.getId())
-                .orElseGet(PayrollStatutorySnapshot::new);
+        if (snapshot == null) {
+            snapshot = new PayrollStatutorySnapshot();
+        }
         snapshot.setPayroll(payroll);
+        snapshot.setLegalParameterId(rules.getId());
+        snapshot.setInsuranceType(profile.getInsuranceType().name());
+        snapshot.setEmployerIncentive(profile.getEmployerIncentive().name());
+        snapshot.setMealPaymentType(profile.getMealPaymentType().name());
+        snapshot.setTransportPaymentType(profile.getTransportPaymentType().name());
+        snapshot.setMinimumWageExemptionEnabled(profile.getMinimumWageExemptionEnabled());
+        snapshot.setPreviousEmployerTaxYear(profile.getPreviousEmployerTaxYear());
+        snapshot.setPreviousEmployerCumulativeTaxBase(money(profile.getPreviousEmployerCumulativeTaxBase()));
+        snapshot.setPreviousEmployerTaxWithheldBeforeExemption(money(profile.getPreviousEmployerTaxWithheldBeforeExemption()));
         snapshot.setTaxYear(rules.getTaxYear());
         snapshot.setWorkedDays(workedDays);
         snapshot.setGrossEarnings(gross);
@@ -189,6 +204,21 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         snapshot.setCalculatedAt(LocalDateTime.now());
         payroll.setStatutorySnapshot(snapshot);
         return snapshotRepository.save(snapshot);
+    }
+
+
+    private EmployeePayrollProfile profileFromSnapshot(PayrollStatutorySnapshot snapshot) {
+        EmployeePayrollProfile profile = new EmployeePayrollProfile();
+        profile.setInsuranceType(EmployeePayrollProfile.InsuranceType.valueOf(snapshot.getInsuranceType()));
+        profile.setEmployerIncentive(EmployeePayrollProfile.EmployerIncentive.valueOf(snapshot.getEmployerIncentive()));
+        profile.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.valueOf(snapshot.getMealPaymentType()));
+        profile.setTransportPaymentType(EmployeePayrollProfile.TransportPaymentType.valueOf(snapshot.getTransportPaymentType()));
+        profile.setWorkedDays(snapshot.getWorkedDays());
+        profile.setMinimumWageExemptionEnabled(snapshot.getMinimumWageExemptionEnabled());
+        profile.setPreviousEmployerTaxYear(snapshot.getPreviousEmployerTaxYear());
+        profile.setPreviousEmployerCumulativeTaxBase(snapshot.getPreviousEmployerCumulativeTaxBase());
+        profile.setPreviousEmployerTaxWithheldBeforeExemption(snapshot.getPreviousEmployerTaxWithheldBeforeExemption());
+        return profile;
     }
 
     private EmployeePayrollProfile createDefaultProfile(Payroll payroll) {

@@ -14,6 +14,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "payroll_statutory_snapshots", uniqueConstraints = {
@@ -27,6 +28,33 @@ public class PayrollStatutorySnapshot extends BaseEntity {
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "payroll_id", nullable = false)
     private Payroll payroll;
+
+    @Column(name = "legal_parameter_id")
+    private UUID legalParameterId;
+
+    @Column(name = "insurance_type", nullable = false, length = 40)
+    private String insuranceType;
+
+    @Column(name = "employer_incentive", nullable = false, length = 40)
+    private String employerIncentive;
+
+    @Column(name = "meal_payment_type", nullable = false, length = 30)
+    private String mealPaymentType;
+
+    @Column(name = "transport_payment_type", nullable = false, length = 40)
+    private String transportPaymentType;
+
+    @Column(name = "minimum_wage_exemption_enabled", nullable = false)
+    private Boolean minimumWageExemptionEnabled;
+
+    @Column(name = "previous_employer_tax_year")
+    private Integer previousEmployerTaxYear;
+
+    @Column(name = "previous_employer_cumulative_tax_base", nullable = false, precision = 14, scale = 2)
+    private BigDecimal previousEmployerCumulativeTaxBase;
+
+    @Column(name = "previous_employer_tax_withheld_before_exemption", nullable = false, precision = 14, scale = 2)
+    private BigDecimal previousEmployerTaxWithheldBeforeExemption;
 
     @Column(name = "tax_year", nullable = false)
     private Integer taxYear;
