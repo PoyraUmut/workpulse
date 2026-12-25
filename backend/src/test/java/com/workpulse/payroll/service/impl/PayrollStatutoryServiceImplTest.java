@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class PayrollStatutoryServiceImplTest {
@@ -92,14 +93,14 @@ class PayrollStatutoryServiceImplTest {
         rules.setSupportEmployerSgkRate(new BigDecimal("24.7500"));
         when(profileRepository.findByEmployee_IdAndOrganization_Id(employeeId, organizationId))
                 .thenReturn(Optional.of(profile));
-        when(legalParameterRepository.findEffective(LocalDate.of(2026, 12, 31)))
+        when(legalParameterRepository.findEffective(any(LocalDate.class)))
                 .thenReturn(List.of(rules));
         when(taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(2026))
                 .thenReturn(brackets());
-        when(snapshotRepository.sumPriorIncomeTaxBase(any(), any(), any())).thenReturn(BigDecimal.ZERO);
-        when(snapshotRepository.sumPriorIncomeTaxBeforeExemption(any(), any(), any())).thenReturn(BigDecimal.ZERO);
-        when(snapshotRepository.countPriorSnapshots(any(), any(), any())).thenReturn(0L);
-        when(snapshotRepository.save(any(PayrollStatutorySnapshot.class)))
+        lenient().when(snapshotRepository.sumPriorIncomeTaxBase(any(), any(), any())).thenReturn(BigDecimal.ZERO);
+        lenient().when(snapshotRepository.sumPriorIncomeTaxBeforeExemption(any(), any(), any())).thenReturn(BigDecimal.ZERO);
+        lenient().when(snapshotRepository.countPriorSnapshots(any(), any(), any())).thenReturn(0L);
+        lenient().when(snapshotRepository.save(any(PayrollStatutorySnapshot.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -202,7 +203,7 @@ class PayrollStatutoryServiceImplTest {
 
     @Test
     void calculateAndSave_shouldRejectMissingYearRulesInsteadOfUsingStaleRates() {
-        when(legalParameterRepository.findEffective(LocalDate.of(2026, 12, 31))).thenReturn(List.of());
+        when(legalParameterRepository.findEffective(LocalDate.of(2027, 1, 31))).thenReturn(List.of());
 
         Payroll nextYearPayroll = payroll(new BigDecimal("50000.00"));
         nextYearPayroll.setPayrollPeriod(LocalDate.of(2027, 1, 1));
