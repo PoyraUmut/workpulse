@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 - Audit log list and detail reads now require Admin at the service boundary; a regression test verifies both guards.
 - Subscription reads and cancellation scheduling now require organization Admin at the service boundary; payment submission/history are Admin-only and platform payment review is Super Admin-only, with regression coverage.
 - Leave service methods now enforce employee self-service, manager review, and administrator balance-adjustment roles independently of controller authorization, with regression coverage.
+- Payroll lookup now has an explicit regression test confirming records from another organization are not exposed through an ID lookup.
 ### Remaining
 - When April 2026 has no completed attendance records, the calculation conservatively falls back to the pre-change meal rule for the whole month; payroll administrators must ensure attendance is complete before calculating.
 - 2027 income-tax tariff and annual exemption parameters must be loaded after official publication.
