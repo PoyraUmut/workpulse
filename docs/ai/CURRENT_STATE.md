@@ -34,7 +34,7 @@
 - Invitation tokens are expiring, one-time and stored as hashes.
 - Tenant business access is not granted to platform Super Admin by default; support access is a separate workflow.
 - MFA and additional authentication hardening are considered sufficient for the current MVP scope. Do not expand this area without a concrete release-blocking defect.
-- Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths.
+- Tenant isolation still requires broader cross-module negative authorization tests and review of exports, audit and sensitive payroll paths. Payroll summary, branch reads and department reads have explicit administrator-only method guards; document download and those read guards have regression coverage.
 
 ## Payroll — current implementation and known gaps
 
@@ -54,7 +54,7 @@
 - S3-compatible storage and private MinIO are implemented; automated S3 client tests exist, but real MinIO integration, malware scanning, retention lifecycle, versioning/backup policy and local-to-S3 migration remain open.
 - Email outbox/retry/idempotency needs a complete operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
-- Frontend build/lint CI exists; there is no dedicated component/E2E test suite yet.
+- Frontend CI runs five Node-based unit tests for role-specific navigation, then builds and lints. A dedicated React component and browser E2E suite is still outstanding.
 - Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. The branch-head CI run at 7a164ad passed all 229 backend tests and frontend CI. Subsequent changes restrict organization-wide payroll reports to Admin and add a cross-tenant document download regression test; their CI verification is pending.
 
 ## Release blockers
