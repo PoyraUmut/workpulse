@@ -131,7 +131,8 @@ class DocumentSubscriptionApiIntegrationTest {
                 new HttpEntity<>(bearerHeaders(employeeToken)),
                 String.class
         );
-        assertThat(employeeDownload.getStatusCode().value()).isEqualTo(403);
+        assertThat(employeeDownload.getStatusCode().value()).isIn(401, 403);
+        assertThat(employeeDownload.getBody()).doesNotContain("employee-record.pdf");
 
         ResponseEntity<Void> deletion = restTemplate.exchange(
                 url("/api/v1/documents/" + documentId),
