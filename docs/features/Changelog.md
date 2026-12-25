@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - Centralized JWT role extraction and restored Base64URL padding before decoding the payload. The previous code padded the decoded JSON text instead of the encoded payload, which caused roles whose JSON payload length was not divisible by four (including EMPLOYEE) to fail parsing.
-- Sidebar navigation and leave-page role access now use the shared decoder.
+- Sidebar navigation, leave, attendance, branch, department, document, employee, payroll, shift and support pages now use the shared decoder.
 - Added unit coverage for employee/admin roles and malformed tokens, plus browser coverage for employee leave submission and manager approval.
 
 ### Email outbox delivery and recovery regression coverage — 2026-12-25
