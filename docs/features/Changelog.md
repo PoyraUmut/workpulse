@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Tenant isolation baseline closure — 2026-12-25
+
+### Security
+- Closed the bounded MVP tenant-isolation checklist after reviewing the core employee, payroll, attendance, leave, shift, document, reporting and export access paths.
+- Added V44 database constraints and cross-organization employee relationship tests; request tenant context is cleared both before request processing and after the request chain.
+- Backend and frontend CI passed for commit `dd26b32405c768d13ba78e8d96c0cf899227e87f`. Exhaustive API fuzzing and backend-connected E2E remain separate roadmap work, not a reason to repeat the completed baseline audit.
+
 ### Employee relationship tenant constraints — 2026-12-25
 
 ### Security
