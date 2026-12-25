@@ -32,7 +32,7 @@
 - Frontend CI runs Node regression tests for role navigation, authentication-session storage and API error handling, then builds the production bundle and smoke-tests the preview server, direct `/login` route and generated JavaScript asset. This is a deployment smoke test, not a full browser-interaction E2E suite.
 
 - A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS, MinIO administrator and dedicated application credentials; example placeholders must be replaced before deployment. The README documents generating the MFA key as Base64 of exactly 32 random bytes.
-- The full-stack Compose command is documented in the root README. Frontend deployment remains separate. PostgreSQL, MinIO and backend ports bind to localhost; MinIO initialization creates a private document bucket and a dedicated application user with bucket-scoped list/read/write/delete permissions. The backend receives only this application's credentials; MinIO root credentials remain confined to the initialization/administrative container. Backend CI validates Compose interpolation and configuration, but live MinIO policy enforcement and application-level object operations have not yet been tested. The developer-machine checklist is in TESTING.md.
+- The full-stack Compose command is documented in the root README, but the self-hosted object-storage portion is currently blocked: Compose still references MinIO Community Edition images that are no longer available from Docker Hub, and the CI image pull failed. The MinIO least-privilege integration step was removed from CI so backend build/unit tests can run independently; this does not verify storage. A maintained provider must be selected and Compose, initialization, backup/restore scripts and the Spring Boot S3 adapter migrated before clean-machine startup or deployment. The provider evaluation and developer-machine checklist are in TESTING.md.
 - Manual timestamped backup and confirmation-guarded restore scripts now cover PostgreSQL and the private MinIO document bucket under the ignored root `backups/` directory. Database dumps receive a SHA-256 checksum, verified before any destructive restore steps. Daily scheduling, encrypted/off-site replication, retention cleanup, and a successful isolated restore drill remain release blockers.
 
 ## Authentication and authorization
@@ -59,7 +59,7 @@
 
 ## Documents and operations
 
-- S3-compatible storage and private MinIO configuration are implemented; automated S3 client tests exist, but live MinIO integration and least-privilege policy verification remain open, alongside malware scanning, retention lifecycle, versioning/backup policy and local-to-S3 migration.
+- The Spring Boot S3 adapter and unit tests exist, but the current MinIO Community Edition container dependency is no longer reproducible from its configured image registry. Storage provider migration is a release blocker; live application-level integration, least-privilege enforcement, malware scanning, retention lifecycle, versioning/backup policy and local-to-cloud migration remain open.
 - Email outbox/retry/idempotency needs a complete operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs Node-based regression tests for role-specific navigation, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests the production preview and lints. A dedicated React component and full browser-interaction E2E suite is still outstanding.
@@ -72,7 +72,8 @@
 | P0 | Statutory payroll correctness around 2026-04-17 meal SGK rule and incomplete 2027 legal parameters | Effective-dated legal rules, precise calculation and official-source regression fixtures |
 | P0 | Tenant/sensitive-data isolation coverage is incomplete | Negative cross-tenant tests across every module, payroll, exports, documents and support |
 | P1 | Migration upgrade path has not been validated against representative existing data | Clean install plus upgrade test from a representative pre-V37 database |
-| P1 | Document storage operations are not fully production-verified | Real MinIO/S3 integration, malware/retention/access controls and recovery test |
+| P0 | Self-hosted storage stack cannot be reproduced because configured MinIO images are unavailable | Select maintained provider; migrate Compose/init/backup/restore; pass application-level S3 authorization and recovery tests |
+| P1 | Document storage operations are not fully production-verified | Application-level S3 integration, malware/retention/access controls and recovery test |
 | P1 | Core journeys lack browser E2E coverage | Onboarding-to-employee, leave, shift/attendance, payroll, documents and subscription E2E |
 | P1 | Backup/restore and production operations are unverified | RPO 24h / RTO 8h restore drill, monitoring and runbooks |
 | P2 | Some notification and email workflows lack end-to-end delivery evidence | Outbox retry/idempotency and delivery verification |
@@ -82,7 +83,7 @@
 
 - Active development branch: `development/workpulse-mvp`.
 - Draft pull request: #2, currently based on `documentation/update`; documentation pull request #1 targets `main`. Merge/retarget order must be reconciled before final integration.
-- CI is authoritative for each commit. Do not mark a change verified until the latest backend and frontend workflows for the branch head have completed successfully.
+- CI is authoritative for each commit. The backend CI no longer attempts to pull the unavailable MinIO image; it validates Compose and shell syntax, then runs the backend build/tests. This is not storage integration verification. Do not mark a change verified until the latest backend and frontend workflows for the branch head have completed successfully.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
