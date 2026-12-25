@@ -54,6 +54,16 @@ class EmployeeServiceImplTest {
  @Test void findById_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.findById(id)); verifyNoInteractions(auditLogService,departmentRepository); }
  @Test void update_shouldThrowBusinessException_whenEmailExists() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); UpdateEmployeeRequest r=updateRequest(); Employee e=mock(Employee.class); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(e)); when(e.getEmail()).thenReturn(r.email()); when(employeeRepository.existsByEmailAndIdNot(r.email(),id)).thenReturn(true); assertThrows(BusinessException.class,()->employeeService.update(id,r)); verify(employeeRepository,never()).save(any()); verifyNoInteractions(auditLogService,departmentRepository); }
  @Test void update_shouldThrowResourceNotFoundException_whenMissing() { UUID orgId=UUID.randomUUID(),id=UUID.randomUUID(); when(tenantService.getOrganizationId()).thenReturn(orgId); when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.empty()); assertThrows(ResourceNotFoundException.class,()->employeeService.update(id,updateRequest())); verifyNoInteractions(auditLogService,departmentRepository); }
+ @Test void update_shouldRejectInactiveEmployees() {
+  UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID();
+  Employee employee=mock(Employee.class);
+  when(tenantService.getOrganizationId()).thenReturn(orgId);
+  when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
+  when(employee.getStatus()).thenReturn(EmployeeStatus.INACTIVE);
+  BusinessException exception=assertThrows(BusinessException.class,()->employeeService.update(employeeId,updateRequest()));
+  assertEquals("Inactive employees can only be changed through the rehire workflow.",exception.getMessage());
+  verify(employeeRepository,never()).save(any(Employee.class));
+ }
  @Test void update_shouldRejectHireDateChanges_whenEmployeeIsAlreadyCreated() {
   UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID();
   UpdateEmployeeRequest request=updateRequest();
