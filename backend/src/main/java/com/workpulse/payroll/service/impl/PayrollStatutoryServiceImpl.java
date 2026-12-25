@@ -1,0 +1,216 @@
+package com.workpulse.payroll.service.impl;
+
+import com.workpulse.common.exception.BusinessException;
+import com.workpulse.payroll.entity.EmployeePayrollProfile;
+import com.workpulse.payroll.entity.Payroll;
+import com.workpulse.payroll.entity.PayrollLegalParameter;
+import com.workpulse.payroll.entity.PayrollStatutorySnapshot;
+import com.workpulse.payroll.entity.PayrollTaxBracket;
+import com.workpulse.payroll.repository.EmployeePayrollProfileRepository;
+import com.workpulse.payroll.repository.PayrollLegalParameterRepository;
+import com.workpulse.payroll.repository.PayrollStatutorySnapshotRepository;
+import com.workpulse.payroll.repository.PayrollTaxBracketRepository;
+import com.workpulse.payroll.service.PayrollStatutoryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
+
+    private static final BigDecimal HUNDRED = new BigDecimal("100");
+    private static final BigDecimal THIRTY = new BigDecimal("30");
+    private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    private final EmployeePayrollProfileRepository profileRepository;
+    private final PayrollLegalParameterRepository legalParameterRepository;
+    private final PayrollTaxBracketRepository taxBracketRepository;
+    private final PayrollStatutorySnapshotRepository snapshotRepository;
+
+    @Override
+    @Transactional
+    public PayrollStatutorySnapshot calculateAndSave(Payroll payroll) {
+        YearMonth period = YearMonth.from(payroll.getPayrollPeriod());
+        LocalDate yearStart = period.atDay(1).withDayOfYear(1);
+        List<PayrollLegalParameter> effectiveRules = legalParameterRepository.findEffective(period.atEndOfMonth());
+        PayrollLegalParameter rules = effectiveRules.stream().findFirst()
+                .orElseThrow(() -> new BusinessException("No statutory payroll rules are configured for this period."));
+        List<PayrollTaxBracket> brackets = taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(rules.getTaxYear());
+        if (brackets.isEmpty()) {
+            throw new BusinessException("Income tax brackets are not configured for this payroll year.");
+        }
+
+        EmployeePayrollProfile profile = profileRepository
+                .findByEmployee_IdAndOrganization_Id(payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId())
+                .orElseGet(() -> createDefaultProfile(payroll));
+        int workedDays = profile.getWorkedDays() == null ? 30 : profile.getWorkedDays();
+        if (workedDays < 0 || workedDays > 30) {
+            throw new BusinessException("Payroll worked days must be between 0 and 30.");
+        }
+
+        BigDecimal gross = money(payroll.getGrossSalary());
+        BigDecimal days = BigDecimal.valueOf(workedDays);
+        BigDecimal meal = money(payroll.getMealAllowance());
+        BigDecimal transport = money(payroll.getTransportAllowance());
+        BigDecimal mealIncomeExemption = mealIncomeExemption(profile, rules, meal, days);
+        BigDecimal transportIncomeExemption = transportIncomeExemption(profile, rules, transport, days);
+        BigDecimal mealSgkExemption = mealSgkExemption(profile, rules, meal, days);
+        BigDecimal transportSgkExemption = transportSgkExemption(profile, transport);
+        BigDecimal sgkBaseBeforeLimits = gross.subtract(mealSgkExemption).subtract(transportSgkExemption).max(BigDecimal.ZERO);
+        BigDecimal sgkMinimum = rules.getSgkDailyBaseMin().multiply(days);
+        BigDecimal sgkMaximum = rules.getSgkDailyBaseMax().multiply(days);
+        BigDecimal sgkBase = sgkBaseBeforeLimits.max(sgkMinimum).min(sgkMaximum).setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal employeeSgkRate = rules.getEmployeeSgkRate();
+        BigDecimal employeeUnemploymentRate = rules.getEmployeeUnemploymentRate();
+        if (profile.getInsuranceType() == EmployeePayrollProfile.InsuranceType.SOCIAL_SECURITY_SUPPORT) {
+            employeeSgkRate = new BigDecimal("7.5");
+            employeeUnemploymentRate = BigDecimal.ZERO;
+        }
+        BigDecimal employeeSgk = percent(sgkBase, employeeSgkRate);
+        BigDecimal employeeUnemployment = percent(sgkBase, employeeUnemploymentRate);
+        BigDecimal incomeTaxBase = gross.subtract(employeeSgk).subtract(employeeUnemployment)
+                .subtract(mealIncomeExemption).subtract(transportIncomeExemption).max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal priorIncomeTaxBase = snapshotRepository.sumPriorIncomeTaxBase(
+                payroll.getEmployee().getId(), yearStart, period.atDay(1));
+        BigDecimal priorIncomeTax = snapshotRepository.sumPriorIncomeTax(
+                payroll.getEmployee().getId(), yearStart, period.atDay(1));
+        BigDecimal cumulativeBase = priorIncomeTaxBase.add(incomeTaxBase);
+        BigDecimal taxBeforeExemption = taxFor(cumulativeBase, brackets)
+                .subtract(taxFor(priorIncomeTaxBase, brackets)).max(BigDecimal.ZERO);
+
+        BigDecimal minimumWageGross = rules.getMinimumWageGross().multiply(days).divide(THIRTY, 8, RoundingMode.HALF_UP);
+        BigDecimal minimumWageTaxBase = minimumWageGross
+                .subtract(percent(minimumWageGross, employeeSgkRate))
+                .subtract(percent(minimumWageGross, employeeUnemploymentRate)).max(BigDecimal.ZERO);
+        long priorPayrollMonths = snapshotRepository.countPriorSnapshots(
+                payroll.getEmployee().getId(), yearStart, period.atDay(1));
+        BigDecimal priorMinimumWageCumulativeBase = minimumWageTaxBase.multiply(BigDecimal.valueOf(priorPayrollMonths));
+        BigDecimal minimumWageTaxExemption = taxFor(priorMinimumWageCumulativeBase.add(minimumWageTaxBase), brackets)
+                .subtract(taxFor(priorMinimumWageCumulativeBase, brackets)).max(BigDecimal.ZERO)
+                .min(taxBeforeExemption);
+        BigDecimal incomeTax = taxBeforeExemption.subtract(minimumWageTaxExemption).max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal stampTaxBeforeExemption = percent(gross, rules.getStampTaxRate().multiply(HUNDRED));
+        BigDecimal minimumWageStampExemption = rules.getMinimumWageGross().multiply(days).divide(THIRTY, 8, RoundingMode.HALF_UP)
+                .multiply(rules.getStampTaxRate()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal stampTax = stampTaxBeforeExemption.subtract(minimumWageStampExemption).max(BigDecimal.ZERO)
+                .setScale(2, RoundingMode.HALF_UP);
+
+        BigDecimal employerSgkRate = rules.getEmployerSgkRate();
+        BigDecimal incentiveRate = rules.getEmployerSgkIncentiveRate();
+        if (profile.getEmployerIncentive() == EmployeePayrollProfile.EmployerIncentive.TWO_POINT) {
+            incentiveRate = new BigDecimal("2");
+        } else if (profile.getEmployerIncentive() == EmployeePayrollProfile.EmployerIncentive.FIVE_POINT_MANUFACTURING) {
+            incentiveRate = new BigDecimal("5");
+        } else {
+            incentiveRate = BigDecimal.ZERO;
+        }
+        BigDecimal employerUnemploymentRate = rules.getEmployerUnemploymentRate();
+        if (profile.getInsuranceType() == EmployeePayrollProfile.InsuranceType.SOCIAL_SECURITY_SUPPORT) {
+            employerSgkRate = new BigDecimal("24.75");
+            employerUnemploymentRate = BigDecimal.ZERO;
+            incentiveRate = BigDecimal.ZERO;
+        }
+        BigDecimal employerIncentiveAmount = percent(sgkBase, incentiveRate);
+        BigDecimal employerSgk = percent(sgkBase, employerSgkRate.subtract(incentiveRate));
+        BigDecimal employerUnemployment = percent(sgkBase, employerUnemploymentRate);
+        BigDecimal manualDeduction = money(payroll.getDeduction());
+        BigDecimal net = gross.subtract(employeeSgk).subtract(employeeUnemployment).subtract(incomeTax)
+                .subtract(stampTax).subtract(manualDeduction).setScale(2, RoundingMode.HALF_UP);
+        if (net.signum() < 0) {
+            throw new BusinessException("Statutory payroll deductions exceed gross earnings.");
+        }
+        BigDecimal employerCost = gross.add(employerSgk).add(employerUnemployment).setScale(2, RoundingMode.HALF_UP);
+
+        payroll.setNetSalary(net);
+        PayrollStatutorySnapshot snapshot = new PayrollStatutorySnapshot();
+        snapshot.setPayroll(payroll);
+        snapshot.setTaxYear(rules.getTaxYear());
+        snapshot.setWorkedDays(workedDays);
+        snapshot.setGrossEarnings(gross);
+        snapshot.setSgkBase(sgkBase);
+        snapshot.setEmployeeSgk(employeeSgk);
+        snapshot.setEmployeeUnemployment(employeeUnemployment);
+        snapshot.setIncomeTaxBase(incomeTaxBase);
+        snapshot.setCumulativeIncomeTaxBase(cumulativeBase);
+        snapshot.setIncomeTaxBeforeExemption(taxBeforeExemption.setScale(2, RoundingMode.HALF_UP));
+        snapshot.setMinimumWageIncomeTaxExemption(minimumWageTaxExemption.setScale(2, RoundingMode.HALF_UP));
+        snapshot.setIncomeTax(incomeTax);
+        snapshot.setStampTaxBeforeExemption(stampTaxBeforeExemption);
+        snapshot.setMinimumWageStampTaxExemption(minimumWageStampExemption);
+        snapshot.setStampTax(stampTax);
+        snapshot.setEmployerSgk(employerSgk);
+        snapshot.setEmployerUnemployment(employerUnemployment);
+        snapshot.setEmployerIncentiveAmount(employerIncentiveAmount);
+        snapshot.setEmployerTotalCost(employerCost);
+        snapshot.setCalculatedAt(LocalDateTime.now());
+        payroll.setStatutorySnapshot(snapshot);
+        return snapshotRepository.save(snapshot);
+    }
+
+    private EmployeePayrollProfile createDefaultProfile(Payroll payroll) {
+        EmployeePayrollProfile profile = new EmployeePayrollProfile();
+        profile.setEmployee(payroll.getEmployee());
+        profile.setOrganization(payroll.getEmployee().getOrganization());
+        profile.setInsuranceType(EmployeePayrollProfile.InsuranceType.STANDARD_4A);
+        profile.setEmployerIncentive(EmployeePayrollProfile.EmployerIncentive.NONE);
+        profile.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.CASH);
+        profile.setTransportPaymentType(EmployeePayrollProfile.TransportPaymentType.CASH);
+        profile.setWorkedDays(30);
+        return profileRepository.save(profile);
+    }
+
+    private BigDecimal mealIncomeExemption(EmployeePayrollProfile profile, PayrollLegalParameter rules, BigDecimal amount, BigDecimal days) {
+        if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.ON_PREMISES) return amount;
+        return amount.min(rules.getMealIncomeTaxExemptionDaily().multiply(days));
+    }
+
+    private BigDecimal transportIncomeExemption(EmployeePayrollProfile profile, PayrollLegalParameter rules, BigDecimal amount, BigDecimal days) {
+        if (profile.getTransportPaymentType() == EmployeePayrollProfile.TransportPaymentType.CASH) return BigDecimal.ZERO;
+        return amount.min(rules.getTransportIncomeTaxExemptionDaily().multiply(days));
+    }
+
+    private BigDecimal mealSgkExemption(EmployeePayrollProfile profile, PayrollLegalParameter rules, BigDecimal amount, BigDecimal days) {
+        if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.ON_PREMISES) return amount;
+        if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.MEAL_CARD) {
+            return amount.multiply(new BigDecimal("0.2365")).min(rules.getMealSgkExemptionDaily().multiply(days));
+        }
+        return amount.min(rules.getMealSgkExemptionDaily().multiply(days));
+    }
+
+    private BigDecimal transportSgkExemption(EmployeePayrollProfile profile, BigDecimal amount) {
+        return profile.getTransportPaymentType() == EmployeePayrollProfile.TransportPaymentType.CASH
+                ? BigDecimal.ZERO : amount;
+    }
+
+    private BigDecimal taxFor(BigDecimal cumulativeBase, List<PayrollTaxBracket> brackets) {
+        if (cumulativeBase.signum() <= 0) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        PayrollTaxBracket bracket = brackets.stream()
+                .filter(item -> cumulativeBase.compareTo(item.getLowerBound()) >= 0)
+                .reduce((first, second) -> second)
+                .orElse(brackets.getFirst());
+        return bracket.getBaseTax().add(cumulativeBase.subtract(bracket.getLowerBound())
+                .multiply(bracket.getRate()).divide(HUNDRED, 8, RoundingMode.HALF_UP))
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal percent(BigDecimal amount, BigDecimal rate) {
+        return amount.multiply(rate).divide(HUNDRED, 8, RoundingMode.HALF_UP).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal money(BigDecimal amount) {
+        return amount == null ? ZERO : amount.setScale(2, RoundingMode.HALF_UP);
+    }
+}

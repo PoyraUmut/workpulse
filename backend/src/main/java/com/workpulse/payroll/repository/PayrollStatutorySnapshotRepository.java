@@ -62,4 +62,17 @@ public interface PayrollStatutorySnapshotRepository extends JpaRepository<Payrol
             @Param("yearStart") LocalDate yearStart,
             @Param("periodStart") LocalDate periodStart
     );
+    @Query("""
+        SELECT COUNT(s)
+        FROM PayrollStatutorySnapshot s
+        WHERE s.payroll.employee.id = :employeeId
+          AND s.payroll.payrollPeriod >= :yearStart
+          AND s.payroll.payrollPeriod < :periodStart
+        """)
+    long countPriorSnapshots(
+            @Param("employeeId") UUID employeeId,
+            @Param("yearStart") LocalDate yearStart,
+            @Param("periodStart") LocalDate periodStart
+    );
+
 }
