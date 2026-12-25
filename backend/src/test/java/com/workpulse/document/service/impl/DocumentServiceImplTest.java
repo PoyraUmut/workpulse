@@ -250,6 +250,35 @@ class DocumentServiceImplTest {
         verifyNoInteractions(auditLogService);
     }
 
+
+    @Test
+    void download_shouldAllowManagerToAccessOwnRestrictedDocument() {
+        UUID documentId = UUID.randomUUID();
+        UUID employeeId = UUID.randomUUID();
+        Employee currentEmployee = employee(employeeId);
+        User currentUser = new User();
+        currentUser.setEmployee(currentEmployee);
+
+        com.workpulse.document.entity.Document document =
+                mock(com.workpulse.document.entity.Document.class);
+        when(document.getEmployee()).thenReturn(currentEmployee);
+        when(document.getCategory()).thenReturn(DocumentCategory.IDENTITY);
+        when(document.getStoredFileName()).thenReturn("manager-identity.pdf");
+
+        when(tenantService.getRole()).thenReturn(UserRole.MANAGER);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId))
+                .thenReturn(Optional.of(currentUser));
+        when(documentRepository.findByIdAndOrganizationId(documentId, organizationId))
+                .thenReturn(Optional.of(document));
+        org.springframework.core.io.Resource resource = mock(org.springframework.core.io.Resource.class);
+        when(fileStorageService.load("manager-identity.pdf")).thenReturn(resource);
+
+        org.junit.jupiter.api.Assertions.assertSame(resource, documentService.download(documentId));
+
+        verify(fileStorageService).load("manager-identity.pdf");
+        verify(auditLogService).log(any(), any(), any(), any());
+    }
+
     private Employee employee(UUID id) {
         Employee employee = mock(Employee.class);
         when(employee.getId()).thenReturn(id);
