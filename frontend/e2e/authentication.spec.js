@@ -163,3 +163,75 @@ test("employee can submit a leave request and see it in the request list", async
     reason: "Playwright leave request",
   });
 });
+
+test("manager can approve a pending employee leave request", async ({ page }) => {
+  const token = "header.eyJyb2xlIjoiQURNSU4ifQ.signature";
+  await page.addInitScript((accessToken) => {
+    sessionStorage.setItem("workpulse.auth.session", JSON.stringify({
+      accessToken,
+      tokenType: "Bearer",
+    }));
+  }, token);
+
+  const start = new Date();
+  start.setDate(start.getDate() + 10);
+  const end = new Date(start);
+  const toDateInput = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+  let status = "PENDING";
+
+  await page.route("**/api/v1/leaves**", async (route) => {
+    const request = route.request();
+    if (request.method() === "PUT" && request.url().includes("/approve")) {
+      status = "APPROVED";
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "leave-request-2",
+          employeeName: "Employee Under Review",
+          leaveType: "ANNUAL",
+          startDate: toDateInput(start),
+          endDate: toDateInput(end),
+          totalDays: 1,
+          status,
+        }),
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        content: [{
+          id: "leave-request-2",
+          employeeName: "Employee Under Review",
+          leaveType: "ANNUAL",
+          startDate: toDateInput(start),
+          endDate: toDateInput(end),
+          totalDays: 1,
+          status,
+        }],
+      }),
+    });
+  });
+
+  await page.route("**/api/v1/notifications/unread-count", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "0",
+    });
+  });
+
+  await page.goto("/leaves");
+  await expect(page.getByText("Bekliyor")).toBeVisible();
+  await page.getByRole("button", { name: "Onayla" }).click();
+  await expect(page.getByText("Onaylandı")).toBeVisible();
+  expect(status).toBe("APPROVED");
+});
