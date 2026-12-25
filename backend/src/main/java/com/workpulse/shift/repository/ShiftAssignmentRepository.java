@@ -1,6 +1,8 @@
 package com.workpulse.shift.repository;
 
 import com.workpulse.shift.entity.ShiftAssignment;
+import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.leave.enums.LeaveStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +15,33 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment, UUID> {
+
+    @Query("""
+            select count(distinct a.employee.id)
+            from ShiftAssignment a
+            where a.organization.id = :organizationId
+              and a.active = true
+              and a.employee.status = :employeeStatus
+              and a.startAt < :dayEnd
+              and a.endAt >= :dayStart
+              and not exists (
+                  select leaveRequest.id
+                  from LeaveRequest leaveRequest
+                  where leaveRequest.employee.id = a.employee.id
+                    and leaveRequest.status = :leaveStatus
+                    and leaveRequest.startDate <= :workDate
+                    and leaveRequest.endDate >= :workDate
+              )
+            """)
+    long countExpectedEmployees(
+            @Param("organizationId") UUID organizationId,
+            @Param("employeeStatus") EmployeeStatus employeeStatus,
+            @Param("dayStart") LocalDateTime dayStart,
+            @Param("dayEnd") LocalDateTime dayEnd,
+            @Param("leaveStatus") LeaveStatus leaveStatus,
+            @Param("workDate") java.time.LocalDate workDate
+    );
+
 
     @EntityGraph(attributePaths = {"employee", "shift"})
     Page<ShiftAssignment> findAllByOrganization_Id(UUID organizationId, Pageable pageable);
