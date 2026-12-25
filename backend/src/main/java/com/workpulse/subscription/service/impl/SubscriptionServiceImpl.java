@@ -9,6 +9,7 @@ import com.workpulse.subscription.enums.SubscriptionStatus;
 import com.workpulse.subscription.repository.SubscriptionRepository;
 import com.workpulse.subscription.service.SubscriptionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +43,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public SubscriptionResponse getCurrent() {
         Subscription subscription = findCurrent();
         synchronizeStatus(subscription);
@@ -49,6 +51,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public SubscriptionResponse scheduleCancellation() {
         Subscription subscription = findCurrent();
         synchronizeStatus(subscription);
