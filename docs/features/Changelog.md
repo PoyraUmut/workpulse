@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### S3 storage adapter regression coverage — 2026-12-25
+
+### Tests
+- Added assertions that uploads use the configured private bucket, generated object keys, detected content type and exact content length.
+- Added assertions that downloads and deletes target the configured bucket and requested object key, missing objects map to the storage exception, and invalid content is rejected before any S3 request.
+- These tests mock the S3 client; live Cloudflare R2 connectivity, token scope and backup/restore remain manual release gates.
+
+### Documentation
+- Updated the architecture description to match the current Cloudflare R2 deployment target and removed the stale claim that Docker Compose provisions MinIO.
+
 
 ### JWT role decoding for employee navigation and leave access — 2026-12-25
 
