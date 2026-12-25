@@ -67,13 +67,20 @@ class JwtAuthenticationFilterTest {
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();
         Authentication[] authenticationDuringRequest = new Authentication[1];
-        FilterChain chain = (servletRequest, servletResponse) ->
-                authenticationDuringRequest[0] = SecurityContextHolder.getContext().getAuthentication();
+        TenantInfo[] tenantDuringRequest = new TenantInfo[1];
+        FilterChain chain = (servletRequest, servletResponse) -> {
+            authenticationDuringRequest[0] = SecurityContextHolder.getContext().getAuthentication();
+            tenantDuringRequest[0] = TenantContext.getCurrentUser();
+        };
 
         filter.apply(request, response, chain);
 
         assertNotNull(authenticationDuringRequest[0]);
         assertEquals(email, authenticationDuringRequest[0].getName());
+        assertNotNull(tenantDuringRequest[0]);
+        assertEquals(userId, tenantDuringRequest[0].userId());
+        assertEquals(organizationId, tenantDuringRequest[0].organizationId());
+        assertNull(TenantContext.getCurrentUser());
         verify(userDetailsService).loadUserByUser(user);
         verify(userRepository, times(1)).findByEmail(email);
     }
