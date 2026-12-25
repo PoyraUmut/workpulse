@@ -83,7 +83,18 @@ public class DocumentServiceImpl implements DocumentService {
         document.setEmployee(employee);
         document.setOrganization(organization);
 
-        Document savedDocument = documentRepository.save(document);
+        Document savedDocument;
+        try {
+            savedDocument = documentRepository.save(document);
+        } catch (RuntimeException exception) {
+            try {
+                fileStorageService.delete(storedFileName);
+            } catch (RuntimeException cleanupException) {
+                exception.addSuppressed(cleanupException);
+                log.error("Failed to clean up stored document after database persistence failed: {}", storedFileName);
+            }
+            throw exception;
+        }
 
         auditLogService.log(
                 AuditModule.DOCUMENT,
