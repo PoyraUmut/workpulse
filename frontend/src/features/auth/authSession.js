@@ -10,7 +10,12 @@ export function readSession() {
   try {
     const session = JSON.parse(serializedSession);
 
-    return session.accessToken ? session : null;
+    if (!session?.accessToken) {
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+
+    return session;
   } catch {
     window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
 
