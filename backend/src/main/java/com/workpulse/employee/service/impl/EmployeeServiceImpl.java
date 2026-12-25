@@ -21,6 +21,7 @@ import com.workpulse.employee.dto.request.OffboardEmployeeRequest;
 import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.dto.response.EmployeeEmploymentPeriodResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.entity.EmployeeEmploymentPeriod;
@@ -34,6 +35,7 @@ import com.workpulse.organization.entity.Organization;
 import com.workpulse.payroll.entity.EmployeeSalaryHistory;
 import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -444,6 +446,27 @@ public class EmployeeServiceImpl implements EmployeeService {
         log.info("Employee deleted successfully. Id: {}", id);
     }
 
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
+    public List<EmployeeEmploymentPeriodResponse> findEmploymentPeriods(UUID id) {
+        Employee employee = getEmployeeById(id);
+        return employmentPeriodRepository
+                .findAllByEmployee_IdAndOrganization_IdOrderByStartDateDesc(
+                        employee.getId(), tenantService.getOrganizationId()
+                )
+                .stream()
+                .map(period -> new EmployeeEmploymentPeriodResponse(
+                        period.getId(),
+                        period.getStartDate(),
+                        period.getEndDate(),
+                        period.getTerminationReason(),
+                        period.getEndDateEstimated(),
+                        period.getCurrent()
+                ))
+                .toList();
+    }
 
     private Employee resolveManager(UUID managerId, UUID employeeId) {
         if (managerId == null) {
