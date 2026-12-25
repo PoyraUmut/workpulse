@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `477b5c7`  
+**Baseline:** `development/workpulse-mvp` at `66bebd7`  
 **Working branch:** `development/workpulse-mvp`  
 **Last reviewed:** 2026-12-25
 
