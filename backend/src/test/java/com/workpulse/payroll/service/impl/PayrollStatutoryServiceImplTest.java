@@ -224,7 +224,7 @@ class PayrollStatutoryServiceImplTest {
 
     @Test
     void calculateAndSave_shouldRejectMissingYearRulesInsteadOfUsingStaleRates() {
-        doReturn(List.of()).when(legalParameterRepository).findEffective(LocalDate.of(2027, 1, 31));
+        doReturn(List.of()).when(legalParameterRepository).findEffective(LocalDate.of(2027, 1, 1));
 
         Payroll nextYearPayroll = payroll(new BigDecimal("50000.00"));
         nextYearPayroll.setPayrollPeriod(LocalDate.of(2027, 1, 1));
