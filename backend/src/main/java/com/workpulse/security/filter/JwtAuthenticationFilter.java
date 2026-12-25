@@ -72,7 +72,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                         && user.getRole() == tokenRole
                                         && user.getTokenVersion() == tokenVersion;
 
-                        if (claimsMatchCurrentUser) {
+                        String purpose = jwtService.extractPurpose(token);
+                        boolean setupToken = "MFA_SETUP".equals(purpose);
+                        boolean setupEndpoint = request.getRequestURI().equals("/api/v1/auth/mfa/setup")
+                                || request.getRequestURI().equals("/api/v1/auth/mfa/confirm");
+                        boolean requiredMfaMissing = (Boolean.TRUE.equals(user.getOrganizationOwner())
+                                || user.getRole().name().equals("ADMIN"))
+                                && !Boolean.TRUE.equals(user.getMfaEnabled());
+                        boolean tokenPurposeAllowed = setupToken
+                                ? jwtService.isMfaSetupToken(token) && setupEndpoint
+                                : purpose == null && !requiredMfaMissing;
+
+                        if (claimsMatchCurrentUser && tokenPurposeAllowed) {
                             UserDetails userDetails = userDetailsService.loadUserByUser(user);
 
                             TenantInfo tenantInfo = new TenantInfo(

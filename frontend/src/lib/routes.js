@@ -1,6 +1,7 @@
 export const ROUTES = {
   HOME: "/",
   LOGIN: "/login",
+  MFA_SETUP: "/mfa-setup",
   DASHBOARD: "/dashboard",
   EMPLOYEES: "/employees",
   MY_TEAM: "/my-team",

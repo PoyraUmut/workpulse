@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import { useAuthSession } from "../hooks/useAuthSession";
+import { ROUTES } from "../../../lib/routes";
 import { useLogin } from "../hooks/useLogin";
 import { verifyMfaLoginUser } from "../services/authService";
 import { getApiError } from "../utils/apiError";
@@ -27,6 +28,7 @@ export default function LoginForm() {
   });
 
   const loginMutation = useLogin();
+  const navigate = useNavigate();
   const { startSession } = useAuthSession();
 
   const onSubmit = async (data) => {
@@ -53,6 +55,10 @@ export default function LoginForm() {
       { email: data.email, password: data.password },
       {
         onSuccess: (response) => {
+          if (response.mfaSetupRequired) {
+            navigate(ROUTES.MFA_SETUP, { state: { setupToken: response.accessToken } });
+            return;
+          }
           if (response.mfaRequired) {
             setMfaChallengeToken(response.mfaChallengeToken);
             return;

@@ -58,6 +58,10 @@ public class AuthServiceImpl implements AuthService {
             return LoginResponse.mfaChallenge(jwtService.generateMfaChallengeToken(user));
         }
 
+        if (isMfaRequired(user)) {
+            return LoginResponse.mfaSetup(jwtService.generateMfaSetupToken(user));
+        }
+
         return completeLogin(user);
     }
 
@@ -82,6 +86,11 @@ public class AuthServiceImpl implements AuthService {
         }
 
         return completeLogin(user);
+    }
+
+    private boolean isMfaRequired(User user) {
+        return Boolean.TRUE.equals(user.getOrganizationOwner())
+                || user.getRole().name().equals("ADMIN");
     }
 
     private LoginResponse completeLogin(User user) {

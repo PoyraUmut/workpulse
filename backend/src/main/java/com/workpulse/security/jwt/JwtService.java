@@ -49,11 +49,37 @@ public class JwtService {
                 .compact();
     }
 
+    public String generateMfaSetupToken(User user) {
+        return Jwts.builder()
+                .claim("purpose", "MFA_SETUP")
+                .claim("userId", user.getId().toString())
+                .claim("organizationId", user.getOrganization().getId().toString())
+                .claim("role", user.getRole().name())
+                .claim("tokenVersion", user.getTokenVersion())
+                .subject(user.getEmail())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 600_000L))
+                .signWith(getSigningKey())
+                .compact();
+    }
+
     public boolean isMfaChallengeValid(String token) {
+        return isPurposeTokenValid(token, "MFA_CHALLENGE");
+    }
+
+    public boolean isMfaSetupToken(String token) {
+        return isPurposeTokenValid(token, "MFA_SETUP");
+    }
+
+    public String extractPurpose(String token) {
+        return extractClaim(token, claims -> claims.get("purpose", String.class));
+    }
+
+    private boolean isPurposeTokenValid(String token, String purpose) {
         try {
             Claims claims = extractAllClaims(token);
             Number tokenVersion = claims.get("tokenVersion", Number.class);
-            return "MFA_CHALLENGE".equals(claims.get("purpose", String.class))
+            return purpose.equals(claims.get("purpose", String.class))
                     && claims.getExpiration() != null
                     && claims.getExpiration().after(new Date())
                     && tokenVersion != null;

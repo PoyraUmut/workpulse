@@ -7,13 +7,18 @@ public record LoginResponse(
         String tokenType,
         @JsonIgnore String refreshToken,
         boolean mfaRequired,
-        String mfaChallengeToken
+        String mfaChallengeToken,
+        boolean mfaSetupRequired
 ) {
     public LoginResponse(String accessToken, String tokenType, String refreshToken) {
-        this(accessToken, tokenType, refreshToken, false, null);
+        this(accessToken, tokenType, refreshToken, false, null, false);
     }
 
     public static LoginResponse mfaChallenge(String challengeToken) {
-        return new LoginResponse(null, null, null, true, challengeToken);
+        return new LoginResponse(null, null, null, true, challengeToken, false);
+    }
+
+    public static LoginResponse mfaSetup(String setupToken) {
+        return new LoginResponse(setupToken, "Bearer", null, false, null, true);
     }
 }

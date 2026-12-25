@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import LoginPage from "../../features/auth/pages/LoginPage";
+import MfaSetupPage from "../../features/auth/pages/MfaSetupPage";
 import RegisterPage from "../../features/auth/pages/RegisterPage";
 import InvitationActivationPage from "../../features/auth/pages/InvitationActivationPage";
 import DashboardPage from "../../features/dashboard/pages/DashboardPage";
@@ -34,6 +35,10 @@ export const router = createBrowserRouter([
       { path: "/register", element: <RegisterPage /> },
       { path: "/invite", element: <InvitationActivationPage /> },
     ],
+  },
+  {
+    path: ROUTES.MFA_SETUP,
+    element: <MfaSetupPage />,
   },
   {
     element: <ProtectedRoute />,

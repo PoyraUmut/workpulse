@@ -9,6 +9,19 @@ export async function login(credentials) {
   return response.data;
 }
 
+export async function beginMfaSetup(setupToken) {
+  const response = await api.post(`${AUTH_BASE_URL}/mfa/setup`, {}, {
+    headers: { Authorization: `Bearer ${setupToken}` },
+  });
+  return response.data;
+}
+
+export async function confirmMfaSetup(setupToken, code) {
+  await api.post(`${AUTH_BASE_URL}/mfa/confirm`, { code }, {
+    headers: { Authorization: `Bearer ${setupToken}` },
+  });
+}
+
 export async function verifyMfaLogin(request) {
   const response = await api.post(`${AUTH_BASE_URL}/mfa/verify-login`, request);
   return response.data;
