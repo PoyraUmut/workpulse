@@ -35,6 +35,10 @@ COMPOSE=(docker compose --env-file .env -f docker/docker-compose.yml)
 
 "${COMPOSE[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$BACKUP_DIR/workpulse.dump"
 aws s3 sync "s3://$S3_BUCKET" "$BACKUP_DIR/documents" --endpoint-url "$S3_ENDPOINT" --only-show-errors
+(
+  cd "$BACKUP_DIR"
+  find documents -type f -print0 | sort -z | xargs -0 -r sha256sum > documents.sha256
+)
 
 if [[ ! -s "$BACKUP_DIR/workpulse.dump" ]]; then
   printf '%s\n' "Database backup is empty; backup is considered failed." >&2
