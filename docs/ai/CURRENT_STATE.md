@@ -95,6 +95,7 @@
 ## Document storage consistency
 
 - Document uploads now remove the newly stored object if database persistence fails, preventing orphaned files in local or S3-compatible storage.
+- Organization CSV export neutralizes spreadsheet formula-leading text even when whitespace or a byte-order mark precedes the formula marker; a regression test covers a whitespace-prefixed formula-like organization name.
 - A regression test verifies cleanup is attempted and audit logging is not started when persistence fails.
 
 - S3-compatible storage now wraps both service-side S3 errors and SDK client/transport failures in the application's storage exception; missing objects retain a dedicated not-found message. Regression tests cover client transport failures on load and delete.
