@@ -21,8 +21,13 @@ if ! (cd "$BACKUP_DIR" && sha256sum --check --status workpulse.dump.sha256); the
   exit 1
 fi
 
-if ! (cd "$BACKUP_DIR" && sha256sum --check --status documents.sha256); then
-  printf '%s\n' "Document backup checksum verification failed; restore aborted." >&2
+if [[ -s "$BACKUP_DIR/documents.sha256" ]]; then
+  if ! (cd "$BACKUP_DIR" && sha256sum --check --status documents.sha256); then
+    printf '%s\n' "Document backup checksum verification failed; restore aborted." >&2
+    exit 1
+  fi
+elif find "$BACKUP_DIR/documents" -type f -print -quit | grep -q .; then
+  printf '%s\n' "Document backup files exist but the checksum manifest is empty; restore aborted." >&2
   exit 1
 fi
 
