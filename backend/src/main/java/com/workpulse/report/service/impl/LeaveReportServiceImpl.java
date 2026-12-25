@@ -7,6 +7,7 @@ import com.workpulse.report.dto.response.LeaveSummaryResponse;
 import com.workpulse.report.service.LeaveReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.UUID;
 
@@ -18,6 +19,7 @@ public class LeaveReportServiceImpl implements LeaveReportService {
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public LeaveSummaryResponse getLeaveSummary() {
 
         UUID organizationId = tenantService.getOrganizationId();
