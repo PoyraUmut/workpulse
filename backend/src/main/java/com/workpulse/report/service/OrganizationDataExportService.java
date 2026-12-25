@@ -107,11 +107,13 @@ public class OrganizationDataExportService {
                             department.getId(), department.getName(), department.getDescription(),
                             department.getStatus(), department.getCreatedAt()));
 
-            writePages(zip, "users.csv", new String[]{"user_id", "email", "role", "enabled", "organization_owner", "employee_id", "created_at"},
+            writePages(zip, "users.csv", new String[]{"user_id", "email", "role", "assigned_role_id", "assigned_role_name", "enabled", "organization_owner", "employee_id", "created_at"},
                     pageable -> userRepository.findAllByOrganization_Id(organization.getId(), pageable),
                     (writer, account) -> writeRow(writer,
-                            account.getId(), account.getEmail(), account.getRole(), account.getEnabled(),
-                            account.getOrganizationOwner(),
+                            account.getId(), account.getEmail(), account.getRole(),
+                            account.getAssignedRole() == null ? "" : account.getAssignedRole().getId(),
+                            account.getAssignedRole() == null ? "" : account.getAssignedRole().getName(),
+                            account.getEnabled(), account.getOrganizationOwner(),
                             account.getEmployee() == null ? "" : account.getEmployee().getId(),
                             account.getCreatedAt()));
 
