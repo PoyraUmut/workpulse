@@ -34,10 +34,10 @@ The MVP is deliberately a **modular monolith** backed by PostgreSQL. It is not i
 | Frontend | React 19, Vite 8, React Router 7 |
 | Client state/data | Redux Toolkit, TanStack Query, Axios |
 | UI | Tailwind CSS, Lucide React, Recharts, Sonner |
-| Tests | JUnit 5, Mockito (backend unit tests currently present) |
+| Tests | JUnit 5, Mockito, Node.js test runner, production-preview smoke checks |
 | Local infrastructure | Docker Compose for PostgreSQL and backend |
 
-The frontend is not currently included as a Docker Compose service. The repository's exact current implementation is documented in [Current State](docs/ai/CURRENT_STATE.md).
+The frontend is deployed separately and is not currently included as a Docker Compose service. The repository's exact current implementation is documented in [Current State](docs/ai/CURRENT_STATE.md).
 
 ## Repository layout
 
@@ -84,7 +84,7 @@ For the complete production-profile stack (PostgreSQL, private MinIO object stor
 docker compose --env-file .env -f docker/docker-compose.yml up -d --build
 ```
 
-The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, and frontend-origin configuration. Do not use the example values in a deployed environment. The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet.
+The full-stack Compose setup intentionally requires explicit database, SMTP, JWT, MFA-encryption, MinIO, and frontend-origin configuration. Do not use the example values in a deployed environment. Generate `MFA_ENCRYPTION_KEY` as Base64 encoding of exactly 32 random bytes (for example, `openssl rand -base64 32`) and use a separate strong random JWT secret (for example, `openssl rand -base64 48`). The frontend is still deployed separately; set `APP_CORS_ALLOWED_ORIGINS` to its exact HTTPS origin. Configure DNS/TLS and a reverse proxy before exposing the backend or MinIO to the public internet.
 
 ### Backups
 
@@ -125,7 +125,7 @@ npm run lint
 npm run build
 ```
 
-The frontend package currently does not declare a dedicated test runner. Do not claim frontend unit/E2E coverage until the corresponding tooling and tests have been added.
+The frontend uses Node's built-in test runner for navigation, authentication-session storage and API error handling checks. `npm run test:smoke` starts the built Vite preview and verifies the root page, direct `/login` route and generated JavaScript asset. These checks do not replace full browser-interaction E2E tests.
 
 ## API documentation
 
