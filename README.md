@@ -94,7 +94,7 @@ After the stack is running, create a database and private document-store backup:
 bash docker/backup.sh
 ```
 
-The script writes timestamped archives under the ignored root `backups/` directory. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
+The script writes timestamped archives under the ignored root `backups/` directory and stores a SHA-256 checksum for the database dump. The restore script verifies this checksum before stopping the backend or changing data. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
 
 To restore a selected backup, stop writes to the system and run:
 
