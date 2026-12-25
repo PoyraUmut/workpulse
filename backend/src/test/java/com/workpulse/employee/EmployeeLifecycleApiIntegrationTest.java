@@ -175,8 +175,17 @@ class EmployeeLifecycleApiIntegrationTest {
                 firstHireDate
         );
 
+        var persistedEmploymentPeriods = jdbcTemplate.query(
+                "select start_date || ':' || is_current from employee_employment_periods where employee_id = ? and organization_id = ? order by start_date",
+                (resultSet, rowNumber) -> resultSet.getString(1),
+                employeeId,
+                organization.organizationId()
+        );
+
         assertThat(employmentPeriodCount).isEqualTo(2);
-        assertThat(currentEmploymentPeriodCount).isEqualTo(1);
+        assertThat(currentEmploymentPeriodCount)
+                .withFailMessage("Expected one current employment period starting %s, but persisted periods were %s", today, persistedEmploymentPeriods)
+                .isEqualTo(1);
         assertThat(reactivatedUserCount).isEqualTo(1);
         assertThat(persistedTerminationDate).isEqualTo(terminationDate);
     }
