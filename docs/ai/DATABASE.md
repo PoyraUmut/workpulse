@@ -1,7 +1,7 @@
 # Database and Persistence
 
 ## Current schema
-PostgreSQL with Hibernate schema validation; Flyway applies migrations. The active development branch currently contains V1 through V38. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
+PostgreSQL with Hibernate schema validation; Flyway applies migrations. The active development branch currently contains V1 through V40. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
 
 Key later migrations include:
 - V3–V5: branches and employee manager relationships.
