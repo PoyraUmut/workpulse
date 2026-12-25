@@ -7,6 +7,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
@@ -87,6 +88,24 @@ class S3FileStorageServiceImplTest {
         storageService.delete(storedName);
 
         verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
+    }
+
+    @Test
+    void load_shouldWrapClientTransportFailure() {
+        String storedName = UUID.randomUUID() + ".pdf";
+        when(s3Client.getObjectAsBytes(any(GetObjectRequest.class)))
+                .thenThrow(SdkClientException.create("connection failed"));
+
+        assertThrows(FileStorageException.class, () -> storageService.load(storedName));
+    }
+
+    @Test
+    void delete_shouldWrapClientTransportFailure() {
+        String storedName = UUID.randomUUID() + ".pdf";
+        when(s3Client.deleteObject(any(DeleteObjectRequest.class)))
+                .thenThrow(SdkClientException.create("connection failed"));
+
+        assertThrows(FileStorageException.class, () -> storageService.delete(storedName));
     }
 
     private byte[] read(Resource resource) {
