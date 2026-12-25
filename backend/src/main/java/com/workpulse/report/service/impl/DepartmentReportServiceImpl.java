@@ -9,6 +9,7 @@ import com.workpulse.report.dto.response.DepartmentSummaryResponse;
 import com.workpulse.report.service.DepartmentReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -23,6 +24,7 @@ public class DepartmentReportServiceImpl implements DepartmentReportService {
     private final TenantService tenantService;
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     public DepartmentSummaryResponse getDepartmentSummary() {
 
         UUID organizationId = tenantService.getOrganizationId();
