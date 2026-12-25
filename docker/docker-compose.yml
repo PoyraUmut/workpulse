@@ -5,8 +5,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: workpulse
-      POSTGRES_USER: workpulse
-      POSTGRES_PASSWORD: workpulse
+      POSTGRES_USER: ${DB_USERNAME:-workpulse}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
     ports:
       - "5432:5432"
     volumes:
