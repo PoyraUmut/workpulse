@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds owner-only organization data export for expired subscriptions, including CSV datasets and original document files. The export implementation passed backend build and 192 unit tests plus frontend CI on code commit `f3e2c779`; final CSV safety and transaction refinements are awaiting the latest CI run. This is not a production release.
+**Snapshot:** GitHub `development/workpulse-mvp`, active development branch. The latest increment adds owner-only organization data export for expired subscriptions, including CSV datasets and original document files. The export implementation, including final CSV numeric-safety and transaction refinements, passed backend build and 192 unit tests plus frontend CI on code commit `1240a793`. This is not a production release.
 
 ## Overall status
 **Pre-MVP / active development.** Backend modules and React foundation exist, but end-to-end workflows, security hardening, operational readiness and several frontend modules remain incomplete. Do not describe this system as production-ready or feature-complete.
@@ -235,7 +235,7 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Added server-side access restriction after trial expiry. Expired/cancelled tenants can still access subscription endpoints; normal application APIs return HTTP 402 and tenant data is retained.
 - Added service tests for trial creation, expiry and cancellation scheduling.
 - Pricing tiers, billing amounts, manual transfer/payment review and paid subscription activation are intentionally not fabricated because product pricing is still an open decision.
-- Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected. Pricing catalog/limits, bank account instructions, payment proof upload, support workflows and automated data-retention policies remain unimplemented. Backend build and unit tests plus frontend CI passed on code commit `f3e2c779` (192 tests); final small refinements are awaiting CI.
+- Current limitations: one-trial-per-business cannot be enforced reliably until a business identity/tax identifier is collected. Pricing catalog/limits, bank account instructions, payment proof upload, support workflows and automated data-retention policies remain unimplemented. Backend build and unit tests plus frontend CI passed on code commit `1240a793` (192 tests).
 
 
 ### Manual subscription payments and paid lifecycle (2026-12-25)
@@ -258,4 +258,4 @@ Backend CRUD is not a complete user feature. JWT claims do not prove tenant isol
 - Tabular datasets are UTF-8 CSV with headers, stable paginated ordering and spreadsheet-formula protection for text values. Negative numeric values remain numeric. Original documents are stored under a documents folder inside the ZIP.
 - The export is streamed in pages rather than assembled as one in-memory archive. Export generation is recorded in the audit log.
 - The subscription access filter permits only the exact organization export endpoint in addition to subscription management APIs after expiry; all other normal tenant APIs remain blocked with HTTP 402.
-- The subscription page displays a ZIP download action for EXPIRED/CANCELLED status. Backend build and 192 unit tests plus frontend CI passed on `f3e2c779`; final CSV numeric-safety/transaction refinements are pending CI.
+- The subscription page displays a ZIP download action for EXPIRED/CANCELLED status. Backend build and 192 unit tests plus frontend CI passed on `1240a793`.
