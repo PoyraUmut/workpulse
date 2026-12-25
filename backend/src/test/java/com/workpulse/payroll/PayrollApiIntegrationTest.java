@@ -171,7 +171,7 @@ class PayrollApiIntegrationTest {
         jdbcTemplate.update(
                 "insert into users (id, organization_id, employee_id, email, password, role, enabled, is_organization_owner, token_version, mfa_enabled, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 adminUserId, organizationId, null, adminEmail, passwordHash,
-                "ADMIN", true, false, 0, false, now, now
+                "ADMIN", true, false, 0, true, now, now
         );
         jdbcTemplate.update(
                 "insert into users (id, organization_id, employee_id, email, password, role, enabled, is_organization_owner, token_version, mfa_enabled, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
