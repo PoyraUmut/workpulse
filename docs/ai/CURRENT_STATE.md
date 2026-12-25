@@ -29,6 +29,8 @@
 
 ## Deployment and operations
 
+- Frontend CI runs Node regression tests for role navigation, authentication-session storage and API error handling, then builds the production bundle and smoke-tests the preview server, direct `/login` route and generated JavaScript asset. This is a deployment smoke test, not a full browser-interaction E2E suite.
+
 - A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS and MinIO settings; example placeholders must be replaced before deployment.
 - The full-stack Compose command is documented in the root README. Frontend deployment remains separate. PostgreSQL, MinIO and backend ports bind to localhost; MinIO credentials are required explicitly. Backend CI validates Compose interpolation and configuration.
 - Manual timestamped backup and confirmation-guarded restore scripts now cover PostgreSQL and the private MinIO document bucket under the ignored root `backups/` directory. Daily scheduling, encrypted/off-site replication, retention cleanup, and a successful isolated restore drill remain release blockers.
