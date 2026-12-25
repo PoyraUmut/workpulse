@@ -115,6 +115,7 @@ class DocumentServiceImplTest {
         Employee currentEmployee = employee(UUID.randomUUID());
         Employee anotherManager = employee(UUID.randomUUID());
         Employee targetEmployee = mock(Employee.class);
+        when(targetEmployee.getId()).thenReturn(targetEmployeeId);
         when(targetEmployee.getManager()).thenReturn(anotherManager);
 
         User currentUser = new User();
@@ -144,6 +145,7 @@ class DocumentServiceImplTest {
         UUID targetEmployeeId = UUID.randomUUID();
         Employee currentEmployee = employee(UUID.randomUUID());
         Employee targetEmployee = mock(Employee.class);
+        when(targetEmployee.getId()).thenReturn(targetEmployeeId);
         when(targetEmployee.getManager()).thenReturn(currentEmployee);
 
         User currentUser = new User();
