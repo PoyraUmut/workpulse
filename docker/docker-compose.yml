@@ -49,15 +49,9 @@ services:
       MINIO_APP_PASSWORD: ${MINIO_APP_PASSWORD:?Set MINIO_APP_PASSWORD in the root .env file}
     volumes:
       - ../backups:/backups
-    entrypoint: ["/bin/sh", "-c"]
-    command: >
-      mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
-      mc mb --ignore-existing local/workpulse-documents &&
-      mc anonymous set none local/workpulse-documents &&
-      printf '%s' '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetBucketLocation","s3:ListBucket","s3:ListBucketMultipartUploads"],"Resource":["arn:aws:s3:::workpulse-documents"]},{"Effect":"Allow","Action":["s3:AbortMultipartUpload","s3:DeleteObject","s3:GetObject","s3:PutObject"],"Resource":["arn:aws:s3:::workpulse-documents/*"]}]}' > /tmp/workpulse-documents-policy.json &&
-      (mc admin policy info local workpulse-documents >/dev/null 2>&1 || mc admin policy create local workpulse-documents /tmp/workpulse-documents-policy.json) &&
-      (mc admin user info local "$$MINIO_APP_USER" >/dev/null 2>&1 || mc admin user add local "$$MINIO_APP_USER" "$$MINIO_APP_PASSWORD") &&
-      mc admin policy attach local workpulse-documents --user "$$MINIO_APP_USER"
+      - ./minio-init.sh:/scripts/minio-init.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/minio-init.sh"]
+
 
   app:
     build:
