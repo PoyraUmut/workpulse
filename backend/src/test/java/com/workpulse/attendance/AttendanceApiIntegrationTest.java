@@ -84,7 +84,7 @@ class AttendanceApiIntegrationTest {
         assertThat(assignmentResponse.getStatusCode().value()).isEqualTo(200);
         JsonNode assignments = objectMapper.readTree(assignmentResponse.getBody());
         assertThat(assignments.isArray()).isTrue();
-        assertThat(assignments).hasSize(1);
+        assertThat(assignments.size()).isEqualTo(1);
         String assignmentId = assignments.get(0).get("id").asText();
 
         Integer persistedAssignment = jdbcTemplate.queryForObject(
@@ -120,7 +120,7 @@ class AttendanceApiIntegrationTest {
         assertThat(checkOutBody.get("checkOut").isNull()).isFalse();
 
         Integer persistedAttendance = jdbcTemplate.queryForObject(
-                "select count(*) from attendance_records where id = ? and employee_id = ? and check_in is not null and check_out is not null",
+                "select count(*) from attendances where id = ? and employee_id = ? and check_in is not null and check_out is not null",
                 Integer.class,
                 UUID.fromString(attendanceId),
                 users.employeeId()
