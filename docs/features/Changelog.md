@@ -4,11 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-### Performance review and holiday service authorization — 2026-12-25
+### Performance review, holiday and organization settings authorization — 2026-12-25
 
 ### Security
 - Performance review service operations now enforce the same organization Admin / platform Super Admin policy as the API controller, protecting direct service invocations as well.
 - Holiday creation, update and deletion are restricted to organization Admins and platform Super Admins at the service boundary. Authenticated organization members retain read access.
+- Organization settings updates are restricted to organization Admins and platform Super Admins; authenticated organization members retain read access.
 - Added service authorization regression coverage for all affected operations.
 
 ### Organization and access-control administration guards — 2026-12-25
