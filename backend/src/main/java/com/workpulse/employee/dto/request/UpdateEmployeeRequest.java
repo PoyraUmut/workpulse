@@ -34,6 +34,9 @@ public record UpdateEmployeeRequest(
         @DecimalMin(value = "0.0", inclusive = false, message = "Salary must be greater than zero.")
         BigDecimal salary,
 
+        @NotNull(message = "Department id is required.")
+        UUID departmentId,
+
         @NotNull(message = "Branch id is required.")
         UUID branchId,
 
