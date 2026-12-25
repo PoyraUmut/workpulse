@@ -64,15 +64,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         UUID tokenUserId = jwtService.extractUserId(token);
                         UUID tokenOrganizationId = jwtService.extractOrganizationId(token);
                         UserRole tokenRole = jwtService.extractRole(token);
+                        int tokenVersion = jwtService.extractTokenVersion(token);
 
                         boolean claimsMatchCurrentUser =
                                 user.getId().equals(tokenUserId)
                                         && user.getOrganization().getId().equals(tokenOrganizationId)
-                                        && user.getRole() == tokenRole;
+                                        && user.getRole() == tokenRole
+                                        && user.getTokenVersion() == tokenVersion;
 
                         if (claimsMatchCurrentUser) {
-                            UserDetails userDetails =
-                                    userDetailsService.loadUserByUser(user);
+                            UserDetails userDetails = userDetailsService.loadUserByUser(user);
 
                             TenantInfo tenantInfo = new TenantInfo(
                                     user.getId(),
@@ -91,13 +92,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     );
 
                             authentication.setDetails(
-                                    new WebAuthenticationDetailsSource()
-                                            .buildDetails(request)
+                                    new WebAuthenticationDetailsSource().buildDetails(request)
                             );
 
-                            SecurityContextHolder
-                                    .getContext()
-                                    .setAuthentication(authentication);
+                            SecurityContextHolder.getContext().setAuthentication(authentication);
                         }
                     }
                 }

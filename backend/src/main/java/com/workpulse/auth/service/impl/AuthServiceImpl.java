@@ -10,6 +10,7 @@ import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.auth.service.AuthService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
+import com.workpulse.common.security.TenantService;
 import com.workpulse.security.jwt.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -27,34 +29,23 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final AuthenticationManager authenticationManager;
     private final AuditLogService auditLogService;
+    private final TenantService tenantService;
 
     @Override
     public LoginResponse login(LoginRequest request) {
-
         log.info("Login attempt for email: {}", request.email());
 
         try {
-
             authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            request.email(),
-                            request.password()
-                    )
+                    new UsernamePasswordAuthenticationToken(request.email(), request.password())
             );
-
         } catch (BadCredentialsException ex) {
-
-            log.warn(
-                    "Login failed. Invalid credentials for: {}",
-                    request.email()
-            );
-
+            log.warn("Login failed. Invalid credentials for: {}", request.email());
             throw new BusinessException("Invalid email or password.");
         }
 
         User user = userRepository.findByEmail(request.email())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found."));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
         auditLogService.log(
                 user.getOrganization(),
@@ -65,16 +56,31 @@ public class AuthServiceImpl implements AuthService {
                 "User logged in: " + user.getEmail()
         );
 
-        log.info(
-                "User logged in successfully. Id: {}",
-                user.getId()
-        );
+        log.info("User logged in successfully. Id: {}", user.getId());
 
         String token = jwtService.generateToken(user);
+        return new LoginResponse(token, "Bearer");
+    }
 
-        return new LoginResponse(
-                token,
-                "Bearer"
+    @Override
+    @Transactional
+    public void logout() {
+        User user = userRepository.findByIdAndOrganization_Id(
+                        tenantService.getUserId(),
+                        tenantService.getOrganizationId()
+                )
+                .orElseThrow(() -> new ResourceNotFoundException("User not found."));
+
+        user.setTokenVersion(Math.addExact(user.getTokenVersion(), 1));
+        userRepository.save(user);
+
+        auditLogService.log(
+                user.getOrganization(),
+                user,
+                AuditModule.AUTH,
+                AuditAction.LOGOUT,
+                user.getId(),
+                "User logged out: " + user.getEmail()
         );
     }
 }

@@ -34,11 +34,7 @@ class JwtAuthenticationFilterTest {
         jwtService = mock(JwtService.class);
         userDetailsService = mock(CustomUserDetailsService.class);
         userRepository = mock(UserRepository.class);
-        filter = new TestableJwtAuthenticationFilter(
-                jwtService,
-                userDetailsService,
-                userRepository
-        );
+        filter = new TestableJwtAuthenticationFilter(jwtService, userDetailsService, userRepository);
         SecurityContextHolder.clearContext();
         TenantContext.clear();
     }
@@ -56,26 +52,22 @@ class JwtAuthenticationFilterTest {
         String email = "admin@workpulse.test";
         User user = createUser(userId, organizationId, true);
         var userDetails = org.springframework.security.core.userdetails.User
-                .withUsername(email)
-                .password("encoded")
-                .authorities("ROLE_ADMIN")
-                .build();
+                .withUsername(email).password("encoded").authorities("ROLE_ADMIN").build();
 
         when(jwtService.extractUsername("valid-token")).thenReturn(email);
         when(jwtService.isTokenValid("valid-token", email)).thenReturn(true);
         when(jwtService.extractUserId("valid-token")).thenReturn(userId);
         when(jwtService.extractOrganizationId("valid-token")).thenReturn(organizationId);
         when(jwtService.extractRole("valid-token")).thenReturn(UserRole.ADMIN);
+        when(jwtService.extractTokenVersion("valid-token")).thenReturn(0);
         when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
         when(userDetailsService.loadUserByUser(any(User.class))).thenReturn(userDetails);
 
         MockHttpServletRequest request = request();
         MockHttpServletResponse response = new MockHttpServletResponse();
         Authentication[] authenticationDuringRequest = new Authentication[1];
-
         FilterChain chain = (servletRequest, servletResponse) ->
-                authenticationDuringRequest[0] =
-                        SecurityContextHolder.getContext().getAuthentication();
+                authenticationDuringRequest[0] = SecurityContextHolder.getContext().getAuthentication();
 
         filter.apply(request, response, chain);
 
@@ -83,6 +75,31 @@ class JwtAuthenticationFilterTest {
         assertEquals(email, authenticationDuringRequest[0].getName());
         verify(userDetailsService).loadUserByUser(user);
         verify(userRepository, times(1)).findByEmail(email);
+    }
+
+    @Test
+    void rejectsTokenAfterItsVersionHasBeenRevoked() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID organizationId = UUID.randomUUID();
+        String email = "admin@workpulse.test";
+        User user = createUser(userId, organizationId, true);
+
+        when(jwtService.extractUsername("revoked-token")).thenReturn(email);
+        when(jwtService.isTokenValid("revoked-token", email)).thenReturn(true);
+        when(jwtService.extractUserId("revoked-token")).thenReturn(userId);
+        when(jwtService.extractOrganizationId("revoked-token")).thenReturn(organizationId);
+        when(jwtService.extractRole("revoked-token")).thenReturn(UserRole.ADMIN);
+        when(jwtService.extractTokenVersion("revoked-token")).thenReturn(0);
+        when(user.getTokenVersion()).thenReturn(1);
+        when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
+
+        Authentication[] authenticationDuringRequest = new Authentication[1];
+        filter.apply(request("Bearer revoked-token"), new MockHttpServletResponse(),
+                (servletRequest, servletResponse) ->
+                        authenticationDuringRequest[0] = SecurityContextHolder.getContext().getAuthentication());
+
+        assertNull(authenticationDuringRequest[0]);
+        verifyNoInteractions(userDetailsService);
     }
 
     @Test
@@ -97,17 +114,13 @@ class JwtAuthenticationFilterTest {
         when(jwtService.extractUserId("stale-token")).thenReturn(userId);
         when(jwtService.extractOrganizationId("stale-token")).thenReturn(UUID.randomUUID());
         when(jwtService.extractRole("stale-token")).thenReturn(UserRole.ADMIN);
+        when(jwtService.extractTokenVersion("stale-token")).thenReturn(0);
         when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
 
-        MockHttpServletRequest request = request("Bearer stale-token");
-        MockHttpServletResponse response = new MockHttpServletResponse();
         Authentication[] authenticationDuringRequest = new Authentication[1];
-
-        FilterChain chain = (servletRequest, servletResponse) ->
-                authenticationDuringRequest[0] =
-                        SecurityContextHolder.getContext().getAuthentication();
-
-        filter.apply(request, response, chain);
+        filter.apply(request("Bearer stale-token"), new MockHttpServletResponse(),
+                (servletRequest, servletResponse) ->
+                        authenticationDuringRequest[0] = SecurityContextHolder.getContext().getAuthentication());
 
         assertNull(authenticationDuringRequest[0]);
         verifyNoInteractions(userDetailsService);
@@ -123,15 +136,10 @@ class JwtAuthenticationFilterTest {
         when(jwtService.extractUsername("disabled-token")).thenReturn(email);
         when(userRepository.findByEmail(email)).thenReturn(java.util.Optional.of(user));
 
-        MockHttpServletRequest request = request("Bearer disabled-token");
-        MockHttpServletResponse response = new MockHttpServletResponse();
         Authentication[] authenticationDuringRequest = new Authentication[1];
-
-        FilterChain chain = (servletRequest, servletResponse) ->
-                authenticationDuringRequest[0] =
-                        SecurityContextHolder.getContext().getAuthentication();
-
-        filter.apply(request, response, chain);
+        filter.apply(request("Bearer disabled-token"), new MockHttpServletResponse(),
+                (servletRequest, servletResponse) ->
+                        authenticationDuringRequest[0] = SecurityContextHolder.getContext().getAuthentication());
 
         assertNull(authenticationDuringRequest[0]);
         verify(jwtService, never()).isTokenValid(anyString(), anyString());
@@ -141,35 +149,28 @@ class JwtAuthenticationFilterTest {
     @Test
     void doesNotInvokeFilterChainAgainWhenDownstreamThrowsIllegalArgumentException() {
         when(jwtService.extractUsername("empty-token")).thenReturn(null);
-
         AtomicInteger invocations = new AtomicInteger();
         FilterChain chain = (servletRequest, servletResponse) -> {
             invocations.incrementAndGet();
             throw new IllegalArgumentException("Downstream failure");
         };
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> filter.apply(
-                        request("Bearer empty-token"),
-                        new MockHttpServletResponse(),
-                        chain
-                )
-        );
-
+        assertThrows(IllegalArgumentException.class, () -> filter.apply(
+                request("Bearer empty-token"), new MockHttpServletResponse(), chain
+        ));
         assertEquals(1, invocations.get());
     }
 
     private User createUser(UUID userId, UUID organizationId, boolean enabled) {
         Organization organization = mock(Organization.class);
         when(organization.getId()).thenReturn(organizationId);
-
         User user = mock(User.class);
         when(user.getId()).thenReturn(userId);
         when(user.getEmail()).thenReturn("admin@workpulse.test");
         when(user.getRole()).thenReturn(UserRole.ADMIN);
         when(user.getEnabled()).thenReturn(enabled);
         when(user.getOrganization()).thenReturn(organization);
+        when(user.getTokenVersion()).thenReturn(0);
         return user;
     }
 
@@ -184,20 +185,11 @@ class JwtAuthenticationFilterTest {
     }
 
     private static class TestableJwtAuthenticationFilter extends JwtAuthenticationFilter {
-
-        private TestableJwtAuthenticationFilter(
-                JwtService jwtService,
-                CustomUserDetailsService userDetailsService,
-                UserRepository userRepository
-        ) {
+        private TestableJwtAuthenticationFilter(JwtService jwtService, CustomUserDetailsService userDetailsService, UserRepository userRepository) {
             super(jwtService, userDetailsService, userRepository);
         }
 
-        private void apply(
-                MockHttpServletRequest request,
-                MockHttpServletResponse response,
-                FilterChain chain
-        ) throws Exception {
+        private void apply(MockHttpServletRequest request, MockHttpServletResponse response, FilterChain chain) throws Exception {
             doFilterInternal(request, response, chain);
         }
     }

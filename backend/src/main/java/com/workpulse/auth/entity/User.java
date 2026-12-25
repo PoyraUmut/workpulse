@@ -37,6 +37,9 @@ public class User extends AuditableEntity {
     @Column(name = "is_organization_owner", nullable = false)
     private Boolean organizationOwner = false;
 
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
     private Organization organization;
