@@ -62,6 +62,10 @@
 - Special regimes such as R&D incentives, apprentices, disability deductions, complex part-time insurance, foreign-worker exceptions, severance/notice pay and electronic Muhtasar/SGK declaration filing are not claimed as supported.
 - The payslip is an internal payroll statement, not a certified statutory declaration or accountant-approved filing.
 
+## Employee relationship tenant integrity
+
+- Flyway migrations run through V44. Composite PostgreSQL foreign keys enforce same-organization employee relationships to department, primary branch and optional direct manager. CI integration tests attempt and reject each cross-organization relationship.
+
 ## Tenant context lifecycle
 
 - The JWT authentication filter clears the thread-local tenant context in a `finally` block for all request paths, including requests without a Bearer token. A regression test verifies stale context is cleared before the downstream chain runs. This is request-thread hygiene; it does not replace organization-scoped repository queries, authorization checks or database tenant constraints.
