@@ -125,6 +125,73 @@ class TenantRelationshipMigrationIntegrationTest {
 
 
     @Test
+    void shouldRejectEmployeeAssignedToDepartmentFromAnotherOrganization() {
+        UUID organizationId = insertOrganization("Employee Department Owner");
+        UUID otherOrganizationId = insertOrganization("Other Department Owner");
+        UUID employeeId = insertEmployee(organizationId);
+        UUID otherEmployeeId = insertEmployee(otherOrganizationId);
+        UUID departmentId = jdbcTemplate.queryForObject(
+                "select department_id from employees where id = ?", UUID.class, otherEmployeeId);
+        UUID branchId = jdbcTemplate.queryForObject(
+                "select branch_id from employees where id = ?", UUID.class, employeeId);
+
+        assertThatThrownBy(() -> insertEmployeeWithRelationships(
+                organizationId, departmentId, branchId, null
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectEmployeeAssignedToBranchFromAnotherOrganization() {
+        UUID organizationId = insertOrganization("Employee Branch Owner");
+        UUID otherOrganizationId = insertOrganization("Other Branch Owner");
+        UUID employeeId = insertEmployee(organizationId);
+        UUID otherEmployeeId = insertEmployee(otherOrganizationId);
+        UUID departmentId = jdbcTemplate.queryForObject(
+                "select department_id from employees where id = ?", UUID.class, employeeId);
+        UUID branchId = jdbcTemplate.queryForObject(
+                "select branch_id from employees where id = ?", UUID.class, otherEmployeeId);
+
+        assertThatThrownBy(() -> insertEmployeeWithRelationships(
+                organizationId, departmentId, branchId, null
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectEmployeeAssignedToManagerFromAnotherOrganization() {
+        UUID organizationId = insertOrganization("Employee Manager Owner");
+        UUID otherOrganizationId = insertOrganization("Other Manager Owner");
+        UUID employeeId = insertEmployee(organizationId);
+        UUID managerId = insertEmployee(otherOrganizationId);
+        UUID departmentId = jdbcTemplate.queryForObject(
+                "select department_id from employees where id = ?", UUID.class, employeeId);
+        UUID branchId = jdbcTemplate.queryForObject(
+                "select branch_id from employees where id = ?", UUID.class, employeeId);
+        jdbcTemplate.update("update employees set is_manager = true where id = ?", managerId);
+
+        assertThatThrownBy(() -> insertEmployeeWithRelationships(
+                organizationId, departmentId, branchId, managerId
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldInstallEmployeeDepartmentBranchAndManagerTenantConstraints() {
+        Integer constraintCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from pg_constraint
+                where conname in (
+                    'fk_employees_department_org',
+                    'fk_employees_branch_org',
+                    'fk_employees_manager_org'
+                )
+                """,
+                Integer.class
+        );
+
+        assertThat(constraintCount).isEqualTo(3);
+    }
+
+    @Test
     void shouldRejectDocumentAssignedToEmployeeFromAnotherOrganization() {
         UUID organizationId = insertOrganization("Document Owner");
         UUID otherOrganizationId = insertOrganization("Other Document Owner");
@@ -223,6 +290,29 @@ class TenantRelationshipMigrationIntegrationTest {
                 employeeId, "Test", "Employee", employeeId + "@example.test", "5550000000",
                 "Tester", LocalDate.now(), false, new BigDecimal("30000.00"), "ACTIVE",
                 organizationId, departmentId, branchId, false, now, now
+        );
+        return employeeId;
+    }
+
+    private UUID insertEmployeeWithRelationships(
+            UUID organizationId,
+            UUID departmentId,
+            UUID branchId,
+            UUID managerId
+    ) {
+        UUID employeeId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        jdbcTemplate.update(
+                """
+                insert into employees
+                    (id, first_name, last_name, email, phone, job_title, hire_date, is_owner,
+                     salary, status, organization_id, department_id, branch_id, manager_id,
+                     is_manager, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                employeeId, "Tenant", "Relationship Test", employeeId + "@example.test",
+                "5550000000", "Tester", LocalDate.now(), false, new BigDecimal("30000.00"),
+                "ACTIVE", organizationId, departmentId, branchId, managerId, false, now, now
         );
         return employeeId;
     }
