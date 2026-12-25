@@ -1,5 +1,6 @@
 package com.workpulse.tenant;
 
+import com.workpulse.employee.repository.EmployeeEmploymentPeriodRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +25,9 @@ class TenantRelationshipMigrationIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private EmployeeEmploymentPeriodRepository employmentPeriodRepository;
 
     @Test
     void shouldRejectShiftAssignmentWhenShiftBelongsToAnotherOrganization() {
@@ -364,6 +368,47 @@ class TenantRelationshipMigrationIntegrationTest {
 
         assertThat(constraintCount).isEqualTo(7);
         assertThat(currentIndexCount).isEqualTo(1);
+    }
+
+    @Test
+    void shouldCountEmployeesEmployedOnBillingPeriodStartAndExcludeUnknownLegacyEndDates() {
+        UUID organizationId = insertOrganization("Billing Count Tenant");
+        UUID activeEmployeeId = insertEmployee(organizationId);
+        UUID inactiveLegacyEmployeeId = insertEmployee(organizationId);
+        UUID closedEmployeeId = insertEmployee(organizationId);
+        LocalDateTime now = LocalDateTime.now();
+
+        insertEmploymentPeriod(activeEmployeeId, organizationId, LocalDate.of(2020, 1, 1), null, false, true, now);
+        insertEmploymentPeriod(inactiveLegacyEmployeeId, organizationId, LocalDate.of(2019, 1, 1), null, true, false, now);
+        insertEmploymentPeriod(closedEmployeeId, organizationId, LocalDate.of(2020, 1, 1), LocalDate.of(2026, 12, 10), false, false, now);
+
+        long employeeCount = employmentPeriodRepository.countEmployeesEmployedOnDate(
+                organizationId,
+                LocalDate.of(2026, 12, 1)
+        );
+
+        assertThat(employeeCount).isEqualTo(2);
+    }
+
+    private void insertEmploymentPeriod(
+            UUID employeeId,
+            UUID organizationId,
+            LocalDate startDate,
+            LocalDate endDate,
+            boolean endDateEstimated,
+            boolean current,
+            LocalDateTime timestamp
+    ) {
+        jdbcTemplate.update(
+                """
+                insert into employee_employment_periods
+                    (id, employee_id, organization_id, start_date, end_date, termination_reason,
+                     end_date_estimated, is_current, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), employeeId, organizationId, startDate, endDate, null,
+                endDateEstimated, current, timestamp, timestamp
+        );
     }
 
     private UUID insertOrganization(String label) {
