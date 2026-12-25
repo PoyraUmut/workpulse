@@ -1,6 +1,9 @@
 package com.workpulse.report.service;
 
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.audit.enums.AuditAction;
+import com.workpulse.audit.enums.AuditModule;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.attendance.repository.AttendanceCorrectionRepository;
 import com.workpulse.auth.entity.User;
 import com.workpulse.branch.repository.BranchRepository;
@@ -49,6 +52,7 @@ public class OrganizationDataExportService {
     private static final int PAGE_SIZE = 500;
 
     private final TenantService tenantService;
+    private final AuditLogService auditLogService;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
     private final BranchRepository branchRepository;
@@ -80,6 +84,8 @@ public class OrganizationDataExportService {
 
         Organization organization = organizationRepository.findById(tenantService.getOrganizationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found."));
+        auditLogService.log(AuditModule.REPORT, AuditAction.DOWNLOAD, organization.getId(),
+                "Organization data export generated.");
 
         try (ZipOutputStream zip = new ZipOutputStream(outputStream, StandardCharsets.UTF_8)) {
             writeCsv(zip, "organization.csv", writer -> {
