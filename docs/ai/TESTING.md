@@ -51,7 +51,7 @@ Email delivery is intentionally at-least-once, not exactly-once: if the SMTP pro
 
 ## S3-compatible storage deployment and verification — release blocker
 
-The production Compose stack now uses the existing AWS SDK v2 S3 adapter and targets Cloudflare R2 by default. R2 documents compatibility with S3 SDKs, an account-specific endpoint, bucket-scoped Object Read & Write API tokens and the `auto` region. The application adapter already enables path-style addressing. The repository contains no R2 account credentials and CI does not connect to a live bucket; this is a configuration migration, not a completed provider integration or recovery drill.
+The production Compose stack now uses the existing AWS SDK v2 S3 adapter and targets Cloudflare R2 by default. R2 documents compatibility with S3 SDKs, an account-specific endpoint, bucket-scoped Object Read & Write API tokens and the `auto` region. The application adapter already enables path-style addressing and sets AWS SDK request checksum calculation to `WHEN_REQUIRED`: AWS SDK Java 2.30+ otherwise adds a default CRC32 request checksum, while R2's compatibility matrix does not list the PutObject checksum-algorithm request headers as implemented. The repository contains no R2 account credentials and CI does not connect to a live bucket; this is a configuration migration, not a completed provider integration or recovery drill.
 
 Official provider references:
 - [Cloudflare R2 S3 setup and credentials](https://developers.cloudflare.com/r2/get-started/s3/)
