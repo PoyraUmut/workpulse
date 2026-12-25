@@ -117,7 +117,7 @@ public class DocumentServiceImpl implements DocumentService {
                     .findAllByOrganizationId(organizationId, pageable)
                     .map(DocumentMapper::toResponse);
             case MANAGER -> documentRepository
-                    .findAllByEmployee_Manager_IdAndOrganization_IdAndCategoryNotIn(
+                    .findAllForManager(
                             getCurrentEmployee().getId(),
                             organizationId,
                             MANAGER_RESTRICTED_CATEGORIES,
@@ -220,8 +220,9 @@ public class DocumentServiceImpl implements DocumentService {
         }
 
         if (role == UserRole.MANAGER
-                && employee.getManager() != null
-                && employee.getManager().getId().equals(currentEmployee.getId())) {
+                && (employee.getId().equals(currentEmployee.getId())
+                || (employee.getManager() != null
+                && employee.getManager().getId().equals(currentEmployee.getId())))) {
             return;
         }
 
@@ -230,9 +231,21 @@ public class DocumentServiceImpl implements DocumentService {
 
     private void assertCanAccessCategory(DocumentCategory category) {
 
-        if (tenantService.getRole() == UserRole.MANAGER && !category.isManagerVisible()) {
+        if (tenantService.getRole() == UserRole.MANAGER
+                && !category.isManagerVisible()
+                && !isCurrentEmployeeDocument()) {
             throw new AccessDeniedException("You are not allowed to access this document category.");
         }
+    }
+
+    private boolean isCurrentEmployeeDocument() {
+        return getCurrentEmployee().getId().equals(
+                userRepository.findByIdAndOrganization_Id(
+                        tenantService.getUserId(),
+                        tenantService.getOrganizationId()
+                ).orElseThrow(() -> new ResourceNotFoundException("User not found."))
+                        .getEmployee().getId()
+        );
     }
 
     private Document getDocument(UUID id) {
