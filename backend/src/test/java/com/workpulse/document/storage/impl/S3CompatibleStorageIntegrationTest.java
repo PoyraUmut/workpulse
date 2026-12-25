@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class S3CompatibleStorageIntegrationTest {
 
     @Test
-    void shouldStoreLoadDeleteAndKeepObjectsPrivateAgainstMinio() throws Exception {
+    void shouldStoreLoadDeleteAndKeepObjectsPrivateAgainstS3CompatibleStore() throws Exception {
         String endpoint = System.getenv("S3_TEST_ENDPOINT");
         String accessKey = System.getenv("S3_TEST_ACCESS_KEY");
         String secretKey = System.getenv("S3_TEST_SECRET_KEY");
