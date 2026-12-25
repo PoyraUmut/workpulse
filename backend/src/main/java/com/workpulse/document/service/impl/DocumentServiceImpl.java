@@ -255,10 +255,20 @@ public class DocumentServiceImpl implements DocumentService {
         Employee employee = getAccessibleEmployee(employeeId);
 
         if (tenantService.getRole() == UserRole.MANAGER) {
+            Employee currentEmployee = getCurrentEmployee();
+            if (employee.getId().equals(currentEmployee.getId())) {
+                return documentRepository
+                        .findAllByEmployeeIdAndOrganizationId(
+                                employee.getId(),
+                                tenantService.getOrganizationId(),
+                                pageable
+                        )
+                        .map(DocumentMapper::toResponse);
+            }
             return documentRepository
                     .findAllByEmployeeIdAndEmployee_Manager_IdAndOrganization_IdAndCategoryNotIn(
                             employee.getId(),
-                            getCurrentEmployee().getId(),
+                            currentEmployee.getId(),
                             tenantService.getOrganizationId(),
                             MANAGER_RESTRICTED_CATEGORIES,
                             pageable
