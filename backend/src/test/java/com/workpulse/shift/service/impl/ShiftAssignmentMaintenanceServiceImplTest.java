@@ -113,6 +113,8 @@ class ShiftAssignmentMaintenanceServiceImplTest {
         when(shiftRepository.findByIdAndOrganization_Id(shiftId, organizationId))
                 .thenReturn(Optional.of(shift));
         when(shift.getActive()).thenReturn(true);
+        when(shift.getStartTime()).thenReturn(LocalTime.of(9, 0));
+        when(shift.getEndTime()).thenReturn(LocalTime.of(17, 0));
         when(employee.getId()).thenReturn(UUID.randomUUID());
         when(shiftAssignmentRepository.existsOverlappingAssignmentExcludingId(
                 eq(assignmentId), any(), eq(organizationId), any(), any()
