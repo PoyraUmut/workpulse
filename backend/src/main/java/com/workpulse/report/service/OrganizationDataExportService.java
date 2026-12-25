@@ -78,11 +78,12 @@ public class OrganizationDataExportService {
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found."));
 
         try (ZipOutputStream zip = new ZipOutputStream(outputStream, StandardCharsets.UTF_8)) {
-            writeCsv(zip, "organization.csv", writer -> writeRow(writer,
-                    "organization_id", "name", "email", "phone", "timezone", "currency", "status",
-                    organization.getId(), organization.getName(), organization.getEmail(),
-                    organization.getPhone(), organization.getTimezone(), organization.getCurrency(),
-                    organization.getStatus()));
+            writeCsv(zip, "organization.csv", writer -> {
+                writeRow(writer, "organization_id", "name", "email", "phone", "timezone", "currency", "status");
+                writeRow(writer, organization.getId(), organization.getName(), organization.getEmail(),
+                        organization.getPhone(), organization.getTimezone(), organization.getCurrency(),
+                        organization.getStatus());
+            });
 
             writePages(zip, "employees.csv", new String[]{"employee_id", "first_name", "last_name", "email", "phone", "job_title", "hire_date", "status", "salary", "is_owner", "is_manager", "department", "branch", "manager", "created_at"},
                     pageable -> employeeRepository.findAllByOrganizationId(organization.getId(), pageable),
