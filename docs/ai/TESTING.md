@@ -54,7 +54,11 @@ The CI browser suite currently covers required login fields, native email-format
 6. Document upload -> HR review -> unauthorized download denied.
 7. Termination -> account disabled -> future shifts reviewed -> history retained.
 
-### S3 storage adapter unit coverage
+### CSV export safety
+
+Organization export CSV values must remain safe when opened in spreadsheet applications. Formula-like text beginning with `=`, `+`, `-` or `@` must be neutralized even when preceded by whitespace or a byte-order mark. Numeric values remain numeric. A regression test covers a tab/space-prefixed formula-like organization name.
+
+## S3 storage adapter unit coverage
 
 The S3 adapter unit tests verify upload bucket/key/content type/content length, download and delete bucket/key selection, missing-object error translation, transport failures, content validation rejection and path-traversal key rejection before network access. They use a mocked AWS SDK client and do not establish live R2 compatibility, credential scope, object privacy or backup/restore correctness.
 
