@@ -23,6 +23,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.workpulse.common.exception.BusinessException;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -180,6 +182,36 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("142500.00"), snapshot.getCumulativeIncomeTaxBase());
         assertEquals(new BigDecimal("6375.00"), snapshot.getIncomeTaxBeforeExemption());
         assertEquals(new BigDecimal("2163.67"), snapshot.getIncomeTax());
+    }
+
+
+    @Test
+    void calculateAndSave_shouldDisableMinimumWageExemptionsForSecondaryEmployer() {
+        profile.setMinimumWageExemptionEnabled(false);
+        Payroll payroll = payroll(new BigDecimal("50000.00"));
+
+        PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 30);
+
+        assertEquals(new BigDecimal("0.00"), snapshot.getMinimumWageIncomeTaxExemption());
+        assertEquals(new BigDecimal("0.00"), snapshot.getMinimumWageStampTaxExemption());
+        assertEquals(new BigDecimal("6375.00"), snapshot.getIncomeTax());
+        assertEquals(new BigDecimal("379.50"), snapshot.getStampTax());
+    }
+
+    @Test
+    void calculateAndSave_shouldRejectMissingYearRulesInsteadOfUsingStaleRates() {
+        when(legalParameterRepository.findEffective(LocalDate.of(2026, 12, 31))).thenReturn(List.of());
+
+        assertThrows(BusinessException.class, () -> service.calculateAndSave(
+                payroll(new BigDecimal("50000.00")), 30
+        ));
+    }
+
+    @Test
+    void calculateAndSave_shouldRejectBaseSalaryBelowProratedMinimumWage() {
+        Payroll payroll = payroll(new BigDecimal("30000.00"));
+
+        assertThrows(BusinessException.class, () -> service.calculateAndSave(payroll, 30));
     }
 
     private Payroll payroll(BigDecimal gross) {
