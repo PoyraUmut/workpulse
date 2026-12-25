@@ -47,7 +47,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 **Status:** queued for code review and implementation on this branch.
 
 - Review the complete onboarding path from organization registration through setup, branch/department configuration, employee creation, invitation, activation and first dashboard.
-- Review employee lifecycle transitions, especially termination, rehire and preservation of prior employment/assignment history. Do not claim rehire support unless separate employment periods are persisted and tested.
+- Employee profile editing now includes primary department selection as well as branch and manager; backend accepts the department ID and rejects inactive departments on create/update. A focused service test covers persistence of the department assignment. Effective-dated branch/department/manager history, termination metadata and rehire employment periods remain outstanding. Do not claim rehire support unless separate employment periods are persisted and tested.
 - Review manager direct-report authorization consistently across team, leave, shift, attendance and documents. Employees must never be able to submit actions for another employee; managers must never act outside their direct reports.
 - Review shift publication/visibility and the monthly planning workflow for both office and shift-based organizations. A standard-hours customer must not be forced to create shift assignments.
 - Review attendance-to-payroll handoff, approved overtime snapshot, monthly close and employee payslip visibility as one workflow.
