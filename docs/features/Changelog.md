@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Leave access-boundary regression coverage — 2026-12-25
+
+### Tests
+- Added a regression test proving Manager leave lists use only the direct-report and organization-scoped repository query.
+- Added a regression test proving an employee cannot cancel another employee's leave request, even within the same organization, and that denial does not mutate the request or leave balance.
+
 ### Tenant isolation baseline closure — 2026-12-25
 
 ### Security
