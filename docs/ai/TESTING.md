@@ -56,7 +56,7 @@ The CI browser suite currently covers required login fields, native email-format
 
 ### S3 storage adapter unit coverage
 
-The S3 adapter unit tests verify upload bucket/key/content type/content length, download and delete bucket/key selection, missing-object error translation, transport failures and validation rejection before network access. They use a mocked AWS SDK client and do not establish live R2 compatibility, credential scope, object privacy or backup/restore correctness.
+The S3 adapter unit tests verify upload bucket/key/content type/content length, download and delete bucket/key selection, missing-object error translation, transport failures, content validation rejection and path-traversal key rejection before network access. They use a mocked AWS SDK client and do not establish live R2 compatibility, credential scope, object privacy or backup/restore correctness.
 
 ## S3-compatible storage deployment and verification — release blocker
 
