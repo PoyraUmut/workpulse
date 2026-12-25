@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `development/workpulse-mvp` after PR #10 merge (2026-12-25). Flyway V47 and PRs #7–#10 are merged. Latest CI-verified code head `66bebd7` passed 314 backend tests and frontend CI. PR #9 added document/subscription HTTP/PostgreSQL integration tests and consistent HTTP 403 handling for authenticated access denial; PR #10 removed a midnight-sensitive date assumption from a shift assignment test fixture. This is an active MVP finalization branch, not a production release; `main` and production are not updated.
+**Snapshot:** `main` after PR #2 squash merge (2026-12-26). PRs #1, #2 and #11 are merged into `main`; the main head is `cfdc9cf`. The PR #2 head `c29383c` passed backend and frontend CI, including PostgreSQL, LocalStack S3, Mailpit and Playwright jobs. CI has also started on the resulting main merge commit; its final result is pending. Flyway migrations are V1–V48. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
 
 ## Overall status
 
@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V47 on `development/workpulse-mvp`.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V48 on `main`.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
