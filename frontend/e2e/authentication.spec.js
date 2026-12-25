@@ -81,7 +81,7 @@ test("successful login stores the session and opens the dashboard", async ({ pag
 });
 
 test("employee can submit a leave request and see it in the request list", async ({ page }) => {
-  const token = "header.eyJyb2xlIjoiRU1QTE9ZRUV9.signature";
+  const token = "header.eyJyb2xlIjoiRU1QTE9ZRUUifQ.signature";
   await page.addInitScript((accessToken) => {
     sessionStorage.setItem("workpulse.auth.session", JSON.stringify({
       accessToken,
