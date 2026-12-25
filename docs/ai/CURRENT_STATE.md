@@ -7,7 +7,7 @@
 
 ## Backend
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V21.
+- PostgreSQL 17, Spring Data JPA, Flyway; migration directory contains V1 through V23.
 - Domains include organization, department, employee, attendance, leave, payroll, performance, shift templates, documents, notifications, roles/permissions, settings, holidays, audit, dashboard, reports, auth, onboarding, invitation, email and support.
 - Swagger/OpenAPI configured at `/swagger-ui` and `/api-docs`.
 - Backend tests are primarily JUnit 5/Mockito service unit tests; no full Testcontainers integration suite found.

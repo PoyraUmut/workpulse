@@ -1,11 +1,12 @@
 # Authentication, Authorization and Tenant Security
 
 ## Current implementation
-- `POST /api/v1/auth/login` verifies credentials and returns JWT.
+- `POST /api/v1/auth/login` verifies credentials, returns a 15-minute access JWT and sets a seven-day rotating refresh token in an HttpOnly cookie.
 - `POST /api/v1/auth/register` is a separate registration endpoint.
 - `POST /api/v1/onboarding` is public; creates organization, settings/roles, General department and ADMIN user, then returns JWT.
-- Authenticated logout increments persisted `users.token_version` and revokes all current access tokens for the user. Refresh tokens, per-device session management and MFA are not implemented.
-- Frontend stores access token in browser `sessionStorage` and attaches Bearer token through Axios.
+- `POST /api/v1/auth/refresh` validates the hashed refresh token, rotates it under a database row lock, and issues a new 15-minute access JWT. Refresh token values are stored only as SHA-256 hashes in the database and are delivered to browsers through an HttpOnly cookie.
+- Authenticated logout increments persisted `users.token_version` and revokes all refresh tokens for the user. Per-device session management and MFA are not implemented.
+- Frontend stores only the short-lived access token in browser `sessionStorage`; the refresh token is an HttpOnly cookie and cannot be read by JavaScript. Axios performs a single shared refresh request for concurrent 401 responses and retries the original requests.
 - Spring Security is stateless and HTTP Basic is removed from the JWT security chain.
 - CORS permits only local Vite origin.
 - Database Role/Permission entities exist, but method security primarily uses system `UserRole`; granular permissions are not consistently enforced.
@@ -23,7 +24,7 @@ Salary access is separate from ordinary HR/Manager access. Manager has no defaul
 Derive tenant from authenticated server-side user, not request body/query/unverified claim. Validate token subject, user ID, organization ID, role/version and enabled status against DB. Role/account/membership changes invalidate or constrain old tokens. Every tenant operation constrains organization ID; linked IDs must share tenant. Branch/department scope enforced server-side. Add negative tests for cross-tenant IDs, exports, reports, audit and downloads.
 
 ## Session and MFA target
-Owner and Admin/HR mandatory MFA; Manager/Employee optional. TOTP + recovery codes; encrypt TOTP secret, hash recovery codes. Idle lock 15 minutes; refresh max 7 days; rotate refresh tokens; logout current/all devices; Owner/Admin can revoke employee sessions. Disabled users lose sessions. Re-authenticate for critical role/export/payment/MFA actions. Prefer secure HttpOnly SameSite refresh cookies; avoid persistent localStorage.
+Owner and Admin/HR mandatory MFA; Manager/Employee optional. TOTP + recovery codes; encrypt TOTP secret, hash recovery codes. Idle lock 15 minutes; access JWT 15 minutes; refresh max 7 days; rotate refresh tokens; logout revokes all current user sessions; Owner/Admin can revoke employee sessions. Disabled users lose sessions. Re-authenticate for critical role/export/payment/MFA actions. Refresh cookies are HttpOnly, Secure and SameSite=None in production (configurable); development defaults to non-Secure SameSite=Lax. Avoid persistent localStorage.
 
 ## Invitation security
 High-entropy random token; persist only cryptographic hash. Single-use, expiry, revocation; resend invalidates prior token. Activation verifies token, expiry, employee/organization and intended email. Email failure does not roll back employee creation. Audit create/resend/activate/expire/revoke.

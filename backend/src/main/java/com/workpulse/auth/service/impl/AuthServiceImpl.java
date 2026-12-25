@@ -4,6 +4,7 @@ import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.dto.request.LoginRequest;
+import com.workpulse.auth.service.RefreshTokenService;
 import com.workpulse.auth.dto.response.LoginResponse;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.repository.UserRepository;
@@ -30,8 +31,10 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final AuditLogService auditLogService;
     private final TenantService tenantService;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
+    @Transactional
     public LoginResponse login(LoginRequest request) {
         log.info("Login attempt for email: {}", request.email());
 
@@ -59,7 +62,19 @@ public class AuthServiceImpl implements AuthService {
         log.info("User logged in successfully. Id: {}", user.getId());
 
         String token = jwtService.generateToken(user);
-        return new LoginResponse(token, "Bearer");
+        String refreshToken = refreshTokenService.issue(user);
+        return new LoginResponse(token, "Bearer", refreshToken);
+    }
+
+    @Override
+    @Transactional
+    public LoginResponse refresh(String refreshToken) {
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(refreshToken);
+        return new LoginResponse(
+                jwtService.generateToken(rotation.user()),
+                "Bearer",
+                rotation.refreshToken()
+        );
     }
 
     @Override
@@ -72,6 +87,7 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
         user.setTokenVersion(Math.addExact(user.getTokenVersion(), 1));
+        refreshTokenService.revokeAll(user);
         userRepository.save(user);
 
         auditLogService.log(

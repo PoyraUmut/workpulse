@@ -5,6 +5,7 @@ import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.auth.service.RefreshTokenService;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.security.jwt.JwtService;
@@ -38,6 +39,9 @@ class AuthServiceLogoutTest {
     @Mock
     private TenantService tenantService;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private AuthServiceImpl authService;
 
@@ -58,6 +62,7 @@ class AuthServiceLogoutTest {
         authService.logout();
 
         verify(user).setTokenVersion(4);
+        verify(refreshTokenService).revokeAll(user);
         verify(userRepository).save(user);
         verify(auditLogService).log(
                 organization,
