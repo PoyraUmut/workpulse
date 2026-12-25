@@ -78,13 +78,17 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
                 .countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
                         payroll.getEmployee().getId(), payroll.getEmployee().getOrganization().getId(),
                         periodStart, periodEnd));
+        if (attendanceWorkedDays > workedDays) {
+            throw new BusinessException("Completed attendance days cannot exceed payroll paid days.");
+        }
         int mealEligibleDays = attendanceWorkedDays > 0 ? attendanceWorkedDays : workedDays;
         int mealEligibleDaysBeforeChange = period.isBefore(YearMonth.of(2026, 4)) ? mealEligibleDays : 0;
         int mealEligibleDaysAfterChange = period.isAfter(YearMonth.of(2026, 4)) ? mealEligibleDays : 0;
         PayrollLegalParameter postChangeMealRules = rules;
         if (period.equals(YearMonth.of(2026, 4))) {
             postChangeMealRules = legalParameterRepository.findEffective(LocalDate.of(2026, 4, 17))
-                    .stream().findFirst().orElse(rules);
+                    .stream().findFirst()
+                    .orElseThrow(() -> new BusinessException("The 2026-04-17 meal SGK rule is not configured."));
             if (attendanceWorkedDays > 0) {
                 mealEligibleDaysBeforeChange = Math.toIntExact(attendanceRepository
                         .countByEmployee_IdAndEmployee_Organization_IdAndWorkDateBetweenAndCheckOutIsNotNull(
@@ -99,8 +103,6 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
                 mealEligibleDaysBeforeChange = workedDays;
                 mealEligibleDaysAfterChange = 0;
             }
-        } else if (period.equals(YearMonth.of(2026, 4))) {
-            mealEligibleDaysBeforeChange = mealEligibleDays;
         }
         int transportEligibleDays = mealEligibleDays;
         if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.ON_PREMISES && meal.signum() > 0) {
@@ -303,11 +305,9 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
             BigDecimal beforeExemption = beforeAmount.multiply(rules.getMealSgkExemptionRate())
                     .divide(HUNDRED, 8, RoundingMode.HALF_UP)
                     .min(rules.getMealSgkExemptionDaily().multiply(beforeDays));
-            BigDecimal afterExemption = beforeAmount.signum() == 0 && afterDays.signum() == 0
-                    ? BigDecimal.ZERO
-                    : afterAmount.multiply(postChangeRules.getMealSgkExemptionRate())
-                        .divide(HUNDRED, 8, RoundingMode.HALF_UP)
-                        .min(postChangeRules.getMealSgkExemptionDaily().multiply(afterDays));
+            BigDecimal afterExemption = afterAmount.multiply(postChangeRules.getMealSgkExemptionRate())
+                    .divide(HUNDRED, 8, RoundingMode.HALF_UP)
+                    .min(postChangeRules.getMealSgkExemptionDaily().multiply(afterDays));
             return beforeExemption.add(afterExemption).setScale(2, RoundingMode.HALF_UP);
         }
         return amount.min(totalExemptionLimit).setScale(2, RoundingMode.HALF_UP);
