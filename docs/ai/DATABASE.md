@@ -1,7 +1,7 @@
 # Database and Persistence
 
 ## Current schema
-PostgreSQL with Hibernate schema validation; Flyway applies migrations. The active development branch currently contains V1 through V37. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
+PostgreSQL with Hibernate schema validation; Flyway applies migrations. The active development branch currently contains V1 through V38. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
 
 Key later migrations include:
 - V3–V5: branches and employee manager relationships.
@@ -10,7 +10,7 @@ Key later migrations include:
 - V17–V20: subscription trial/payment lifecycle, owner identity/export and support tickets.
 - V21–V26: token revocation, email outbox, refresh tokens and MFA enrollment/recovery/limits.
 - V27–V30: shift break snapshots, early departure, effective-dated salary history and payroll adjustments.
-- V31–V37: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 also corrects the 2026 employer SGK base rate and backfills prior snapshot tax bases.
+- V31–V38: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 corrects the 2026 employer SGK base rate and backfills prior snapshot tax bases; V38 adds the 2026 meal SGK exemption change with effective dating.
 
 ## Current model cautions
 - Organization, User and Employee are distinct; `User.employee_id` is nullable.
