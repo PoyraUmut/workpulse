@@ -397,7 +397,21 @@ export default function EmployeePage() {
                                 const confirmed = window.confirm(
                                   `${employee.firstName} ${employee.lastName} adlı çalışanı işten ayrılmış olarak işaretlemek istiyor musunuz? Hesap erişimi kapatılacak.`
                                 );
-                                if (confirmed) offboardMutation.mutate(employee.id);
+                                if (confirmed) {
+                                  const reason = window.prompt("Ayrılış nedeni (isteğe bağlı):");
+                                  if (reason !== null) {
+                                    const now = new Date();
+                                    const endDate = [
+                                      now.getFullYear(),
+                                      String(now.getMonth() + 1).padStart(2, "0"),
+                                      String(now.getDate()).padStart(2, "0"),
+                                    ].join("-");
+                                    offboardMutation.mutate({
+                                      id: employee.id,
+                                      request: { endDate, reason: reason.trim() || null },
+                                    });
+                                  }
+                                }
                               }}
                               className="font-medium text-red-700 hover:text-red-900 disabled:opacity-50"
                             >
