@@ -83,10 +83,12 @@ class EmployeeServiceImplTest {
   when(period.getStartDate()).thenReturn(LocalDate.of(2025,1,1));
   when(employmentPeriodRepository.findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(id,orgId)).thenReturn(Optional.of(period));
   when(userRepository.findByEmployee_Id(id)).thenReturn(Optional.of(user));
-  employeeService.offboard(id);
+  LocalDate terminationDate=LocalDate.of(2026,10,31);
+  employeeService.offboard(id,new OffboardEmployeeRequest(terminationDate,"  Resignation  "));
   verify(employee).setStatus(EmployeeStatus.INACTIVE);
   verify(employeeRepository).save(employee);
-  verify(period).setEndDate(any(LocalDate.class));
+  verify(period).setEndDate(terminationDate);
+  verify(period).setTerminationReason("Resignation");
   verify(period).setCurrent(false);
   verify(employmentPeriodRepository).save(period);
   verify(user).setEnabled(false);
