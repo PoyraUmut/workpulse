@@ -225,7 +225,7 @@ class DocumentServiceImplTest {
 
     @Test
     void upload_shouldDeleteStoredFile_whenDatabasePersistenceFails() throws Exception {
-        Employee currentEmployee = employee(UUID.randomUUID());
+        Employee currentEmployee = mock(Employee.class);
         User currentUser = new User();
         currentUser.setEmployee(currentEmployee);
         byte[] content = "%PDF-1.7".getBytes();
