@@ -1,7 +1,7 @@
 # Database and Persistence
 
 ## Current schema
-PostgreSQL with Hibernate schema validation; Flyway applies migrations. The `workpulse/assignment-history` review branch contains V1 through V46; its base development branch currently contains V1 through V45. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
+PostgreSQL with Hibernate schema validation; Flyway applies migrations. The `workpulse/storage-release` review branch contains V1 through V47; its base development branch currently contains V1 through V46. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
 
 Key later migrations include:
 - V3–V5: branches and employee manager relationships.
@@ -13,6 +13,7 @@ Key later migrations include:
 - V41–V44: composite foreign keys enforcing same-organization employee ownership for payroll, shift, attendance correction, leave ledger, document, invitation, department, primary branch and direct-manager relationships.
 - V45: employment-period history, one-current-period-per-employee partial unique index, same-organization employee FK, period date checks and legacy inactive employee backfill with unknown termination dates explicitly marked estimated.
 - V46: effective-dated branch/department/manager assignment history, same-organization composite FKs to employee/branch/department/manager, one-current-assignment partial unique index and legacy snapshot rows for active employees. Assignment changes from V46 onward are recorded; pre-V46 assignment transitions cannot be reconstructed.
+- V47: subscription payment period start/end, billed employee-count snapshot and capture timestamp. Employee counts are derived from employment periods as of the billing period's organization-local start date; unknown legacy termination dates are excluded rather than guessed. Previously approved payments are retained without fabricated historical snapshots.
 - V31–V40: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 adds/backfills monthly minimum-wage tax bases; V38 adds the effective-dated 2026 meal SGK exemption change; V39 sets the 2026 employer SGK-only rate to 21.75%, with employer unemployment calculated separately; V40 snapshots actual benefit-eligible workday counts.
 
 ## Current model cautions
