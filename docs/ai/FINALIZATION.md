@@ -1,9 +1,9 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `66bebd7`  
-**Working branch:** `development/workpulse-mvp`  
-**Last reviewed:** 2026-12-25
+**Baseline:** `main` at `cfdc9cf`  
+**Working branch:** `main`  
+**Last reviewed:** 2026-12-26
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
 
@@ -17,9 +17,10 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 
 ## Current verified baseline
 
-- Active development branch: `development/workpulse-mvp`; PR #7 and PR #8 are merged. Latest code verification head: `738c3bb`.
-- Flyway schema: V1–V47.
-- Latest PR #8 backend and frontend GitHub Actions checks both passed; backend executed 312 tests with zero failures. Docker Compose and backup/restore script validations also passed.
+- All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI, including Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests. New CI runs on the resulting main merge commit are pending final confirmation.
+- Flyway schema: V1–V48. V48 adds shift notification support.
+- Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
 - Authenticated leave, shift/attendance and payroll workflows have PostgreSQL-backed HTTP vertical integration tests. The shift test persists manager-created assignments and employee check-in/out; the payroll test persists a statutory snapshot and verifies approval, payment and employee payslip access.
 - Existing Playwright leave/login scenarios mock API responses; they are not backend-connected browser E2E.
@@ -32,7 +33,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-01 — Reconcile product contract and release documentation
 
-**Status:** in progress.
+**Status:** documentation reconciliation required after main consolidation.
 
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
