@@ -2,6 +2,7 @@ package com.workpulse.subscription.service.impl;
 
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.security.TenantService;
+import com.workpulse.employee.repository.EmployeeEmploymentPeriodRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.subscription.dto.request.ReviewSubscriptionPaymentRequest;
@@ -20,7 +21,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,6 +50,9 @@ class SubscriptionPaymentServiceImplTest {
 
     @Mock
     private TenantService tenantService;
+
+    @Mock
+    private EmployeeEmploymentPeriodRepository employmentPeriodRepository;
 
     @InjectMocks
     private SubscriptionPaymentServiceImpl paymentService;
@@ -92,6 +100,8 @@ class SubscriptionPaymentServiceImplTest {
         UUID reviewerId = UUID.randomUUID();
         Organization organization = new Organization();
         organization.setName("WorkPulse Test");
+        organization.setId(organizationId);
+        organization.setTimezone("Europe/Istanbul");
         SubscriptionPayment payment = new SubscriptionPayment();
         payment.setOrganization(organization);
         payment.setPlanCode("STARTER");
@@ -111,6 +121,7 @@ class SubscriptionPaymentServiceImplTest {
         when(paymentRepository.findByIdForUpdate(paymentId)).thenReturn(Optional.of(payment));
         when(subscriptionRepository.findByOrganization_Id(any())).thenReturn(Optional.of(subscription));
         when(tenantService.getUserId()).thenReturn(reviewerId);
+        when(employmentPeriodRepository.countEmployeesEmployedOnDate(any(), any())).thenReturn(12L);
         when(paymentRepository.save(payment)).thenReturn(payment);
         when(subscriptionRepository.save(subscription)).thenReturn(subscription);
 
@@ -118,13 +129,46 @@ class SubscriptionPaymentServiceImplTest {
                 new ReviewSubscriptionPaymentRequest(new BigDecimal("10000.00"), "Transfer verified"));
 
         assertEquals(PaymentStatus.APPROVED, response.status());
+        assertEquals(12, response.employeeCountSnapshot());
         assertEquals(SubscriptionStatus.ACTIVE, subscription.getStatus());
         assertEquals("STARTER", subscription.getPlanCode());
         assertEquals(reviewerId, payment.getReviewedBy());
+        assertEquals(12, payment.getEmployeeCountSnapshot());
+        assertEquals(payment.getPeriodStart(), subscription.getCurrentPeriodStart());
         assertEquals(1, java.time.Duration.between(
                 subscription.getCurrentPeriodStart(), subscription.getCurrentPeriodEnd()
         ).toDays() / 365);
         verify(subscriptionRepository).save(subscription);
+    }
+
+    @Test
+    void captureDueEmployeeCounts_shouldSnapshotEmployeesEmployedOnTheBillingStartDate() {
+        UUID organizationId = UUID.randomUUID();
+        Organization organization = new Organization();
+        organization.setId(organizationId);
+        organization.setTimezone("Europe/Istanbul");
+        SubscriptionPayment payment = new SubscriptionPayment();
+        payment.setOrganization(organization);
+        payment.setStatus(PaymentStatus.APPROVED);
+        LocalDateTime periodStart = LocalDateTime.now(ZoneOffset.UTC).minusDays(2);
+        payment.setPeriodStart(periodStart);
+        LocalDate periodStartDate = periodStart.atZone(ZoneOffset.UTC)
+                .withZoneSameInstant(ZoneId.of("Europe/Istanbul"))
+                .toLocalDate();
+
+        when(paymentRepository.findDueForEmployeeCountSnapshot(eq(PaymentStatus.APPROVED), any()))
+                .thenReturn(List.of(payment));
+        when(employmentPeriodRepository.countEmployeesEmployedOnDate(organizationId, periodStartDate))
+                .thenReturn(7L);
+        when(paymentRepository.save(payment)).thenReturn(payment);
+
+        int captured = paymentService.captureDueEmployeeCounts();
+
+        assertEquals(1, captured);
+        assertEquals(7, payment.getEmployeeCountSnapshot());
+        assertEquals(7, paymentService.findMine().size());
+        org.junit.jupiter.api.Assertions.assertNotNull(payment.getEmployeeCountCapturedAt());
+        verify(paymentRepository).save(payment);
     }
 
     @Test
