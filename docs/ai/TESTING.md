@@ -1,7 +1,7 @@
 # Testing Strategy and Acceptance Criteria
 
 ## Current baseline
-Backend contains JUnit 5/Mockito service tests across multiple modules plus PostgreSQL-backed Spring Boot migration/constraint tests in CI. Backend HTTP integration tests now exercise leave, shift/attendance and payroll journeys against a running Spring Boot API and PostgreSQL. Frontend CI runs Node-based regression tests for role navigation, JWT role decoding, authentication-session handling and API error normalization, followed by production build, preview-server route smoke checks, Playwright Chromium browser tests and lint. The browser suite covers required-field validation, browser-native invalid-email blocking before API submission, unauthenticated access redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval. API responses in those browser tests are mocked; they do not validate backend persistence or server-side authorization. Dedicated Vitest/React Testing Library component tests, browser-to-backend E2E and backend HTTP integration for onboarding, documents, subscription and offboarding remain outstanding. This section distinguishes existing coverage from the target strategy below.
+Backend contains JUnit 5/Mockito service tests across multiple modules plus PostgreSQL-backed Spring Boot migration/constraint tests in CI. Backend HTTP integration tests now exercise leave, shift/attendance, payroll, document and subscription journeys against a running Spring Boot API and PostgreSQL. Frontend CI runs Node-based regression tests for role navigation, JWT role decoding, authentication-session handling and API error normalization, followed by production build, preview-server route smoke checks, Playwright Chromium browser tests and lint. The browser suite covers required-field validation, browser-native invalid-email blocking before API submission, unauthenticated access redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval. API responses in those browser tests are mocked; they do not validate backend persistence or server-side authorization. Dedicated Vitest/React Testing Library component tests, browser-to-backend E2E and backend HTTP integration for onboarding and offboarding remain outstanding. Subscription cancellation/expiry and complete monthly workforce workflows are only partially covered. This section distinguishes existing coverage from the target strategy below.
 
 ## Test layers
 - Backend unit: JUnit 5 + Mockito.
@@ -65,18 +65,24 @@ Email delivery is intentionally at-least-once, not exactly-once: if the SMTP pro
 
 **SaaS:** one 30-day trial; expiry restriction with data preserved; period-start active employee billing snapshot based on employment periods; receipt not approval; seven-day grace; cancellation at paid-period end; no auto-delete. Tests cover immediate and scheduled snapshot capture, and PostgreSQL verifies that estimated legacy termination dates are not counted as verified employment.
 
+## Document and subscription HTTP integration
+
+`DocumentSubscriptionApiIntegrationTest` starts the Spring Boot application on a random HTTP port and uses PostgreSQL-backed tenant fixtures. It uploads a PDF through the multipart endpoint, verifies persisted document metadata, downloads the bytes as an administrator, confirms an employee can access the document list but cannot download another employee's document, verifies the denied response has no attachment header, and deletes the document through the API. The test explicitly selects the local storage adapter; LocalStack separately verifies the S3-compatible storage adapter.
+
+The same class submits a manual subscription payment as an organization admin, verifies the organization's payment history, lists pending payments as a Super Admin, approves the exact amount, and verifies the subscription becomes active with period boundaries and the employee-count snapshot persisted. Cancellation/expiry restrictions remain outside this vertical slice.
+
 ## Critical E2E journeys
 The CI browser suite currently covers required login fields, native email-format validation, protected-route redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval in Chromium. API responses are mocked, so these tests verify frontend workflows only, not backend persistence, business rules or server-side authorization.
 
-Separate live HTTP/PostgreSQL integration tests cover leave, shift/attendance and payroll; they are backend API vertical slices, not browser-to-backend E2E.
+Separate live HTTP/PostgreSQL integration tests cover leave, shift/attendance, payroll, documents and subscription payment activation; they are backend API vertical slices, not browser-to-backend E2E.
 
-1. Onboarding -> setup -> branch/department -> employee -> invite/activate.
-2. Employee leave request -> Manager approval -> balance/calendar -> notification.
-3. Publish shift -> employee views -> clock in/out -> correction review.
-4. Monthly attendance -> overtime approval -> compensation -> branch close -> Owner overview.
-5. Trial -> payment request -> Super Admin approval -> subscription active.
-6. Document upload -> HR review -> unauthorized download denied.
-7. Termination -> account disabled -> future shifts reviewed -> history retained.
+1. Onboarding -> setup -> branch/department -> employee -> invite/activate. **Backend HTTP integration outstanding.**
+2. Employee leave request -> Manager approval -> balance/calendar -> notification. **Backend HTTP/PostgreSQL integration covered.**
+3. Publish shift -> employee views -> clock in/out -> correction review. **Shift assignment and check-in/out covered; correction review and browser flow remain.**
+4. Monthly attendance -> overtime approval -> compensation -> branch close -> Owner overview. **Payroll create/snapshot/approve/pay/own-payslip covered; complete overtime-to-close workflow remains.**
+5. Trial -> payment request -> Super Admin approval -> subscription active. **Payment submission/review/activation and employee-count snapshot covered; cancellation/expiry API journey remains.**
+6. Document upload -> HR review -> unauthorized download denied. **Backend HTTP/PostgreSQL integration covers upload, metadata, authorized list/download, cross-employee denial and deletion.**
+7. Termination -> account disabled -> future shifts reviewed -> history retained. **Backend HTTP integration outstanding.**
 
 ### Employee relationship tenant integrity
 

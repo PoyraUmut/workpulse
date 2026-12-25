@@ -1,8 +1,8 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `738c3bb` plus finalization documentation refreshes  
-**Working branch:** `development/workpulse-mvp`  
+**Baseline:** `development/workpulse-mvp` at `c2653fcc`  
+**Working branch:** `workpulse/documents-subscription-api-e2e`  
 **Last reviewed:** 2026-12-25
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
@@ -60,7 +60,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-03 — Backend-connected integration and E2E coverage
 
-**Status:** partially complete. Leave, shift/attendance, and payroll now have backend HTTP/PostgreSQL vertical integration tests. The shift test verifies manager-created shift assignment and employee clock-in/out; the payroll test verifies statutory snapshot persistence, approval, payment and employee own-payslip retrieval. Backend CI passes 312 tests. Add the remaining API journeys below and then browser-to-backend coverage. Coverage measure for the seven listed critical journeys: 3/7 (43%) have at least one backend HTTP/PostgreSQL vertical slice; 1/7 (14%) currently meets its listed API journey scope (leave). Shift/attendance and payroll are partial vertical slices, not complete monthly workflows.
+**Status:** partially complete. Leave, shift/attendance, payroll, document management and subscription payment activation now have backend HTTP/PostgreSQL vertical integration tests. The document test verifies upload, persisted metadata, authorized download, employee list access, cross-employee download denial and deletion. The subscription test verifies admin payment submission/history, Super Admin review/approval, activation, period dates and employee-count snapshot. Backend CI passes 314 tests with zero failures; frontend CI passes. Coverage measure for the seven listed critical journeys: 5/7 (71%) have at least one backend HTTP/PostgreSQL vertical slice; 2/7 (29%) currently meet their listed API journey scope (leave and documents). Shift/attendance, payroll and subscription are partial vertical slices, not complete end-to-end business lifecycles. Browser-to-backend coverage remains outstanding.
 
 Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
 
@@ -74,7 +74,7 @@ Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer v
 
 Use isolated tenant fixtures. Assert both success and denial paths, not just HTTP status. Avoid brittle tests that depend on wall-clock dates; use a controlled clock where the current code supports it, otherwise make the time assumptions explicit.
 
-**Acceptance:** all critical journeys above pass against PostgreSQL in CI; UI-to-API tests are distinguished from service-only and mocked-browser tests. Current API coverage: leave, shift/attendance, payroll. Remaining: onboarding/invitation, documents, subscription lifecycle and offboarding/rehire.
+**Acceptance:** all critical journeys above pass against PostgreSQL in CI; UI-to-API tests are distinguished from service-only and mocked-browser tests. Current API coverage: leave, shift/attendance, payroll, documents and subscription payment activation. Remaining: onboarding/invitation, subscription cancellation/expiry, offboarding/rehire, complete monthly attendance-to-payroll flow and browser-to-backend E2E.
 
 ### F-04 — Migration upgrade safety
 
