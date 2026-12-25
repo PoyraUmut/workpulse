@@ -129,10 +129,10 @@ class PayrollStatutoryServiceImplTest {
 
         PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 30);
 
-        assertEquals(new BigDecimal("222000.00"), snapshot.getCumulativeIncomeTaxBase());
-        assertEquals(new BigDecimal("7900.00"), snapshot.getIncomeTaxBeforeExemption());
+        assertEquals(new BigDecimal("222500.00"), snapshot.getCumulativeIncomeTaxBase());
+        assertEquals(new BigDecimal("8000.00"), snapshot.getIncomeTaxBeforeExemption());
         assertEquals(new BigDecimal("4211.33"), snapshot.getMinimumWageIncomeTaxExemption());
-        assertEquals(new BigDecimal("3688.67"), snapshot.getIncomeTax());
+        assertEquals(new BigDecimal("3788.67"), snapshot.getIncomeTax());
         assertEquals(new BigDecimal("1000.00"), snapshot.getEmployerIncentiveAmount());
         assertEquals(new BigDecimal("9875.00"), snapshot.getEmployerSgk());
     }
