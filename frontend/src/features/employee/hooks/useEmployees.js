@@ -12,6 +12,7 @@ import {
   resendEmployeeInvitation,
   rehireEmployee,
   getEmploymentPeriods,
+  getAssignmentHistory,
 } from "../api/employeeApi";
 
 export function useEmployees(enabled = true) {
@@ -58,8 +59,10 @@ export function useOffboardEmployee() {
 
   return useMutation({
     mutationFn: offboardEmployee,
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", variables.id, "employment-periods"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", variables.id, "assignments"] });
     },
   });
 }
@@ -72,6 +75,7 @@ export function useUpdateEmployee() {
     onSuccess: (employee) => {
       queryClient.setQueryData(["employees", employee.id], employee);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "assignments"] });
     },
   });
 }
@@ -92,7 +96,16 @@ export function useRehireEmployee() {
       queryClient.setQueryData(["employees", employee.id], employee);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
       queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "employment-periods"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "assignments"] });
     },
+  });
+}
+
+export function useEmployeeAssignmentHistory(id, enabled = true) {
+  return useQuery({
+    queryKey: ["employees", id, "assignments"],
+    queryFn: () => getAssignmentHistory(id),
+    enabled: enabled && Boolean(id),
   });
 }
 

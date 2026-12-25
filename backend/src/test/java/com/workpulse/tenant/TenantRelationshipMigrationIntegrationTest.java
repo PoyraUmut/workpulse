@@ -292,6 +292,80 @@ class TenantRelationshipMigrationIntegrationTest {
         assertThat(currentIndexCount).isEqualTo(1);
     }
 
+    @Test
+    void shouldRejectAssignmentHistoryForBranchFromAnotherOrganization() {
+        UUID organizationId = insertOrganization("Assignment History Owner");
+        UUID otherOrganizationId = insertOrganization("Other Assignment History Owner");
+        UUID departmentId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        UUID otherBranchId = UUID.randomUUID();
+        UUID employeeId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+
+        jdbcTemplate.update(
+                "insert into departments (id, organization_id, name, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
+                departmentId, organizationId, "Assignment Department", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                "insert into branches (id, organization_id, name, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
+                branchId, organizationId, "Assignment Branch", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                "insert into branches (id, organization_id, name, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
+                otherBranchId, otherOrganizationId, "Other Assignment Branch", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                """
+                insert into employees
+                    (id, first_name, last_name, email, phone, job_title, hire_date, is_owner,
+                     salary, status, organization_id, department_id, branch_id, is_manager,
+                     created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                employeeId, "Assignment", "Owner", employeeId + "@example.test", "5550000000",
+                "Tester", LocalDate.now(), false, new BigDecimal("30000.00"), "ACTIVE",
+                organizationId, departmentId, branchId, false, now, now
+        );
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into employee_assignment_history
+                    (id, employee_id, organization_id, branch_id, department_id, manager_id,
+                     effective_from, effective_to, is_current, legacy_snapshot, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), employeeId, organizationId, otherBranchId, departmentId,
+                null, LocalDate.now(), null, true, false, now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldInstallEmployeeAssignmentHistoryConstraints() {
+        Integer constraintCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from pg_constraint
+                where conname in (
+                    'fk_employee_assignment_history_employee_org',
+                    'fk_employee_assignment_history_branch_org',
+                    'fk_employee_assignment_history_department_org',
+                    'fk_employee_assignment_history_manager_org',
+                    'ck_employee_assignment_history_dates',
+                    'ck_employee_assignment_history_current',
+                    'uk_employee_assignment_history_start'
+                )
+                """,
+                Integer.class
+        );
+        Integer currentIndexCount = jdbcTemplate.queryForObject(
+                "select count(*) from pg_indexes where indexname = 'uk_employee_assignment_history_current'",
+                Integer.class
+        );
+
+        assertThat(constraintCount).isEqualTo(7);
+        assertThat(currentIndexCount).isEqualTo(1);
+    }
+
     private UUID insertOrganization(String label) {
         UUID organizationId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
