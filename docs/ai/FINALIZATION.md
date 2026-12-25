@@ -1,8 +1,8 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `81b67805e7ed8b39126b019c9e8ce5846831ad2f`  
-**Working branch:** `workpulse/rehire-history`  
+**Baseline:** `development/workpulse-mvp` at `93094e3678efda5b4ff2dde12e6d4c9608ed446a`  
+**Working branch:** `workpulse/assignment-history`  
 **Last reviewed:** 2026-12-25
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
@@ -17,8 +17,8 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 
 ## Current verified baseline
 
-- Active development branch: `development/workpulse-mvp`; reviewed head: `81b6780`.
-- Flyway schema: V1–V45.
+- Active development branch: `development/workpulse-mvp`; reviewed head: `93094e3`.
+- Flyway schema: V1–V46.
 - Backend and frontend GitHub Actions checks on the reviewed head: 4/4 completed successfully.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
 - The authenticated leave API has a PostgreSQL-backed HTTP vertical integration test.
@@ -37,14 +37,14 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- Correct migration references to V1–V45 and remove stale verification SHAs from current-state claims.
+- Correct migration references to V1–V46 and remove stale verification SHAs from current-state claims.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
 
 ### F-02 — Close remaining code-level MVP workflow gaps
 
-**Status:** in progress; employee department editing, offboarding session revocation and employment-period/rehire workflow are implemented. Effective-dated branch/department/manager assignment history remains.
+**Status:** implemented; employee department editing, offboarding session revocation, employment-period/rehire workflow and effective-dated assignment history are implemented. Effective-dated branch/department/manager assignment history is now recorded from V46 onward and exposed in the employee workspace. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked legacy snapshot.
 
 - Review the complete onboarding path from organization registration through setup, branch/department configuration, employee creation, invitation, activation and first dashboard.
 - Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose the employment history. Effective-dated branch/department/manager assignment history remains outstanding.
