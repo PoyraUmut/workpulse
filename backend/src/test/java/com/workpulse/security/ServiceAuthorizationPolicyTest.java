@@ -6,6 +6,8 @@ import com.workpulse.holiday.service.impl.HolidayServiceImpl;
 import com.workpulse.organization.dto.request.CreateOrganizationRequest;
 import com.workpulse.organization.dto.request.UpdateOrganizationRequest;
 import com.workpulse.organization.service.impl.OrganizationServiceImpl;
+import com.workpulse.organizationSettings.dto.request.UpdateOrganizationSettingsRequest;
+import com.workpulse.organizationSettings.service.impl.OrganizationSettingsServiceImpl;
 import com.workpulse.performance.dto.request.CreatePerformanceReviewRequest;
 import com.workpulse.performance.service.impl.PerformanceReviewServiceImpl;
 import com.workpulse.permission.dto.request.CreatePermissionRequest;
@@ -67,6 +69,12 @@ class ServiceAuthorizationPolicyTest {
         assertPolicy(HolidayServiceImpl.class, "findById", "hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')", UUID.class);
         assertPolicy(HolidayServiceImpl.class, "update", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UUID.class, UpdateHolidayRequest.class);
         assertPolicy(HolidayServiceImpl.class, "delete", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UUID.class);
+    }
+
+    @Test
+    void organizationSettings_shouldAllowMemberReadsAndRestrictUpdatesToAdmins() throws Exception {
+        assertPolicy(OrganizationSettingsServiceImpl.class, "getSettings", "hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')");
+        assertPolicy(OrganizationSettingsServiceImpl.class, "update", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UpdateOrganizationSettingsRequest.class);
     }
 
     private void assertPolicy(Class<?> serviceType, String methodName, String expected, Class<?>... parameterTypes) throws Exception {
