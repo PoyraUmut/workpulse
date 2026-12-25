@@ -5,7 +5,7 @@ Backend contains JUnit 5/Mockito service tests across multiple modules plus Post
 
 ## Test layers
 - Backend unit: JUnit 5 + Mockito.
-- Backend integration target: Spring Boot Test against PostgreSQL; the current CI PostgreSQL-backed tests cover selected migrations and constraints, including V41 cross-tenant payroll relationship rejection for salary history and statutory profiles. Broader representative-data upgrade coverage remains outstanding.
+- Backend integration target: Spring Boot Test against PostgreSQL; the current CI PostgreSQL-backed tests cover selected migrations and constraints, including V41 payroll relationships and V42 shift, attendance-correction and leave-ledger relationships. Integration tests reject a shift assigned across organizations, a correction for an attendance owned by another employee, a leave ledger entry whose employee/organization pair differs, and a ledger entry linked to another employee's leave request. Broader representative-data upgrade coverage remains outstanding.
 - API/security target: MockMvc + Spring Security Test, alongside the existing service-level authorization regression tests.
 - Frontend component target: Vitest + React Testing Library.
 - End-to-end target: Playwright.
@@ -15,6 +15,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 ## P0 security
 - Cross-tenant read/update/delete denied, including reports, pagination and exports.
 - Database composite foreign keys reject salary history, statutory payroll profiles and payroll adjustments whose employee and organization do not match; payroll adjustment source/target payroll references must belong to the same employee.
+- V42 enforces employee/organization consistency for shift assignments and leave ledger entries, requires assigned shifts to belong to the same organization, and binds attendance corrections and leave-ledger usage entries to their owning employee.
 - JWT userId/orgId/role mismatch rejected; disabled user and role change invalidate stale authority.
 - Employee can access only own data.
 - Manager restricted to assigned branch/department; salary denied absent explicit permission.
