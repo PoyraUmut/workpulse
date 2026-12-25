@@ -20,14 +20,15 @@ Base path `/api/v1`; JSON REST; UUID IDs; Bearer JWT. Jakarta validation applies
 | Shift templates | `/shifts` CRUD |
 | Documents | `/documents`, `/documents/{id}`, `/documents/{id}/download`, `/documents/employee/{employeeId}`. Admin can access organization documents; Manager is restricted to direct reports; Employee is restricted to their own documents. Upload follows the same scope and deletion is Admin-only. Super Admin has no tenant document access. |
 | Notifications | `/notifications`, `/notifications/{id}`, `/notifications/{id}/read`, `/notifications/unread-count` |
+| Support | `/support/tickets` tenant-admin list/create/detail/messages; `/support/tickets/platform` Super Admin queue, detail, messages and status updates |
 | Dashboard/reports | `/dashboard`, `/reports/**` |
 | Audit | `/audit-logs`, `/audit-logs/{id}` |
 | Dev email | `/email/test`, `/email/test-template` (development-scoped) |
 
-Current API lacks complete invitation activation, employee self-service, shift assignments, attendance corrections, leave balance ledger, monthly payroll periods, period close, subscriptions and support tickets.
+Current API still lacks complete invitation activation, policy-versioned leave policies, compensation history, notification outbox and session revocation.
 
 ## Proposed target API areas (not implemented)
-People assignments/employment/archive/rehire/invitations; leave types/policies/requests/approval/cancel/balances; schedules/templates/assignments/calendar; attendance clock/break/correction/overtime approval; compensation history/payroll periods/adjustments/period close; document versions; notification preferences; reports/exports; subscriptions/payment requests/support tickets. These are design areas, not guaranteed final route names.
+People assignments/employment/archive/rehire/invitations; leave types/policies/requests/approval/cancel/balances; schedules/templates/assignments/calendar; attendance clock/break/correction/overtime approval; compensation history/payroll periods/adjustments/period close; document versions; notification preferences; reports/exports; subscriptions/payment requests. These are design areas, not guaranteed final route names.
 
 ## API rules
 Derive organization and employee identity from authenticated principal. Enforce permission and branch/department scope in services. Use ISO-8601, UTC persistence and organization timezone display. Use explicit state transitions and idempotency for clock events, ledger, payment and outbox. Preserve response conventions unless coordinated migration exists. Standardize errors/401/403 during security work. Exports require permission and audit. Keep OpenAPI synchronized.
