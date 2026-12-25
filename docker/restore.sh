@@ -11,8 +11,13 @@ if [[ ! "$BACKUP_TIMESTAMP" =~ ^[0-9]{8}T[0-9]{6}Z$ ]]; then
 fi
 
 BACKUP_DIR="$ROOT_DIR/backups/$BACKUP_TIMESTAMP"
-if [[ ! -s "$BACKUP_DIR/workpulse.dump" || ! -d "$BACKUP_DIR/documents" ]]; then
+if [[ ! -s "$BACKUP_DIR/workpulse.dump" || ! -s "$BACKUP_DIR/workpulse.dump.sha256" || ! -d "$BACKUP_DIR/documents" ]]; then
   printf 'Backup is incomplete or missing: %s\n' "$BACKUP_DIR" >&2
+  exit 1
+fi
+
+if ! (cd "$BACKUP_DIR" && sha256sum --check --status workpulse.dump.sha256); then
+  printf '%s\n' "Database backup checksum verification failed; restore aborted." >&2
   exit 1
 fi
 
