@@ -1,5 +1,5 @@
 import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell, CreditCard, LifeBuoy } from "lucide-react";
-import { ROUTES } from "../../lib/routes";
+import { ROUTES } from "../../lib/routes.js";
 
 const adminNavigationItems = [
   { to: ROUTES.DASHBOARD, label: "Kontrol Paneli", icon: LayoutDashboard },
