@@ -65,3 +65,24 @@ Light theme, dark navy/anthracite navigation, light content, responsive web. Res
 
 ## Open decisions
 Pricing/plan limits; legal defaults and retention; object-storage and email vendor; payment provider timing; whether performance review enters MVP.
+
+## Payroll and shift completion details
+
+### Payroll
+
+- Employee salary history is effective-dated. Payroll creation selects the salary effective during the payroll month and snapshots it on the payroll record.
+- Salary changes made from the employee profile are also written to salary history.
+- Payroll adjustments are immutable, auditable records with pending, approved, and rejected states.
+- Approved adjustments for pending open-period payrolls update that payroll. Adjustments for paid or closed periods are carried to the next available open period without changing the original payroll.
+- Employees can print their own payslip or save it as PDF through the browser print dialog.
+- Statutory tax, social-security, withholding, and bank-transfer calculations remain outside the MVP.
+
+### Shifts and attendance
+
+- Shift templates are manageable from the shift workspace. Assignment start/end times and break duration are snapshotted from the selected template.
+- Overnight shifts are supported. Recurring assignments support weekly weekday patterns and monthly day-of-month patterns, limited to 90 days.
+- Bulk assignment to multiple employees is supported and remains transactional.
+- Assignment creation and updates are blocked when they overlap an employee's approved leave or another active assignment.
+- The shift workspace includes a monthly calendar, assignment history, and organization-level counts for upcoming, in-progress, and completed assignments.
+- Attendance records track early-departure minutes against the planned shift end.
+- Daily absence reporting counts only active employees with a planned shift and excludes employees on approved leave. Employees without a planned shift are not treated as absent.
