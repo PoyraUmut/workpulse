@@ -75,7 +75,6 @@ class AttendanceServiceImplTest {
         when(shiftAssignmentRepository.findMatchingAssignment(eq(employeeId),eq(organizationId),any(LocalDateTime.class))).thenReturn(Optional.of(assignment));
         when(assignment.getStartAt()).thenReturn(scheduledStart);
         when(assignment.getEndAt()).thenReturn(scheduledEnd);
-        when(assignment.getShift()).thenReturn(shift);
         when(attendanceRepository.save(any(Attendance.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
@@ -101,7 +100,6 @@ class AttendanceServiceImplTest {
         when(shiftAssignmentRepository.findUpcomingAssignment(eq(employeeId),eq(organizationId),any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(Optional.of(assignment));
         when(assignment.getStartAt()).thenReturn(scheduledStart);
         when(assignment.getEndAt()).thenReturn(scheduledEnd);
-        when(assignment.getShift()).thenReturn(shift);
         when(attendanceRepository.save(any(Attendance.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         AttendanceResponse response=attendanceService.checkIn(new CheckInRequest(employeeId));
