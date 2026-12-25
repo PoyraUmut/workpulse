@@ -56,7 +56,7 @@ class AttendanceCorrectionServiceImplTest {
         User user=mock(User.class);
         Attendance attendance=mock(Attendance.class);
         Organization organization=mock(Organization.class);
-        LocalDateTime checkIn=LocalDateTime.now().minusHours(9);
+        LocalDateTime checkIn=LocalDateTime.now().minusDays(1).withHour(8).withMinute(0).withSecond(0).withNano(0);
         LocalDateTime checkOut=checkIn.plusHours(8);
         when(tenantService.getUserId()).thenReturn(userId);
         when(tenantService.getOrganizationId()).thenReturn(organizationId);
