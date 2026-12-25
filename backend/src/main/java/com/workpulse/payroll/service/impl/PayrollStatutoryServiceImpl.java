@@ -72,7 +72,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal employeeSgkRate = rules.getEmployeeSgkRate();
         BigDecimal employeeUnemploymentRate = rules.getEmployeeUnemploymentRate();
         if (profile.getInsuranceType() == EmployeePayrollProfile.InsuranceType.SOCIAL_SECURITY_SUPPORT) {
-            employeeSgkRate = new BigDecimal("7.5");
+            employeeSgkRate = rules.getSupportEmployeeSgkRate();
             employeeUnemploymentRate = BigDecimal.ZERO;
         }
         BigDecimal employeeSgk = percent(sgkBase, employeeSgkRate);
@@ -118,15 +118,15 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal employerSgkRate = rules.getEmployerSgkRate();
         BigDecimal incentiveRate = rules.getEmployerSgkIncentiveRate();
         if (profile.getEmployerIncentive() == EmployeePayrollProfile.EmployerIncentive.TWO_POINT) {
-            incentiveRate = new BigDecimal("2");
+            incentiveRate = rules.getEmployerTwoPointIncentiveRate();
         } else if (profile.getEmployerIncentive() == EmployeePayrollProfile.EmployerIncentive.FIVE_POINT_MANUFACTURING) {
-            incentiveRate = new BigDecimal("5");
+            incentiveRate = rules.getEmployerManufacturingIncentiveRate();
         } else {
             incentiveRate = BigDecimal.ZERO;
         }
         BigDecimal employerUnemploymentRate = rules.getEmployerUnemploymentRate();
         if (profile.getInsuranceType() == EmployeePayrollProfile.InsuranceType.SOCIAL_SECURITY_SUPPORT) {
-            employerSgkRate = new BigDecimal("24.75");
+            employerSgkRate = rules.getSupportEmployerSgkRate();
             employerUnemploymentRate = BigDecimal.ZERO;
             incentiveRate = BigDecimal.ZERO;
         }
