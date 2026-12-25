@@ -40,6 +40,7 @@
 ## Authentication and authorization
 
 - JWT identity, organization, role and enabled status are checked against the current database user.
+- Organization listing, lookup, creation, update and deletion require platform Super Admin at the service boundary. Role administration requires organization Admin or platform Super Admin. Global permission definitions are readable to authenticated users, while permission mutations require platform Super Admin; regression tests assert these method policies.
 - Refresh-token/session lifecycle, server-side token revocation and MFA enrollment/recovery are present in the current branch.
 - Invitation tokens are expiring, one-time and stored as hashes.
 - Tenant business access is not granted to platform Super Admin by default; support access is a separate workflow.
