@@ -30,8 +30,8 @@
 ## Deployment and operations
 
 - A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS and MinIO settings; example placeholders must be replaced before deployment.
-- The full-stack Compose command is documented in the root README. Frontend deployment remains separate.
-- Automated database/object-storage backup and a tested restore procedure remain release blockers.
+- The full-stack Compose command is documented in the root README. Frontend deployment remains separate. PostgreSQL, MinIO and backend ports bind to localhost; MinIO credentials are required explicitly. Backend CI validates Compose interpolation and configuration.
+- A manual timestamped backup script now exports PostgreSQL and the private MinIO document bucket to the ignored root `backups/` directory. Daily scheduling, encrypted/off-site replication, retention cleanup, and a rehearsed restore remain release blockers.
 
 ## Authentication and authorization
 
