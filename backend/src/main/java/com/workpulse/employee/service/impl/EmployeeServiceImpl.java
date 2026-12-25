@@ -229,10 +229,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         }
         employee.setSalary(request.salary());
 
+        Department department = departmentRepository.findByIdAndOrganizationId(
+                        request.departmentId(), tenantService.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Department not found."));
         Branch branch = branchRepository.findByIdAndOrganizationId(
                         request.branchId(), tenantService.getOrganizationId())
                 .filter(value -> value.getStatus() == BranchStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("Active branch not found."));
+        employee.setDepartment(department);
         employee.setBranch(branch);
         employee.setManager(resolveManager(request.managerId(), employee.getId()));
         if (Boolean.TRUE.equals(employee.getIsManager()) && !Boolean.TRUE.equals(request.isManager())
