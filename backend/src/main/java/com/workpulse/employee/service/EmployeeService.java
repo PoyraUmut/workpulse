@@ -1,6 +1,8 @@
 package com.workpulse.employee.service;
 
 import com.workpulse.employee.dto.request.CreateEmployeeRequest;
+import com.workpulse.employee.dto.request.OffboardEmployeeRequest;
+import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
@@ -22,6 +24,10 @@ public interface EmployeeService {
     EmployeeResponse update(UUID id, UpdateEmployeeRequest request);
 
     void offboard(UUID id);
+
+    void offboard(UUID id, OffboardEmployeeRequest request);
+
+    EmployeeResponse rehire(UUID id, RehireEmployeeRequest request);
 
     void delete(UUID id);
 }
