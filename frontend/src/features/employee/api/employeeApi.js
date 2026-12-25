@@ -45,6 +45,16 @@ export async function offboardEmployee(id) {
   await api.patch(`/api/v1/employees/${id}/offboard`);
 }
 
+export async function rehireEmployee({ id, rehire }) {
+  const response = await api.post(`/api/v1/employees/${id}/rehire`, rehire);
+  return response.data;
+}
+
+export async function getEmploymentPeriods(id) {
+  const response = await api.get(`/api/v1/employees/${id}/employment-periods`);
+  return response.data;
+}
+
 export async function getMyTeam() {
   const response = await api.get("/api/v1/employees/my-team", {
     params: { page: 0, size: 100, sort: "lastName,asc" },
