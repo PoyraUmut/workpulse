@@ -64,7 +64,7 @@ class DocumentSubscriptionApiIntegrationTest {
     void shouldUploadDownloadAuthorizeAndDeleteEmployeeDocumentThroughHttpAndDatabase() throws Exception {
         TestUsers users = createTestUsers();
         String adminToken = token(users.adminUserId(), users.organizationId(), users.adminEmail(), UserRole.ADMIN);
-        String employeeToken = login(users.employeeEmail());
+        String employeeToken = token(users.employeeUserId(), users.organizationId(), users.employeeEmail(), UserRole.EMPLOYEE);
         byte[] pdf = "%PDF-1.7\nWorkPulse integration document".getBytes(StandardCharsets.UTF_8);
 
         MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
@@ -318,7 +318,8 @@ class DocumentSubscriptionApiIntegrationTest {
                 superAdminUserId,
                 adminEmail,
                 superAdminEmail,
-                employeeEmail
+                employeeEmail,
+                employeeUserId
         );
     }
 
@@ -369,7 +370,8 @@ class DocumentSubscriptionApiIntegrationTest {
             UUID superAdminUserId,
             String adminEmail,
             String superAdminEmail,
-            String employeeEmail
+            String employeeEmail,
+            UUID employeeUserId
     ) {
     }
 }
