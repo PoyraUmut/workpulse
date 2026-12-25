@@ -23,7 +23,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
 - The authenticated leave API has a PostgreSQL-backed HTTP vertical integration test.
 - Existing Playwright leave/login scenarios mock API responses; they are not backend-connected browser E2E.
-- The S3 adapter now passes a MinIO-backed compatibility test in CI, including private object access, upload/download/delete and missing-object handling. CI also sends a real SMTP message through Mailpit. No live R2 account, production SMTP provider, production deployment or isolated restore drill has been verified.
+- The S3 adapter now passes a LocalStack-backed S3 compatibility test in CI, including private object access, upload/download/delete and missing-object handling. CI also sends a real SMTP message through Mailpit. No live R2 account, production SMTP provider, production deployment or isolated restore drill has been verified.
 - The repository is pre-MVP and must not be described as production-ready.
 
 The existing approximately 75% MVP progress figure remains a scope-based estimate from the project documentation. Do not increase it for documentation edits, isolated unit tests or CI green alone. Increase it only after a meaningful roadmap milestone and its acceptance criteria are verified.
