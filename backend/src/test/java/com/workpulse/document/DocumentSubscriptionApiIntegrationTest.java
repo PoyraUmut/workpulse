@@ -78,7 +78,7 @@ class DocumentSubscriptionApiIntegrationTest {
         requestPartHeaders.setContentType(MediaType.APPLICATION_JSON);
         parts.add("request", new HttpEntity<>(
                 objectMapper.writeValueAsString(Map.of(
-                        "employeeId", users.employeeId().toString(),
+                        "employeeId", users.documentEmployeeId().toString(),
                         "category", "OTHER"
                 )),
                 requestPartHeaders
@@ -103,7 +103,7 @@ class DocumentSubscriptionApiIntegrationTest {
                 "select count(*) from documents where id = ? and employee_id = ? and organization_id = ?",
                 Integer.class,
                 UUID.fromString(documentId),
-                users.employeeId(),
+                users.documentEmployeeId(),
                 users.organizationId()
         );
         assertThat(persistedDocuments).isEqualTo(1);
@@ -243,6 +243,7 @@ class DocumentSubscriptionApiIntegrationTest {
         UUID branchId = UUID.randomUUID();
         UUID departmentId = UUID.randomUUID();
         UUID employeeId = UUID.randomUUID();
+        UUID documentEmployeeId = UUID.randomUUID();
         UUID adminUserId = UUID.randomUUID();
         UUID superAdminUserId = UUID.randomUUID();
         UUID employeeUserId = UUID.randomUUID();
@@ -269,6 +270,13 @@ class DocumentSubscriptionApiIntegrationTest {
                 employeeId, organizationId, departmentId, branchId, null, "API", "Employee",
                 "employee-" + employeeId + "@example.test", "+900000000001", "Employee",
                 LocalDate.now().minusYears(2), new BigDecimal("50000.00"),
+                "ACTIVE", false, false, timestamp, timestamp
+        );
+        jdbcTemplate.update(
+                "insert into employees (id, organization_id, department_id, branch_id, manager_id, first_name, last_name, email, phone, job_title, hire_date, salary, status, is_owner, is_manager, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                documentEmployeeId, organizationId, departmentId, branchId, null, "Other", "Employee",
+                "other-employee-" + documentEmployeeId + "@example.test", "+900000000002", "Employee",
+                LocalDate.now().minusYears(1), new BigDecimal("40000.00"),
                 "ACTIVE", false, false, timestamp, timestamp
         );
         jdbcTemplate.update(
@@ -305,6 +313,7 @@ class DocumentSubscriptionApiIntegrationTest {
         return new TestUsers(
                 organizationId,
                 employeeId,
+                documentEmployeeId,
                 adminUserId,
                 superAdminUserId,
                 adminEmail,
@@ -355,6 +364,7 @@ class DocumentSubscriptionApiIntegrationTest {
     private record TestUsers(
             UUID organizationId,
             UUID employeeId,
+            UUID documentEmployeeId,
             UUID adminUserId,
             UUID superAdminUserId,
             String adminEmail,
