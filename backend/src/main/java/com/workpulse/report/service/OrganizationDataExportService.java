@@ -222,7 +222,7 @@ public class OrganizationDataExportService {
             return "";
         }
         String text = String.valueOf(value);
-        if (!text.isEmpty() && "=+-@\\t\\r\\n".indexOf(text.charAt(0)) >= 0) {
+        if (!text.isEmpty() && ("=+-@".indexOf(text.charAt(0)) >= 0 || text.charAt(0) == 9 || text.charAt(0) == 10 || text.charAt(0) == 13)) {
             text = "'" + text;
         }
         return "\"" + text.replace("\"", "\"\"") + "\"";
