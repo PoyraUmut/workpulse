@@ -37,8 +37,25 @@ jobs:
         run: |
           env DB_PASSWORD=ci-database-password MAIL_HOST=localhost MAIL_USERNAME=ci MAIL_PASSWORD=ci JWT_SECRET=ci-jwt-secret-at-least-32-characters MFA_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= APP_CORS_ALLOWED_ORIGINS=https://example.test MINIO_ROOT_USER=ci-storage-admin MINIO_ROOT_PASSWORD=ci-storage-admin-password MINIO_APP_USER=ci-workpulse-app MINIO_APP_PASSWORD=ci-workpulse-app-password docker compose -f docker/docker-compose.yml config --quiet
 
-      - name: Validate backup scripts
-        run: bash -n docker/backup.sh docker/restore.sh
+      - name: Validate backup and MinIO scripts
+        run: bash -n docker/backup.sh docker/restore.sh && sh -n docker/minio-init.sh
+
+      - name: Verify MinIO least-privilege policy against live MinIO
+        env:
+          MINIO_ROOT_USER: ci-storage-admin
+          MINIO_ROOT_PASSWORD: ci-storage-admin-password
+          MINIO_APP_USER: ci-workpulse-app
+          MINIO_APP_PASSWORD: ci-workpulse-app-password
+        run: |
+          docker run -d --name workpulse-minio --network host -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD minio/minio:latest server /data --console-address ":9001"
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:9000/minio/health/ready >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:9000/minio/health/ready >/dev/null
+          docker run --rm --network host -v "$PWD/docker/minio-init.sh:/scripts/minio-init.sh:ro" -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD -e MINIO_APP_USER -e MINIO_APP_PASSWORD -e MINIO_ENDPOINT=http://127.0.0.1:9000 --entrypoint /bin/sh minio/mc:latest /scripts/minio-init.sh
+          docker run --rm --network host -e MINIO_APP_USER -e MINIO_APP_PASSWORD --entrypoint /bin/sh minio/mc:latest -c 'mc alias set app http://127.0.0.1:9000 "$MINIO_APP_USER" "$MINIO_APP_PASSWORD" && printf "workpulse-ci-storage-check" >/tmp/workpulse-check.txt && mc cp /tmp/workpulse-check.txt app/workpulse-documents/workpulse-check.txt && mc cat app/workpulse-documents/workpulse-check.txt | grep -q workpulse-ci-storage-check && mc rm app/workpulse-documents/workpulse-check.txt && if mc ls app >/dev/null 2>&1; then echo "Application credentials unexpectedly listed all buckets" >&2; exit 1; fi && if mc admin info app >/dev/null 2>&1; then echo "Application credentials unexpectedly accessed MinIO admin API" >&2; exit 1; fi'
+          docker rm -f workpulse-minio
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
