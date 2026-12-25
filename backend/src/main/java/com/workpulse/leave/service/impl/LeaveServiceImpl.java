@@ -32,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -59,6 +60,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public LeaveResponse create(CreateLeaveRequest request) {
 
         log.info("Creating leave request for employee: {}", request.employeeId());
@@ -114,6 +116,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('EMPLOYEE')")
     public LeaveResponse createForCurrentEmployee(CreateOwnLeaveRequest request) {
         User currentUser = userRepository
                 .findByIdAndOrganization_Id(
@@ -139,6 +142,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('EMPLOYEE')")
     public Page<LeaveResponse> findForCurrentEmployee(Pageable pageable) {
         User currentUser = userRepository
                 .findByIdAndOrganization_Id(
@@ -164,6 +168,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public Page<LeaveResponse> findAll(Pageable pageable) {
 
         if (tenantService.getRole() == UserRole.MANAGER) {
@@ -178,6 +183,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public LeaveResponse findById(UUID id) {
 
         LeaveRequest leave = getLeaveById(id);
@@ -187,6 +193,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public LeaveResponse approve(UUID id) {
 
         LeaveRequest leave = getLeaveById(id);
@@ -231,6 +238,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER')")
     public LeaveResponse reject(UUID id) {
 
         LeaveRequest leave = getLeaveById(id);
@@ -263,6 +271,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('EMPLOYEE')")
     public LeaveResponse cancelOwn(UUID id) {
         User currentUser = userRepository
                 .findByIdAndOrganization_Id(tenantService.getUserId(), tenantService.getOrganizationId())
@@ -300,6 +309,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('EMPLOYEE')")
     public LeaveBalanceResponse getCurrentBalance() {
         User currentUser = userRepository
                 .findByIdAndOrganization_Id(tenantService.getUserId(), tenantService.getOrganizationId())
@@ -313,6 +323,7 @@ public class LeaveServiceImpl implements LeaveService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public LeaveBalanceResponse adjustBalance(UUID employeeId, AdjustLeaveBalanceRequest request) {
         if (tenantService.getRole() != UserRole.ADMIN) {
             throw new BusinessException("Only organization administrators can adjust leave balances.");
