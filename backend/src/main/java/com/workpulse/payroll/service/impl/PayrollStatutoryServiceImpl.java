@@ -44,7 +44,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         PayrollLegalParameter rules = snapshot != null && snapshot.getLegalParameterId() != null
                 ? legalParameterRepository.findById(snapshot.getLegalParameterId())
                     .orElseThrow(() -> new BusinessException("The original legal payroll rules are unavailable."))
-                : legalParameterRepository.findEffective(period.atEndOfMonth()).stream().findFirst()
+                : legalParameterRepository.findEffective(period.atDay(1)).stream().findFirst()
                     .orElseThrow(() -> new BusinessException("No statutory payroll rules are configured for this period."));
         List<PayrollTaxBracket> brackets = taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(rules.getTaxYear());
         if (brackets.isEmpty()) {
