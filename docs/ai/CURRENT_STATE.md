@@ -4,7 +4,7 @@
 
 ## Overall status
 
-**Pre-MVP / active development. Not production-ready.** The major HR workflows are implemented across backend and frontend, but several statutory-payroll, integration, end-to-end, data-upgrade and operational release gates remain open.
+**Pre-MVP / active development. Not production-ready.** The major HR workflows are implemented across backend and frontend. The current branch-head backend and frontend CI checks pass, but live provider integration, tenant-isolation breadth, upgrade validation, browser E2E and operational release gates remain open.
 
 ## Technology and structure
 
@@ -50,7 +50,7 @@
 - Employee profiles support standard 4/a and social-security-support status, employer incentive selection, meal/transport payment methods, paid days, minimum-wage exemption selection and previous-employer cumulative tax base/withholding.
 - Statutory snapshots retain the applied legal parameter ID and employee payroll profile inputs. V37 stores the actual monthly minimum-wage income-tax base and backfills existing snapshots so partial/zero-work months do not get treated as full months.
 - V37 initially adjusted the 2026 employer SGK base incorrectly; V39 restores the correct 21.75% SGK-only rate because the 2% employer unemployment contribution is calculated separately. Configured 2-point/5-point incentives are applied once against the SGK-only base.
-- The current statutory seed covers 2026 only. The 2027 gross minimum wage is officially 42,966.00 TL (daily 1,432.20 TL) from 2027-01-01, published by the Ministry of Labour and Social Security and the Official Gazette on 2026-12-25. The official Revenue Administration tariff page still lists 2026 as the current income-tax tariff; a complete 2027 income-tax tariff and all other effective-dated payroll parameters are not yet available in the repository. No partial 2027 legal parameter row is seeded. The payroll engine fails closed when no effective rule exists, rejects a rule whose tax year differs from the payroll period, and validates tax bracket year/order/continuity/rates/cumulative base tax before calculating. Add 2027 parameters only after the full applicable official rules are published and reviewed.
+- The current statutory seed covers 2026 only. The 2027 gross minimum wage is officially 42,966.00 TL (daily 1,432.20 TL) from 2027-01-01, published by the Ministry of Labour and Social Security and the Official Gazette on 2026-12-25. A complete 2027 income-tax tariff and all other effective-dated payroll parameters are not yet available in the repository, so no partial 2027 legal parameter row is seeded. The payroll engine fails closed when no effective rule exists, rejects a rule whose tax year differs from the payroll period, and validates tax bracket year/order/continuity/rates/cumulative base tax before calculating. The April 2026 meal SGK rule is implemented in V38/V40 with eligible-workday snapshots and regression coverage. Add 2027 parameters only after the full applicable official rules are published and reviewed.
 - The SGK meal-benefit exemption changed to 300 TL per eligible day effective 2026-04-17. V38 stores both effective rule periods; V40 snapshots benefit-eligible workday counts and uses completed attendance days to split April 2026 between the pre-change 158 TL/23.65% rule and the post-change 300 TL/100% meal-card rule. When no attendance records exist, April falls back to the earlier rule conservatively.
 - Employer incentive eligibility is currently selected in the employee payroll profile; organization-level legal eligibility evidence/approval is not automated.
 - No legal parameter administration/version approval screen exists. Legal rates are currently seeded through migrations.
@@ -69,7 +69,7 @@
 
 | Priority | Gap | Required exit |
 |---|---|---|
-| P0 | Statutory payroll correctness around 2026-04-17 meal SGK rule and incomplete 2027 legal parameters | Effective-dated legal rules, precise calculation and official-source regression fixtures |
+| P0 | Complete 2027 statutory payroll parameters are not yet available/seeded; 2027 payroll must remain blocked until verified rules exist | Add the complete effective-dated official parameter set, regression fixtures and SMMM/legal review before enabling 2027 payroll |
 | P0 | Tenant/sensitive-data isolation coverage is incomplete | Negative cross-tenant tests across every module, payroll, exports, documents and support |
 | P1 | Migration upgrade path has not been validated against representative existing data | Clean install plus upgrade test from a representative pre-V37 database |
 | P0 | S3-compatible storage is not yet live-verified | Provision private R2 bucket and scoped token; pass application-level S3 authorization and isolated recovery tests |
@@ -83,7 +83,7 @@
 
 - Active development branch: `development/workpulse-mvp`.
 - Draft pull request: #2, currently based on `documentation/update`; documentation pull request #1 targets `main`. Merge/retarget order must be reconciled before final integration.
-- CI is authoritative for each commit. The backend CI no longer attempts to pull the unavailable MinIO image; it validates Compose and shell syntax, then runs the backend build/tests. This is not storage integration verification. Do not mark a change verified until the latest backend and frontend workflows for the branch head have completed successfully.
+- Latest verified branch head: `f51673ba24701a255d7b835aa544c6190b454342`. Backend CI run `51801139623` and frontend CI run `51801139602` both completed successfully. Backend checks include Compose validation, backup/restore shell syntax, Maven build and unit tests; frontend checks include regression tests, build, lint and preview smoke checks. These results do not prove live R2 connectivity, production deployment, or a full browser E2E journey. Recheck CI after every subsequent commit.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
