@@ -6,6 +6,7 @@ import com.workpulse.employee.dto.request.OffboardEmployeeRequest;
 import com.workpulse.employee.dto.request.RehireEmployeeRequest;
 import com.workpulse.employee.dto.request.UpdateEmployeeRequest;
 import com.workpulse.employee.dto.response.EmployeeResponse;
+import com.workpulse.employee.dto.response.EmployeeEmploymentPeriodResponse;
 import com.workpulse.employee.dto.response.ManagerTeamMemberResponse;
 import com.workpulse.employee.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -17,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -54,6 +56,12 @@ public class EmployeeController {
     @Operation(summary = "Get the authenticated manager's team without compensation data")
     public PageResponse<ManagerTeamMemberResponse> findMyTeam(Pageable pageable) {
         return PageResponse.from(employeeService.findMyTeam(pageable));
+    }
+
+    @GetMapping("/{id}/employment-periods")
+    @Operation(summary = "Get employee employment history")
+    public List<EmployeeEmploymentPeriodResponse> findEmploymentPeriods(@PathVariable UUID id) {
+        return employeeService.findEmploymentPeriods(id);
     }
 
     @GetMapping("/{id}")
