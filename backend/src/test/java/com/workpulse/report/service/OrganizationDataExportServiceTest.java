@@ -99,7 +99,7 @@ class OrganizationDataExportServiceTest {
         when(user.getOrganizationOwner()).thenReturn(true);
         when(organizationRepository.findById(organizationId)).thenReturn(Optional.of(organization));
         when(organization.getId()).thenReturn(organizationId);
-        when(organization.getName()).thenReturn("Test Company");
+        when(organization.getName()).thenReturn(" \t=1+1");
         when(organization.getEmail()).thenReturn("owner@example.com");
         when(organization.getPhone()).thenReturn("5550000000");
         when(organization.getTimezone()).thenReturn("Europe/Istanbul");
@@ -123,11 +123,15 @@ class OrganizationDataExportServiceTest {
 
         List<String> entries = new ArrayList<>();
         String employeeCsv = null;
+        String organizationCsv = null;
         String payrollCsv = null;
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(output.toByteArray()), StandardCharsets.UTF_8)) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 entries.add(entry.getName());
+                if (entry.getName().equals("organization.csv")) {
+                    organizationCsv = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+                }
                 if (entry.getName().equals("employees.csv")) {
                     employeeCsv = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
                 }
@@ -141,6 +145,7 @@ class OrganizationDataExportServiceTest {
                 "organization.csv", "branches.csv", "departments.csv", "users.csv", "employees.csv", "leaves.csv", "leave-balance-ledger.csv",
                 "attendance.csv", "attendance-corrections.csv", "shifts.csv", "payroll.csv",
                 "payroll-periods.csv", "documents.csv", "export-metadata.csv")));
+        assertTrue(organizationCsv != null && organizationCsv.contains("\"' \\t=1+1\""));
         assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
         assertTrue(payrollCsv != null && payrollCsv.contains("\"employee_sgk\"") && payrollCsv.contains("\"employer_total_cost\""));
         verify(fileStorageService, never()).load(any());
