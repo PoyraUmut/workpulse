@@ -5,7 +5,7 @@ Backend contains JUnit 5/Mockito service tests across multiple modules plus Post
 
 ## Test layers
 - Backend unit: JUnit 5 + Mockito.
-- Backend integration target: Spring Boot Test against PostgreSQL; the current CI PostgreSQL-backed tests cover selected migrations and constraints, including V41 payroll, V42 shift/attendance/leave and V43 document/invitation relationships. Integration tests reject a shift assigned across organizations, a correction for an attendance owned by another employee, a leave ledger entry whose employee/organization pair differs, a ledger entry linked to another employee's leave request, a document assigned across organizations and an invitation issued for an employee in another organization. Broader representative-data upgrade coverage remains outstanding.
+- Backend integration target: Spring Boot Test against PostgreSQL; the current CI PostgreSQL-backed tests cover selected migrations and constraints, including V41 payroll, V42 shift/attendance/leave, V43 document/invitation and V44 employee-to-department/branch/manager relationships. Integration tests reject a shift assigned across organizations, a correction for an attendance owned by another employee, a leave ledger entry whose employee/organization pair differs, a ledger entry linked to another employee's leave request, a document assigned across organizations and an invitation issued for an employee in another organization. Broader representative-data upgrade coverage remains outstanding.
 - API/security target: MockMvc + Spring Security Test, alongside the existing service-level authorization regression tests.
 - Frontend component target: Vitest + React Testing Library.
 - End-to-end target: Playwright.
@@ -17,6 +17,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - Database composite foreign keys reject salary history, statutory payroll profiles and payroll adjustments whose employee and organization do not match; payroll adjustment source/target payroll references must belong to the same employee.
 - V42 enforces employee/organization consistency for shift assignments and leave ledger entries, requires assigned shifts to belong to the same organization, and binds attendance corrections and leave-ledger usage entries to their owning employee.
 - V43 enforces employee/organization consistency for documents and invitation tokens.
+- V44 enforces same-organization employee relationships to departments, primary branches and optional direct managers. PostgreSQL integration tests reject each cross-organization relationship and verify the three constraints are installed.
 - JWT userId/orgId/role mismatch rejected; disabled user and role change invalidate stale authority.
 - Employee can access only own data.
 - Manager restricted to assigned branch/department; salary denied absent explicit permission.
@@ -56,7 +57,7 @@ The CI browser suite currently covers required login fields, native email-format
 
 ### Employee relationship tenant integrity
 
-Migration V44 adds composite foreign keys for employee-to-department, employee-to-branch and employee-to-manager relationships. The PostgreSQL migration integration suite verifies that inserting an employee with a department, branch or manager from another organization is rejected. These database constraints complement, but do not replace, backend tenant-scoped authorization and repository queries.
+Migration V44 adds composite foreign keys for employee-to-department, employee-to-branch and employee-to-manager relationships. The PostgreSQL migration integration suite verifies that inserting an employee with a department, branch or manager from another organization is rejected. These database constraints complement, but do not replace, backend tenant-scoped authorization and repository queries. The bounded MVP tenant-isolation baseline is considered closed after the reviewed module-boundary pass, targeted negative tests and successful backend/frontend CI on `dd26b32405c768d13ba78e8d96c0cf899227e87f`. This closure is not a claim of exhaustive API fuzzing or backend-connected E2E; those remain separate roadmap items. Reopen the baseline only for a new reproducible defect or a changed access path.
 
 ## Tenant context lifecycle
 
