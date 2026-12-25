@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `development/workpulse-mvp` — active MVP completion branch. This document describes the code on that branch, not the production release. Flyway migrations currently run through V45. The branch is under the open draft pull request #2 and is not yet merged to `main`.
+**Snapshot:** `workpulse/rehire-history`, based on `development/workpulse-mvp` at `81b6780`. This review branch includes Flyway V45 and is not a production release. Its base development branch is under draft PR #2 and is not yet merged to `main`.
 
 ## Overall status
 
@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V45.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V45 on this review branch (base development branch: V1–V44).
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
@@ -105,7 +105,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 ## Branch and verification notes
 
 - Active development branch: `development/workpulse-mvp`.
-- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. PR #3 (finalization documentation/department editing) and PR #4 (offboarding session revocation) have been merged into development. Employee lifecycle and rehire work is under review on `workpulse/rehire-history`. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
+- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. PR #3 (finalization documentation/department editing) and PR #4 (offboarding session revocation) have been merged into development. Employee lifecycle and rehire work is under review in PR #5 on `workpulse/rehire-history`; its CI results are pending. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
 - Latest reviewed development commit: `81b67805e7ed8b39126b019c9e8ce5846831ad2f` (2026-12-25). The employee lifecycle PR head `afa1057` passed Backend CI and Frontend CI (2/2); the merged development head should be rechecked after this finalization branch is merged. Backend verification includes Compose validation, backup/restore shell syntax, Maven build/tests and selected PostgreSQL migration/constraint tests. Frontend verification includes Node regression tests, production build, route smoke checks, Playwright Chromium checks and lint. Browser API responses are mocked; these results do not prove all live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
