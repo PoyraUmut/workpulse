@@ -57,6 +57,11 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         }
 
         BigDecimal gross = money(payroll.getGrossSalary());
+        BigDecimal minimumBaseForDays = rules.getMinimumWageGross()
+                .multiply(BigDecimal.valueOf(workedDays)).divide(THIRTY, 2, RoundingMode.HALF_UP);
+        if (workedDays > 0 && money(payroll.getBaseSalary()).compareTo(minimumBaseForDays) < 0) {
+            throw new BusinessException("The prorated base salary cannot be below the statutory minimum wage.");
+        }
         BigDecimal days = BigDecimal.valueOf(workedDays);
         BigDecimal meal = money(payroll.getMealAllowance());
         BigDecimal transport = money(payroll.getTransportAllowance());

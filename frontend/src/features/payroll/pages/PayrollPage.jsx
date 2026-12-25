@@ -393,7 +393,7 @@ export default function PayrollPage() {
             <input required min="0" max="30" step="1" type="number" value={payrollWorkedDays} onChange={(event) => setPayrollWorkedDays(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
           <label className="space-y-1 text-sm text-slate-600">
-            <span>Temel ücret (₺)</span>
+            <span>Brüt temel ücret (₺)</span>
             <input required min="0" step="0.01" type="number" value={baseSalary} readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5" />
             <span className="block text-xs text-slate-400">Dönem ücret geçmişinden otomatik alınır; aşağıdan yeni ücret tanımlayabilirsiniz.</span>
           </label>
