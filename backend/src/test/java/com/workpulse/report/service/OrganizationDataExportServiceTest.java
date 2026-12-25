@@ -1,6 +1,7 @@
 package com.workpulse.report.service;
 
 import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.attendance.repository.AttendanceCorrectionRepository;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
@@ -9,9 +10,11 @@ import com.workpulse.document.repository.DocumentRepository;
 import com.workpulse.document.storage.FileStorageService;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.leave.repository.LeaveRepository;
+import com.workpulse.leave.repository.LeaveBalanceEntryRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,11 +58,17 @@ class OrganizationDataExportServiceTest {
     @Mock
     private LeaveRepository leaveRepository;
     @Mock
+    private LeaveBalanceEntryRepository leaveBalanceEntryRepository;
+    @Mock
     private AttendanceRepository attendanceRepository;
+    @Mock
+    private AttendanceCorrectionRepository attendanceCorrectionRepository;
     @Mock
     private ShiftAssignmentRepository shiftAssignmentRepository;
     @Mock
     private PayrollRepository payrollRepository;
+    @Mock
+    private PayrollPeriodRepository payrollPeriodRepository;
     @Mock
     private DocumentRepository documentRepository;
     @Mock
@@ -89,9 +98,12 @@ class OrganizationDataExportServiceTest {
         when(organization.getStatus()).thenReturn(null);
         when(employeeRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(leaveRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(leaveBalanceEntryRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(attendanceRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(attendanceCorrectionRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(shiftAssignmentRepository.findAllForOrganization(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(payrollRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(payrollPeriodRepository.findAllByOrganization_Id(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
         when(documentRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -110,8 +122,9 @@ class OrganizationDataExportServiceTest {
         }
 
         assertTrue(entries.containsAll(List.of(
-                "organization.csv", "employees.csv", "leaves.csv", "attendance.csv",
-                "shifts.csv", "payroll.csv", "documents.csv", "export-metadata.csv")));
+                "organization.csv", "employees.csv", "leaves.csv", "leave-balance-ledger.csv",
+                "attendance.csv", "attendance-corrections.csv", "shifts.csv", "payroll.csv",
+                "payroll-periods.csv", "documents.csv", "export-metadata.csv")));
         assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
         verify(fileStorageService, never()).load(any());
     }
