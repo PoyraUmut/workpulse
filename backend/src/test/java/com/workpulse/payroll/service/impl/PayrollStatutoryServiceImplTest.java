@@ -90,6 +90,7 @@ class PayrollStatutoryServiceImplTest {
         rules.setMealIncomeTaxExemptionDaily(new BigDecimal("300.00"));
         rules.setTransportIncomeTaxExemptionDaily(new BigDecimal("158.00"));
         rules.setMealSgkExemptionDaily(new BigDecimal("158.00"));
+        rules.setMealSgkExemptionRate(new BigDecimal("23.6500"));
         rules.setEmployerSgkIncentiveRate(BigDecimal.ZERO);
         rules.setEmployerTwoPointIncentiveRate(new BigDecimal("2.0000"));
         rules.setEmployerManufacturingIncentiveRate(new BigDecimal("5.0000"));
@@ -163,6 +164,21 @@ class PayrollStatutoryServiceImplTest {
         assertEquals(new BigDecimal("3000.00"), snapshot.getNonCashBenefits());
         assertEquals(new BigDecimal("37140.67"), payroll.getNetSalary());
         assertEquals(20, snapshot.getWorkedDays());
+    }
+
+    @Test
+    void calculateAndSave_shouldApplyTheEffectiveFullMealCardSgkExemptionRate() {
+        profile.setMealPaymentType(EmployeePayrollProfile.MealPaymentType.MEAL_CARD);
+        rules.setMealSgkExemptionDaily(new BigDecimal("300.00"));
+        rules.setMealSgkExemptionRate(new BigDecimal("100.0000"));
+        Payroll payroll = payroll(new BigDecimal("42000.00"));
+        payroll.setMealAllowance(new BigDecimal("9000.00"));
+        payroll.setGrossSalary(new BigDecimal("51000.00"));
+
+        PayrollStatutorySnapshot snapshot = service.calculateAndSave(payroll, 30);
+
+        assertEquals(new BigDecimal("42000.00"), snapshot.getSgkBase());
+        assertEquals(new BigDecimal("9000.00"), snapshot.getNonCashBenefits());
     }
 
     @Test
