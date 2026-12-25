@@ -77,6 +77,22 @@ class RefreshTokenServiceTest {
         verify(repository, never()).save(any(RefreshToken.class));
     }
 
+    @Test
+    void rotateRejectsAndRevokesRefreshTokenWhenUserIsDisabled() throws Exception {
+        String rawToken = "disabled-user-refresh-token";
+        User user = mock(User.class);
+        when(user.getEnabled()).thenReturn(false);
+        RefreshToken current = new RefreshToken();
+        current.setUser(user);
+        current.setExpiresAt(LocalDateTime.now().plusDays(1));
+        when(repository.findActiveByTokenHashForUpdate(hash(rawToken))).thenReturn(Optional.of(current));
+
+        assertThrows(BusinessException.class, () -> service.rotate(rawToken));
+
+        assertNotNull(current.getRevokedAt());
+        verify(repository, never()).save(any(RefreshToken.class));
+    }
+
     private String hash(String token) throws Exception {
         return HexFormat.of().formatHex(
                 MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8))
