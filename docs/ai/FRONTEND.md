@@ -1,7 +1,7 @@
 # Frontend Architecture and UX
 
 ## Current implementation
-React 19 + Vite 8 + React Router 7; Redux Toolkit, TanStack Query, Axios, React Hook Form, Tailwind, Lucide, Recharts and Sonner. Providers, guest/protected route wrappers, Login/Register pages, auth session and Axios interceptors exist. Session uses browser `sessionStorage`. Dashboard displays active employees, present, pending leave, absent, recent activity and quick links. Employee, leave, attendance, shifts, payroll, branches, departments, documents, notifications and support tickets have connected feature pages. The notification inbox supports all/unread filters, mark-as-read and delete actions; the app header displays unread count. Document workspace supports employee self-upload and own-document access, manager direct-report access excluding contract/identity categories, and administrator organization-wide upload/list/delete. Other workflows and full E2E validation remain incomplete. Scripts are dev/build/lint/preview; no dedicated Vitest/RTL/Playwright setup. Frontend is not in Compose.
+React 19 + Vite 8 + React Router 7; Redux Toolkit, TanStack Query, Axios, React Hook Form, Tailwind, Lucide, Recharts and Sonner. Providers, guest/protected route wrappers, Login/Register pages, auth session and Axios interceptors exist. Session uses browser `sessionStorage`; explicit logout calls the server-side revocation endpoint before clearing local state. Dashboard displays active employees, present, pending leave, absent, recent activity and quick links. Employee, leave, attendance, shifts, payroll, branches, departments, documents, notifications and support tickets have connected feature pages. The notification inbox supports all/unread filters, mark-as-read and delete actions; the app header displays unread count. Document workspace supports employee self-upload and own-document access, manager direct-report access excluding contract/identity categories, and administrator organization-wide upload/list/delete. Other workflows and full E2E validation remain incomplete. Scripts are dev/build/lint/preview; no dedicated Vitest/RTL/Playwright setup. Frontend is not in Compose.
 
 ## Target navigation
 Role-aware: Overview; People (employees/branches/departments); Time (attendance/shifts/schedules/calendar); Leave (requests/balances/policies); Compensation (own summary or authorized administration); Documents; Reports/exports; Notifications; Organization settings; Subscription/support for Owner/Admin. Employee sees only own profile, shifts, attendance, leave, permitted documents, published pay summary and notifications.
@@ -52,3 +52,9 @@ A route/placeholder is not a feature. Completion includes API integration, state
 - Platform Super Admin can review the cross-organization queue, read conversations, reply and update ticket status.
 - The /support page adapts to the authenticated role. Employees and managers are directed to contact their organization administrator.
 - Ticket data and message access are enforced by backend role checks and organization-scoped repository queries; hiding the navigation item is not the authorization boundary.
+
+
+## Session revocation
+- The logout action calls `POST /api/v1/auth/logout` before clearing the browser session.
+- The backend increments the user's persisted token version, so all existing access tokens for that user are rejected on subsequent requests.
+- If the network call fails, the frontend still clears its local session and informs the user that server-side revocation could not be confirmed.
