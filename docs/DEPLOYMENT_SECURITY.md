@@ -8,11 +8,7 @@ The Compose stack reads the project-root `.env` file, matching the repository's 
 cp .env.example .env
 ```
 
-Replace every placeholder with real values before starting the stack. For the full Compose stack, `DB_URL` must use the hostname `postgres`:
-
-```env
-DB_URL=jdbc:postgresql://postgres:5432/workpulse
-```
+Replace every placeholder with real values before starting the stack. The Compose configuration overrides `DB_URL` to use the internal PostgreSQL service hostname. The production profile reads database credentials from `DB_USERNAME` / `DB_PASSWORD`, falling back to `POSTGRES_USER` / `POSTGRES_PASSWORD` for the Compose stack.
 
 Use a unique, randomly generated database password and a JWT signing secret of at least 32 bytes. Configure SMTP credentials from the mail provider. Do not commit `.env`.
 
