@@ -167,6 +167,7 @@ class PayrollServiceImplTest {
         assertEquals("BASE_SALARY", response.getComponents().get(0).getCode());
         assertEquals("EARNING", response.getComponents().get(0).getType());
         assertEquals("MEAL_ALLOWANCE", response.getComponents().get(3).getCode());
+        verify(statutoryService).calculateAndSave(any(Payroll.class), org.mockito.ArgumentMatchers.eq(30));
         assertEquals("TRANSPORT_ALLOWANCE", response.getComponents().get(4).getCode());
         assertEquals("DEDUCTION", response.getComponents().get(5).getType());
     }
