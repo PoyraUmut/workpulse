@@ -46,6 +46,9 @@
 
 ## Payroll — current implementation and known gaps
 
+- **MVP scope decision (2026-12-25):** Treat the existing 2026 payroll workflow and statutory engine as implemented for the current MVP; do not add further payroll features or reopen its architecture unless a reproducible defect is found. Keep 2027 payroll unavailable until the complete official year-specific tax, SGK and incentive parameters are published, seeded and validated. This does not represent SMMM/legal certification or approval for statutory filing.
+
+
 - The statutory engine calculates gross earnings, paid-day proration, SGK base limits, employee SGK/unemployment premiums, cumulative wage income tax, minimum-wage income-tax exemption, stamp tax, employer premiums, configured incentives, net salary and employer total cost.
 - Employee profiles support standard 4/a and social-security-support status, employer incentive selection, meal/transport payment methods, paid days, minimum-wage exemption selection and previous-employer cumulative tax base/withholding.
 - Statutory snapshots retain the applied legal parameter ID and employee payroll profile inputs. V37 stores the actual monthly minimum-wage income-tax base and backfills existing snapshots so partial/zero-work months do not get treated as full months.
