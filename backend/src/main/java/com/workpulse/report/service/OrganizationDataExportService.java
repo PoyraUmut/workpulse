@@ -3,6 +3,8 @@ package com.workpulse.report.service;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.attendance.repository.AttendanceCorrectionRepository;
 import com.workpulse.auth.entity.User;
+import com.workpulse.branch.repository.BranchRepository;
+import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.common.exception.ResourceNotFoundException;
@@ -49,6 +51,8 @@ public class OrganizationDataExportService {
     private final TenantService tenantService;
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
+    private final BranchRepository branchRepository;
+    private final DepartmentRepository departmentRepository;
     private final EmployeeRepository employeeRepository;
     private final LeaveRepository leaveRepository;
     private final LeaveBalanceEntryRepository leaveBalanceEntryRepository;
@@ -84,6 +88,18 @@ public class OrganizationDataExportService {
                         organization.getPhone(), organization.getTimezone(), organization.getCurrency(),
                         organization.getStatus());
             });
+
+            writePages(zip, "branches.csv", new String[]{"branch_id", "name", "address", "phone", "status", "created_at"},
+                    pageable -> branchRepository.findAllByOrganizationId(organization.getId(), pageable),
+                    (writer, branch) -> writeRow(writer,
+                            branch.getId(), branch.getName(), branch.getAddress(), branch.getPhone(),
+                            branch.getStatus(), branch.getCreatedAt()));
+
+            writePages(zip, "departments.csv", new String[]{"department_id", "name", "description", "status", "created_at"},
+                    pageable -> departmentRepository.findAllByOrganizationId(organization.getId(), pageable),
+                    (writer, department) -> writeRow(writer,
+                            department.getId(), department.getName(), department.getDescription(),
+                            department.getStatus(), department.getCreatedAt()));
 
             writePages(zip, "employees.csv", new String[]{"employee_id", "first_name", "last_name", "email", "phone", "job_title", "hire_date", "status", "salary", "is_owner", "is_manager", "department", "branch", "manager", "created_at"},
                     pageable -> employeeRepository.findAllByOrganizationId(organization.getId(), pageable),
@@ -134,7 +150,7 @@ public class OrganizationDataExportService {
                             correction.getDecisionNote(), correction.getCreatedAt()));
 
             writePages(zip, "shifts.csv", new String[]{"assignment_id", "employee_id", "employee_name", "shift_name", "shift_start_time", "shift_end_time", "start_at", "end_at", "active", "created_at"},
-                    pageable -> shiftAssignmentRepository.findAllForOrganization(organization.getId(), pageable),
+                    pageable -> shiftAssignmentRepository.findAllByOrganization_Id(organization.getId(), pageable),
                     (writer, assignment) -> writeRow(writer,
                             assignment.getId(), assignment.getEmployee().getId(),
                             assignment.getEmployee().getFullName(), assignment.getShift().getName(),
@@ -162,7 +178,7 @@ public class OrganizationDataExportService {
             writeCsv(zip, "export-metadata.csv", writer -> writeRow(writer,
                     "generated_at_utc", "organization_id", "format", "included_data",
                     LocalDateTime.now(ZoneOffset.UTC), organization.getId(), "CSV and original document files",
-                    "organization, employees, leaves, leave balance ledger, attendance, attendance corrections, shifts, payroll, payroll periods, document manifest and files"));
+                    "organization, branches, departments, employees, leaves, leave balance ledger, attendance, attendance corrections, all shift assignments, payroll, payroll periods, document manifest and files"));
             zip.finish();
         }
     }
