@@ -20,6 +20,7 @@
 - Organization onboarding, organization settings, branches and departments.
 - Employee management, invitations/activation/renewal, manager relationships and offboarding.
 - Leave requests, manager/admin approval, cancellation, working-day and holiday calculations, annual leave ledger and balance adjustments. Regression tests enforce Manager direct-report-only leave listing and prevent employees from cancelling another employee's request.
+- The stateless API security chain returns HTTP 401 for unauthenticated requests through an explicit authentication entry point.
 - A live HTTP integration test boots the Spring application on a random port and verifies unauthenticated access to the employee leave API is rejected by the real security chain; authenticated browser-to-database leave workflows remain future work.
 - Annual leave ledger operations now take a PostgreSQL pessimistic write lock on the employee row before checking or changing the yearly balance. Approval deductions, cancellation reversals, balance adjustments and lazy allocation are serialized per employee to prevent concurrent requests from spending the same balance. Service regression tests cover lock-before-ledger access; verify PostgreSQL behavior in CI.
 
