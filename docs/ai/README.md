@@ -9,7 +9,8 @@ Bu klasör WorkPulse için **tek ve güncel ürün/teknik referansıdır**. Kodu
 3. [ARCHITECTURE.md](ARCHITECTURE.md) ve [AUTH.md](AUTH.md) — mimari, güvenlik ve tenant izolasyonu
 4. [DOMAIN.md](DOMAIN.md) ve [DATABASE.md](DATABASE.md) — iş akışları ve veri modeli
 5. İlgili iş için [API.md](API.md) ve [FRONTEND.md](FRONTEND.md)
-6. [TESTING.md](TESTING.md), [ROADMAP.md](ROADMAP.md) ve [DEVELOPMENT.md](DEVELOPMENT.md)
+6. [FINALIZATION.md](FINALIZATION.md) — tek yürütme ve pilot/production çıkış kontrol listesi
+7. [TESTING.md](TESTING.md), [ROADMAP.md](ROADMAP.md) ve [DEVELOPMENT.md](DEVELOPMENT.md)
 
 ## Belge sahipliği
 
@@ -21,6 +22,7 @@ Bu klasör WorkPulse için **tek ve güncel ürün/teknik referansıdır**. Kodu
 - API: mevcut endpoint'ler ile hedef API taslağının ayrımı
 - FRONTEND: mevcut ekranlar ve hedef UX kuralları
 - ROADMAP: geliştirme sırası ve bağımlılıklar
+- FINALIZATION: kod, CI, canlı servis, kurtarma ve pilot çıkış kapılarının tek takip listesi
 - TESTING: test kapsamı ve kabul kapıları
 - DEVELOPMENT: AI agent çalışma protokolü
 
