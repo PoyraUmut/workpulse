@@ -155,7 +155,7 @@ class TenantRelationshipMigrationIntegrationTest {
                 insert into branches (id, organization_id, name, status, created_at, updated_at)
                 values (?, ?, ?, ?, ?, ?)
                 """,
-                branchId, organizationId, "Tenant Test Branch", "ACTIVE", now, now
+                branchId, organizationId, "Tenant Test Branch " + branchId, "ACTIVE", now, now
         );
         jdbcTemplate.update(
                 """
