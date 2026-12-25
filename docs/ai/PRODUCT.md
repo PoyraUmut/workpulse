@@ -7,9 +7,9 @@ WorkPulse is a straightforward multi-tenant HR/workforce SaaS for SMBs initially
 - Platform Super Admin: plans, subscriptions, payment review and support; no default tenant-private-data access.
 - Company Owner: full access to own organization and subscription.
 - Admin/HR: HR operations; sensitive salary access requires explicit permission.
-- Manager: assigned branch/department scope; no salary access by default.
+- Manager: may manage only explicitly assigned direct reports in the MVP; branch and department are employee attributes and filters, not independent access grants. No salary access by default.
 - Employee: own profile, shifts, attendance, leave, permitted documents and published pay summary.
-No separate Department Manager role; use Manager with scopes.
+No separate Department Manager role. MVP Manager authorization is direct-report-only; branch/department-scoped manager permissions are deferred until explicitly implemented and tested.
 
 ## MVP modules
 Organization setup; branches/departments; employee lifecycle; leave policies/requests/balances; work schedules and shifts; attendance and corrections; compensation and Turkish statutory payroll calculations for supported profiles; documents; in-app/email notifications; dashboards/reports/exports; monthly period close; 30-day trial, subscriptions, manual payments and support tickets.
