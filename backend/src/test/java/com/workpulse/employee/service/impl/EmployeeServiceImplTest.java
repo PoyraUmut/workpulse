@@ -67,9 +67,12 @@ class EmployeeServiceImplTest {
  @Test void offboard_shouldMarkEmployeeInactiveAndDisableLinkedUser() {
   UUID orgId=UUID.randomUUID(), id=UUID.randomUUID();
   Employee employee=mock(Employee.class);
+  Organization organization=mock(Organization.class);
   EmployeeEmploymentPeriod period=mock(EmployeeEmploymentPeriod.class);
   User user=mock(User.class);
   when(employee.getId()).thenReturn(id);
+  when(employee.getOrganization()).thenReturn(organization);
+  when(organization.getTimezone()).thenReturn("Europe/Istanbul");
   when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
   when(employee.getFirstName()).thenReturn("Ada");
   when(employee.getLastName()).thenReturn("Lovelace");
@@ -165,6 +168,7 @@ class EmployeeServiceImplTest {
   when(employee.getLastName()).thenReturn("Lovelace");
   when(employee.getOrganization()).thenReturn(organization);
   when(organization.getId()).thenReturn(orgId);
+  when(organization.getTimezone()).thenReturn("Europe/Istanbul");
   when(employee.getDepartment()).thenReturn(department);
   when(department.getId()).thenReturn(departmentId);
   when(employee.getBranch()).thenReturn(branch);
