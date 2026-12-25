@@ -238,33 +238,6 @@ export default function PayrollPage() {
         )}
       </section>
 
-      {employeeId ? (
-        <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div>
-            <h2 className="font-semibold text-slate-800">Ücret geçmişi · {selectedEmployee?.firstName} {selectedEmployee?.lastName}</h2>
-            <p className="mt-1 text-sm text-slate-500">Bordro oluşturulurken ilgili dönemde geçerli olan temel ücret otomatik seçilir. Oluşturulmuş bordrolar geriye dönük değişmez.</p>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-2">Geçerlilik başlangıcı</th><th className="px-4 py-2">Ücret</th><th className="px-4 py-2">Açıklama</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">
-                {(salaryHistoryQuery.data ?? []).map((entry) => <tr key={entry.id}><td className="px-4 py-3">{entry.effectiveFrom}</td><td className="px-4 py-3 font-medium">{formatMoney(entry.salary)}</td><td className="px-4 py-3 text-slate-600">{entry.reason}</td></tr>)}
-                {!salaryHistoryQuery.isLoading && (salaryHistoryQuery.data ?? []).length === 0 ? <tr><td colSpan="3" className="px-4 py-4 text-center text-slate-500">Henüz ücret geçmişi bulunmuyor.</td></tr> : null}
-              </tbody>
-            </table>
-          </div>
-          <form onSubmit={submitSalaryHistory} className="grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-4">
-            <label className="space-y-1 text-sm text-slate-600"><span>Geçerlilik başlangıcı</span><input required type="date" value={salaryEffectiveFrom} onChange={(event) => setSalaryEffectiveFrom(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
-            <label className="space-y-1 text-sm text-slate-600"><span>Yeni temel ücret (₺)</span><input required min="0" step="0.01" type="number" value={salaryAmount} onChange={(event) => setSalaryAmount(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
-            <label className="space-y-1 text-sm text-slate-600 md:col-span-2"><span>Değişiklik nedeni</span><input required maxLength={500} value={salaryReason} onChange={(event) => setSalaryReason(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
-            <div className="md:col-span-4">
-              <button type="submit" disabled={createSalaryHistory.isPending || !salaryAmount || !salaryReason.trim()} className="rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{createSalaryHistory.isPending ? "Kaydediliyor..." : "Ücret değişikliğini kaydet"}</button>
-              {createSalaryHistory.error ? <p role="alert" className="mt-2 text-sm text-red-700">{createSalaryHistory.error.response?.data?.message ?? "Ücret geçmişi kaydedilemedi."}</p> : null}
-            </div>
-          </form>
-        </section>
-      ) : null}
-
       <form onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-slate-800">Yeni bordro oluştur</h2>
         {periodQuery.data?.status === "CLOSED" ? <p className="text-sm text-amber-700">Seçilen dönem kapalı. Bu döneme yeni bordro eklenemez.</p> : null}

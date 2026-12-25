@@ -4,6 +4,9 @@ import com.workpulse.common.dto.PageResponse;
 import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.dto.response.PayrollResponse;
 import com.workpulse.payroll.dto.response.PayrollPeriodResponse;
+import com.workpulse.payroll.dto.request.CreatePayrollAdjustmentRequest;
+import com.workpulse.payroll.dto.response.PayrollAdjustmentResponse;
+import java.util.List;
 import com.workpulse.payroll.service.PayrollService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -92,6 +95,34 @@ public class PayrollController {
             @PathVariable UUID payrollId
     ) {
         return payrollService.approve(payrollId);
+    }
+
+    @GetMapping("/{payrollId}/adjustments")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<PayrollAdjustmentResponse> getAdjustments(@PathVariable UUID payrollId) {
+        return payrollService.getAdjustments(payrollId);
+    }
+
+    @PostMapping("/{payrollId}/adjustments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
+    public PayrollAdjustmentResponse createAdjustment(
+            @PathVariable UUID payrollId,
+            @Valid @RequestBody CreatePayrollAdjustmentRequest request
+    ) {
+        return payrollService.createAdjustment(payrollId, request);
+    }
+
+    @PostMapping("/adjustments/{adjustmentId}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PayrollAdjustmentResponse approveAdjustment(@PathVariable UUID adjustmentId) {
+        return payrollService.approveAdjustment(adjustmentId);
+    }
+
+    @PostMapping("/adjustments/{adjustmentId}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public PayrollAdjustmentResponse rejectAdjustment(@PathVariable UUID adjustmentId) {
+        return payrollService.rejectAdjustment(adjustmentId);
     }
 
     @PostMapping("/{payrollId}/pay")

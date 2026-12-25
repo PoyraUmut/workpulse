@@ -16,6 +16,12 @@ import com.workpulse.payroll.dto.request.CreatePayrollRequest;
 import com.workpulse.payroll.dto.response.PayrollResponse;
 import com.workpulse.payroll.entity.Payroll;
 import com.workpulse.payroll.entity.PayrollPeriod;
+import com.workpulse.payroll.entity.PayrollAdjustment;
+import com.workpulse.payroll.enums.PayrollAdjustmentStatus;
+import com.workpulse.payroll.enums.PayrollAdjustmentType;
+import com.workpulse.payroll.dto.request.CreatePayrollAdjustmentRequest;
+import com.workpulse.payroll.dto.response.PayrollAdjustmentResponse;
+import com.workpulse.payroll.repository.PayrollAdjustmentRepository;
 import com.workpulse.payroll.enums.PayrollPeriodStatus;
 import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.payroll.dto.response.PayrollPeriodResponse;
@@ -41,6 +47,8 @@ import java.time.YearMonth;
 import java.time.LocalDateTime;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
+import java.util.List;
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
@@ -48,6 +56,7 @@ import java.util.UUID;
 public class PayrollServiceImpl implements PayrollService {
 
     private final PayrollRepository payrollRepository;
+    private final PayrollAdjustmentRepository adjustmentRepository;
     private final EmployeeSalaryHistoryRepository salaryHistoryRepository;
     private final PayrollPeriodRepository payrollPeriodRepository;
     private final AttendanceRepository attendanceRepository;
@@ -107,6 +116,13 @@ public class PayrollServiceImpl implements PayrollService {
         Payroll payroll = PayrollMapper.toEntity(request, employee);
         payroll.setBaseSalary(effectiveSalary);
         payroll.setPayrollPeriod(normalizedPeriod);
+        List<PayrollAdjustment> applicableAdjustments = adjustmentRepository
+                .findAllByEmployee_IdAndOrganization_IdAndAdjustmentPeriodAndStatusAndAppliedPayrollIsNull(
+                        employee.getId(), organizationId, normalizedPeriod, PayrollAdjustmentStatus.APPROVED
+                );
+        for (PayrollAdjustment adjustment : applicableAdjustments) {
+            applyAdjustmentAmount(payroll, adjustment);
+        }
         Long approvedOvertimeMinutes = attendanceRepository.sumApprovedOvertimeMinutes(
                 employee.getId(),
                 organizationId,
@@ -119,6 +135,10 @@ public class PayrollServiceImpl implements PayrollService {
         calculatePayroll(payroll);
 
         Payroll savedPayroll = payrollRepository.save(payroll);
+        applicableAdjustments.forEach(adjustment -> adjustment.setAppliedPayroll(savedPayroll));
+        if (!applicableAdjustments.isEmpty()) {
+            adjustmentRepository.saveAll(applicableAdjustments);
+        }
 
         auditLogService.log(
                 AuditModule.PAYROLL,
@@ -284,6 +304,151 @@ public class PayrollServiceImpl implements PayrollService {
         return new PayrollPeriodResponse(year, month, record.getStatus(), payrollCount, paidCount, record.getClosedAt());
     }
 
+
+    @Override
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<PayrollAdjustmentResponse> getAdjustments(UUID payrollId) {
+        Payroll payroll = getPayroll(payrollId);
+        return adjustmentRepository.findAllByOriginalPayroll_IdAndOrganization_IdOrderByCreatedAtDesc(
+                payroll.getId(), tenantService.getOrganizationId()
+        ).stream().map(PayrollServiceImpl::toAdjustmentResponse).toList();
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public PayrollAdjustmentResponse createAdjustment(UUID payrollId, CreatePayrollAdjustmentRequest request) {
+        Payroll payroll = getPayroll(payrollId);
+        if (request.amount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException("Adjustment amount must be greater than zero.");
+        }
+        UUID organizationId = tenantService.getOrganizationId();
+        YearMonth originalMonth = YearMonth.from(payroll.getPayrollPeriod());
+        boolean originalPeriodOpen = payrollPeriodRepository
+                .findByOrganization_IdAndYearAndMonth(organizationId, originalMonth.getYear(), originalMonth.getMonthValue())
+                .map(period -> period.getStatus() != PayrollPeriodStatus.CLOSED)
+                .orElse(true);
+        LocalDate adjustmentPeriod = payroll.getStatus() == PayrollStatus.PENDING && originalPeriodOpen
+                ? originalMonth.atDay(1)
+                : findNextOpenPeriod(organizationId, originalMonth.plusMonths(1)).atDay(1);
+
+        PayrollAdjustment adjustment = new PayrollAdjustment();
+        adjustment.setOriginalPayroll(payroll);
+        adjustment.setEmployee(payroll.getEmployee());
+        adjustment.setOrganization(tenantService.getCurrentOrganization());
+        adjustment.setAdjustmentPeriod(adjustmentPeriod);
+        adjustment.setType(request.type());
+        adjustment.setAmount(request.amount());
+        adjustment.setReason(request.reason().trim());
+        adjustment.setStatus(PayrollAdjustmentStatus.PENDING);
+        adjustment.setCreatedByUserId(tenantService.getUserId());
+        PayrollAdjustment saved = adjustmentRepository.save(adjustment);
+        auditLogService.log(AuditModule.PAYROLL, AuditAction.SUBMIT, saved.getId(),
+                "Payroll adjustment requested for " + payroll.getEmployee().getFullName() + ".");
+        return toAdjustmentResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public PayrollAdjustmentResponse approveAdjustment(UUID adjustmentId) {
+        PayrollAdjustment adjustment = getAdjustment(adjustmentId);
+        if (adjustment.getStatus() != PayrollAdjustmentStatus.PENDING) {
+            throw new BusinessException("Only pending payroll adjustments can be approved.");
+        }
+        UUID organizationId = tenantService.getOrganizationId();
+        YearMonth targetMonth = YearMonth.from(adjustment.getAdjustmentPeriod());
+        Payroll targetPayroll = payrollRepository.findByEmployeeIdAndPayrollPeriod(
+                adjustment.getEmployee().getId(), targetMonth.atDay(1)
+        ).orElse(null);
+        boolean targetPeriodOpen = payrollPeriodRepository
+                .findByOrganization_IdAndYearAndMonth(organizationId, targetMonth.getYear(), targetMonth.getMonthValue())
+                .map(period -> period.getStatus() != PayrollPeriodStatus.CLOSED)
+                .orElse(true);
+
+        if (targetPayroll != null && targetPayroll.getStatus() == PayrollStatus.PENDING && targetPeriodOpen) {
+            applyAdjustmentAmount(targetPayroll, adjustment);
+            Payroll savedPayroll = payrollRepository.save(targetPayroll);
+            adjustment.setAppliedPayroll(savedPayroll);
+        } else if (targetPayroll != null || !targetPeriodOpen) {
+            adjustment.setAdjustmentPeriod(findNextOpenPeriod(
+                    organizationId, targetMonth.plusMonths(1)
+            ).atDay(1));
+        }
+
+        adjustment.setStatus(PayrollAdjustmentStatus.APPROVED);
+        adjustment.setDecidedByUserId(tenantService.getUserId());
+        adjustment.setDecidedAt(LocalDateTime.now());
+        PayrollAdjustment saved = adjustmentRepository.save(adjustment);
+        auditLogService.log(AuditModule.PAYROLL, AuditAction.APPROVE, saved.getId(),
+                "Payroll adjustment approved.");
+        return toAdjustmentResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public PayrollAdjustmentResponse rejectAdjustment(UUID adjustmentId) {
+        PayrollAdjustment adjustment = getAdjustment(adjustmentId);
+        if (adjustment.getStatus() != PayrollAdjustmentStatus.PENDING) {
+            throw new BusinessException("Only pending payroll adjustments can be rejected.");
+        }
+        adjustment.setStatus(PayrollAdjustmentStatus.REJECTED);
+        adjustment.setDecidedByUserId(tenantService.getUserId());
+        adjustment.setDecidedAt(LocalDateTime.now());
+        PayrollAdjustment saved = adjustmentRepository.save(adjustment);
+        auditLogService.log(AuditModule.PAYROLL, AuditAction.REJECT, saved.getId(),
+                "Payroll adjustment rejected.");
+        return toAdjustmentResponse(saved);
+    }
+
+    private void applyAdjustmentAmount(Payroll payroll, PayrollAdjustment adjustment) {
+        if (adjustment.getType() == PayrollAdjustmentType.EARNING) {
+            payroll.setAdjustmentEarnings(payroll.getAdjustmentEarnings().add(adjustment.getAmount()));
+        } else {
+            payroll.setAdjustmentDeductions(payroll.getAdjustmentDeductions().add(adjustment.getAmount()));
+        }
+        calculatePayroll(payroll);
+    }
+
+    private YearMonth findNextOpenPeriod(UUID organizationId, YearMonth start) {
+        YearMonth candidate = start;
+        for (int attempt = 0; attempt < 36; attempt++) {
+            boolean closed = payrollPeriodRepository
+                    .findByOrganization_IdAndYearAndMonth(organizationId, candidate.getYear(), candidate.getMonthValue())
+                    .map(period -> period.getStatus() == PayrollPeriodStatus.CLOSED)
+                    .orElse(false);
+            if (!closed) {
+                return candidate;
+            }
+            candidate = candidate.plusMonths(1);
+        }
+        throw new BusinessException("No open payroll period is available for this adjustment.");
+    }
+
+    private PayrollAdjustment getAdjustment(UUID adjustmentId) {
+        return adjustmentRepository.findByIdAndOrganization_Id(
+                adjustmentId, tenantService.getOrganizationId()
+        ).orElseThrow(() -> new ResourceNotFoundException("Payroll adjustment not found."));
+    }
+
+    private static PayrollAdjustmentResponse toAdjustmentResponse(PayrollAdjustment adjustment) {
+        return new PayrollAdjustmentResponse(
+                adjustment.getId(),
+                adjustment.getOriginalPayroll().getId(),
+                adjustment.getEmployee().getId(),
+                adjustment.getAdjustmentPeriod(),
+                adjustment.getType(),
+                adjustment.getAmount(),
+                adjustment.getReason(),
+                adjustment.getStatus(),
+                adjustment.getCreatedAt(),
+                adjustment.getDecidedAt(),
+                adjustment.getAppliedPayroll() == null ? null : adjustment.getAppliedPayroll().getId()
+        );
+    }
+
     private void notifyEmployee(Payroll payroll, String title, String message) {
         userRepository.findByEmployee_IdAndOrganization_Id(
                 payroll.getEmployee().getId(),
@@ -322,7 +487,10 @@ public class PayrollServiceImpl implements PayrollService {
         BigDecimal transportAllowance = payroll.getTransportAllowance().setScale(2, java.math.RoundingMode.HALF_UP);
         BigDecimal deduction = payroll.getDeduction().setScale(2, java.math.RoundingMode.HALF_UP);
 
-        BigDecimal grossSalary = baseSalary.add(overtimePayment).add(bonus).add(mealAllowance).add(transportAllowance);
+        BigDecimal adjustmentEarnings = payroll.getAdjustmentEarnings() == null ? BigDecimal.ZERO : payroll.getAdjustmentEarnings().setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal adjustmentDeductions = payroll.getAdjustmentDeductions() == null ? BigDecimal.ZERO : payroll.getAdjustmentDeductions().setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal grossSalary = baseSalary.add(overtimePayment).add(bonus).add(mealAllowance).add(transportAllowance).add(adjustmentEarnings);
+        deduction = deduction.add(adjustmentDeductions).setScale(2, java.math.RoundingMode.HALF_UP);
         if (deduction.compareTo(grossSalary) > 0) {
             throw new BusinessException("Payroll deductions cannot exceed gross salary.");
         }
@@ -333,7 +501,9 @@ public class PayrollServiceImpl implements PayrollService {
         payroll.setBonus(bonus);
         payroll.setMealAllowance(mealAllowance);
         payroll.setTransportAllowance(transportAllowance);
-        payroll.setDeduction(deduction);
+        payroll.setDeduction(deduction.subtract(adjustmentDeductions));
+        payroll.setAdjustmentEarnings(adjustmentEarnings);
+        payroll.setAdjustmentDeductions(adjustmentDeductions);
         payroll.setGrossSalary(grossSalary);
         payroll.setNetSalary(netSalary);
     }

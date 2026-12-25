@@ -14,6 +14,7 @@ import com.workpulse.payroll.entity.PayrollPeriod;
 import com.workpulse.payroll.enums.PayrollPeriodStatus;
 import com.workpulse.payroll.repository.PayrollPeriodRepository;
 import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.payroll.repository.PayrollAdjustmentRepository;
 import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
 import com.workpulse.payroll.enums.PayrollStatus;
 import com.workpulse.notification.dto.request.CreateNotificationRequest;
@@ -48,6 +49,9 @@ class PayrollServiceImplTest {
 
     @Mock
     private PayrollRepository payrollRepository;
+
+    @Mock
+    private PayrollAdjustmentRepository adjustmentRepository;
 
     @Mock
     private EmployeeSalaryHistoryRepository salaryHistoryRepository;

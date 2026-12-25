@@ -60,6 +60,12 @@ public class Payroll extends AuditableEntity {
     private BigDecimal deduction = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal adjustmentEarnings = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal adjustmentDeductions = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal grossSalary = BigDecimal.ZERO;
 
     @Column(nullable = false, precision = 12, scale = 2)

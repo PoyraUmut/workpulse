@@ -35,6 +35,10 @@ public class PayrollResponse {
 
     private BigDecimal deduction;
 
+    private BigDecimal adjustmentEarnings;
+
+    private BigDecimal adjustmentDeductions;
+
     private BigDecimal grossSalary;
 
     private BigDecimal netSalary;

@@ -50,9 +50,11 @@ public final class PayrollMapper {
         response.setMealAllowance(payroll.getMealAllowance());
         response.setTransportAllowance(payroll.getTransportAllowance());
         response.setDeduction(payroll.getDeduction());
+        response.setAdjustmentEarnings(payroll.getAdjustmentEarnings());
+        response.setAdjustmentDeductions(payroll.getAdjustmentDeductions());
         response.setGrossSalary(payroll.getGrossSalary());
         response.setNetSalary(payroll.getNetSalary());
-        response.setComponents(List.of(
+        List<PayrollComponentResponse> components = new java.util.ArrayList<>(List.of(
                 new PayrollComponentResponse("BASE_SALARY", "Temel ücret", "EARNING", payroll.getBaseSalary()),
                 new PayrollComponentResponse("OVERTIME", "Fazla mesai", "EARNING", payroll.getOvertimePayment()),
                 new PayrollComponentResponse("BONUS", "Prim / bonus", "EARNING", payroll.getBonus()),
@@ -60,6 +62,13 @@ public final class PayrollMapper {
                 new PayrollComponentResponse("TRANSPORT_ALLOWANCE", "Yol yardımı", "EARNING", payroll.getTransportAllowance()),
                 new PayrollComponentResponse("DEDUCTION", "Kesinti", "DEDUCTION", payroll.getDeduction())
         ));
+        if (payroll.getAdjustmentEarnings() != null && payroll.getAdjustmentEarnings().compareTo(java.math.BigDecimal.ZERO) > 0) {
+            components.add(new PayrollComponentResponse("ADJUSTMENT_EARNINGS", "Bordro düzeltme alacağı", "EARNING", payroll.getAdjustmentEarnings()));
+        }
+        if (payroll.getAdjustmentDeductions() != null && payroll.getAdjustmentDeductions().compareTo(java.math.BigDecimal.ZERO) > 0) {
+            components.add(new PayrollComponentResponse("ADJUSTMENT_DEDUCTIONS", "Bordro düzeltme kesintisi", "DEDUCTION", payroll.getAdjustmentDeductions()));
+        }
+        response.setComponents(components);
         response.setStatus(payroll.getStatus());
         response.setPaymentDate(payroll.getPaymentDate());
 
