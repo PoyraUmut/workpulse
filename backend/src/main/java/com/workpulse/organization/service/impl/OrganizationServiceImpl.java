@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.UUID;
 
@@ -29,6 +30,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final OrganizationSettingsInitializationService organizationSettingsInitializationService;
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public OrganizationResponse create(CreateOrganizationRequest request) {
 
         log.info("Creating organization with email: {}", request.email());
@@ -54,6 +56,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public Page<OrganizationResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -67,6 +70,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public OrganizationResponse findById(UUID id) {
 
         log.info("Fetching organization. Id: {}", id);
@@ -77,6 +81,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public OrganizationResponse update(UUID id, UpdateOrganizationRequest request) {
 
         log.info("Updating organization. Id: {}", id);
@@ -104,6 +109,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     @Override
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public void delete(UUID id) {
 
         log.info("Deleting organization. Id: {}", id);
