@@ -198,9 +198,9 @@ class EmployeeServiceImplTest {
   when(employee.getLastName()).thenReturn("Lovelace");
   when(employee.getOrganization()).thenReturn(organization);
   when(organization.getId()).thenReturn(orgId);
-  when(employee.getDepartment()).thenReturn(department);
+  when(employee.getDepartment()).thenReturn(oldDepartment,department);
   when(department.getId()).thenReturn(departmentId);
-  when(employee.getBranch()).thenReturn(branch);
+  when(employee.getBranch()).thenReturn(oldBranch,branch);
   when(branch.getId()).thenReturn(branchId);
   when(employee.getPhone()).thenReturn("1");
   when(employee.getJobTitle()).thenReturn("Engineer");
