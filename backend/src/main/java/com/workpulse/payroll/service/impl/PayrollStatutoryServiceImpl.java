@@ -159,7 +159,7 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
         BigDecimal employerIncentiveAmount = percent(sgkBase, incentiveRate);
         BigDecimal employerSgk = percent(sgkBase, employerSgkRate.subtract(incentiveRate));
         BigDecimal employerUnemployment = percent(sgkBase, employerUnemploymentRate);
-        BigDecimal manualDeduction = money(payroll.getDeduction());
+        BigDecimal manualDeduction = money(payroll.getDeduction()).add(money(payroll.getAdjustmentDeductions()));
         BigDecimal net = gross.subtract(nonCashBenefits).subtract(employeeSgk).subtract(employeeUnemployment).subtract(incomeTax)
                 .subtract(stampTax).subtract(manualDeduction).setScale(2, RoundingMode.HALF_UP);
         if (net.signum() < 0) {
