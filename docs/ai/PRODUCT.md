@@ -14,7 +14,7 @@ No separate Department Manager role; use Manager with scopes.
 ## MVP modules
 Organization setup; branches/departments; employee lifecycle; leave policies/requests/balances; work schedules and shifts; attendance and corrections; basic compensation summaries; documents; in-app/email notifications; dashboards/reports/exports; monthly period close; 30-day trial, subscriptions, manual payments and support tickets.
 
-Performance review exists in backend but is not a core MVP commitment unless scope is revised. Recruitment, assets, training, expenses, e-signature, OCR, push/SMS/WhatsApp, native apps, accounting and statutory payroll are deferred.
+Performance review exists in backend but is not a core MVP commitment unless scope is revised. Recruitment, assets, training, expenses, e-signature, OCR, push/SMS/WhatsApp, native apps and accounting integrations are deferred.
 
 ## Organization and employee rules
 - Organization is tenant boundary; multiple branches supported.
@@ -41,7 +41,7 @@ Performance review exists in backend but is not a core MVP commitment unless sco
 - Missing checkout remains incomplete; never invent time. Corrections preserve original events and create audited adjustments.
 - Late/early/overtime compare against effective schedule, not fixed eight hours. Overtime needs approval before compensation.
 - Compensation summary = base + approved additions - approved deductions. Use effective-dated salary history.
-- This is not statutory payroll: no tax, SGK, statutory net pay, bank transfer or accounting integration.
+- Turkish statutory payroll calculations are implemented for standard private-sector 4/a and SGDP employee profiles. Electronic declarations, bank transfer and accounting integrations remain outside the MVP.
 - Salary is sensitive; Manager has no default access. Closed periods immutable; corrections require approval and adjustment records.
 
 ## Documents, notifications, reporting
@@ -86,3 +86,15 @@ Pricing/plan limits; legal defaults and retention; object-storage and email vend
 - The shift workspace includes a monthly calendar, assignment history, and organization-level counts for upcoming, in-progress, and completed assignments.
 - Attendance records track early-departure minutes against the planned shift end.
 - Daily absence reporting counts only active employees with a planned shift and excludes employees on approved leave. Employees without a planned shift are not treated as absent.
+
+
+## Turkish statutory payroll scope
+
+- Payroll uses effective-dated legal parameter sets and year-specific progressive wage income-tax brackets. Historical payrolls retain their original statutory calculation snapshot.
+- Supported calculation flow: gross earnings, paid-day proration, SGK premium base limits, employee SGK and unemployment premiums, cumulative wage income-tax withholding, minimum-wage income-tax exemption, stamp tax and minimum-wage stamp-tax exemption, employer SGK/unemployment premiums, configured employer incentives, net pay and employer total cost.
+- Employee payroll profiles capture standard 4/a or social-security-support status, the selected employer incentive, meal and transport payment method, paid days, and previous-employer cumulative tax base/withholding for same-year transfers.
+- Meal and transport exemptions are evaluated separately for income-tax and SGK bases; cash, meal-card, workplace-meal, public-transport-card and employer-transport methods are not treated as interchangeable.
+- Statutory calculations are server-side. The browser preview does not estimate legal net pay. The employee payslip displays statutory employee deductions; administrators can inspect employer cost and statutory details.
+- The current seeded legal rules cover the 2026 tax year. The 2027 gross minimum wage is 42,966.00 TL from 1 January 2027; the 2027 income-tax tariff and some annual exemption limits must be loaded from their official publications before 2027 payroll can be calculated. The engine must fail closed when the required year-specific rule set or tax brackets are missing.
+- Special regimes such as R&D incentives, apprentices, disability deductions, foreign-worker exceptions, complex part-time insurance, severance and notice pay, and electronic Muhtasar/SGK declaration filing are not claimed as supported. Those require separate legal validation and integration work.
+- Legal parameters must be reviewed and updated each year by an authorized payroll/legal specialist. The system stores the effective dates and calculation snapshots so an annual rule update does not rewrite closed or historical payrolls.
