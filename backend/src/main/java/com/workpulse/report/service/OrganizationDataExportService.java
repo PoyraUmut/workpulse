@@ -1,25 +1,19 @@
 package com.workpulse.report.service;
 
-import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
-import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.document.entity.Document;
 import com.workpulse.document.repository.DocumentRepository;
 import com.workpulse.document.storage.FileStorageService;
-import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
-import com.workpulse.leave.entity.LeaveRequest;
 import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
-import com.workpulse.payroll.entity.Payroll;
 import com.workpulse.payroll.repository.PayrollRepository;
-import com.workpulse.shift.entity.ShiftAssignment;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -70,7 +64,7 @@ public class OrganizationDataExportService {
                 tenantService.getUserId(), tenantService.getOrganizationId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
-        if (user.getEmployee() == null || !Boolean.TRUE.equals(user.getEmployee().getIsOwner())) {
+        if (!Boolean.TRUE.equals(user.getOrganizationOwner())) {
             throw new AccessDeniedException("Only the organization owner can export organization data.");
         }
 
