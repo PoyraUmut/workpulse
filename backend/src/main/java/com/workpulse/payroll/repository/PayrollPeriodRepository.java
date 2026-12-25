@@ -13,6 +13,9 @@ import java.util.UUID;
 
 public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, UUID> {
 
+    org.springframework.data.domain.Page<PayrollPeriod> findAllByOrganization_Id(UUID organizationId, org.springframework.data.domain.Pageable pageable);
+
+
     Optional<PayrollPeriod> findByOrganization_IdAndYearAndMonth(UUID organizationId, Integer year, Integer month);
 
     @Modifying
