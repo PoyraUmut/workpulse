@@ -6,7 +6,7 @@ Base path `/api/v1`; JSON REST; UUID IDs; Bearer JWT. Jakarta validation applies
 ## Current endpoint inventory
 | Domain | Current paths |
 |---|---|
-| Auth | `POST /auth/register`, `POST /auth/login` |
+| Auth | `POST /auth/register`, `POST /auth/login`, authenticated `POST /auth/logout` (revokes all current access tokens for the user) |
 | Onboarding | `POST /onboarding` |
 | Organization | `/organizations` CRUD |
 | Departments | `/departments` CRUD |
@@ -25,7 +25,7 @@ Base path `/api/v1`; JSON REST; UUID IDs; Bearer JWT. Jakarta validation applies
 | Audit | `/audit-logs`, `/audit-logs/{id}` |
 | Dev email | `/email/test`, `/email/test-template` (development-scoped) |
 
-Current API still lacks complete invitation activation, policy-versioned leave policies, compensation history, notification outbox and session revocation.
+Current API still lacks complete invitation activation, policy-versioned leave policies, compensation history, notification outbox, refresh tokens and MFA.
 
 ## Proposed target API areas (not implemented)
 People assignments/employment/archive/rehire/invitations; leave types/policies/requests/approval/cancel/balances; schedules/templates/assignments/calendar; attendance clock/break/correction/overtime approval; compensation history/payroll periods/adjustments/period close; document versions; notification preferences; reports/exports; subscriptions/payment requests. These are design areas, not guaranteed final route names.
