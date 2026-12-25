@@ -1,7 +1,7 @@
 # Testing Strategy and Acceptance Criteria
 
 ## Current baseline
-Backend contains JUnit 5/Mockito service tests across multiple modules plus PostgreSQL-backed Spring Boot migration/constraint tests in CI. Frontend CI runs Node-based regression tests for role navigation, JWT role decoding, authentication-session handling and API error normalization, followed by production build, preview-server route smoke checks, Playwright Chromium browser tests and lint. The browser suite covers required-field validation, browser-native invalid-email blocking before API submission, unauthenticated access redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval. API responses are mocked, so these tests do not validate backend persistence or server-side authorization. Dedicated Vitest/React Testing Library component tests and full backend-integrated business-journey E2E coverage are not yet present. This section distinguishes existing coverage from the target strategy below.
+Backend contains JUnit 5/Mockito service tests across multiple modules plus PostgreSQL-backed Spring Boot migration/constraint tests in CI. Backend HTTP integration tests now exercise leave, shift/attendance and payroll journeys against a running Spring Boot API and PostgreSQL. Frontend CI runs Node-based regression tests for role navigation, JWT role decoding, authentication-session handling and API error normalization, followed by production build, preview-server route smoke checks, Playwright Chromium browser tests and lint. The browser suite covers required-field validation, browser-native invalid-email blocking before API submission, unauthenticated access redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval. API responses in those browser tests are mocked; they do not validate backend persistence or server-side authorization. Dedicated Vitest/React Testing Library component tests, browser-to-backend E2E and backend HTTP integration for onboarding, documents, subscription and offboarding remain outstanding. This section distinguishes existing coverage from the target strategy below.
 
 ## Test layers
 - Backend unit: JUnit 5 + Mockito.
@@ -36,6 +36,14 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 - The same integration suite seeds an isolated organization, manager, employee, branch, and department in PostgreSQL; signs both users in through `POST /api/v1/auth/login`; submits a sick-leave request through the employee HTTP endpoint; verifies the pending row and employee list; approves it through the manager HTTP endpoint; and verifies the persisted approval identity/status and employee notification.
 - This is the first live HTTP/backend integration slice, not yet the full authenticated browser-to-database leave submission and manager approval journey. The mocked Playwright leave scenarios remain separate and must not be described as backend-connected E2E.
 
+## Workforce HTTP integration: shift and attendance
+
+`AttendanceApiIntegrationTest` starts the Spring Boot application on a random HTTP port and uses PostgreSQL-backed test data. A manager creates a shift and assigns it to an employee through the API. The employee authenticates and checks in and out through the self-service endpoints. The test verifies the persisted shift assignment and attendance record. This verifies the backend HTTP-to-database path; it does not yet drive the browser UI.
+
+## Payroll HTTP integration
+
+`PayrollApiIntegrationTest` creates payroll through the HTTP API, verifies the persisted statutory snapshot, approves and marks the payroll paid, then authenticates as the employee and retrieves the employee's own payslip. The test asserts the final persisted payroll status is `PAID`. It exercises the real security filter chain and PostgreSQL persistence. The test fixture uses a test-generated privileged JWT for the admin requests; the employee session is obtained through the login API.
+
 ## Leave service authorization regression tests
 - Manager leave-list requests must use the direct-report-and-organization repository query; the general organization-wide query must not be used for a Manager.
 - An employee attempting to cancel another employee's leave request in the same organization receives a not-found response; no leave mutation or balance-ledger reversal is performed.
@@ -59,6 +67,8 @@ Email delivery is intentionally at-least-once, not exactly-once: if the SMTP pro
 
 ## Critical E2E journeys
 The CI browser suite currently covers required login fields, native email-format validation, protected-route redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval in Chromium. API responses are mocked, so these tests verify frontend workflows only, not backend persistence, business rules or server-side authorization.
+
+Separate live HTTP/PostgreSQL integration tests cover leave, shift/attendance and payroll; they are backend API vertical slices, not browser-to-backend E2E.
 
 1. Onboarding -> setup -> branch/department -> employee -> invite/activate.
 2. Employee leave request -> Manager approval -> balance/calendar -> notification.
