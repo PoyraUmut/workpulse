@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Payroll statutory completion — 2026-12-25 (in progress)
+
+### Added
+- Versioned minimum-wage income-tax base on statutory payroll snapshots, including a backfill for existing payroll records.
+- Effective-dated 2026 meal-card SGK exemption parameters for the 17 April rule change.
+- Regression coverage for cumulative minimum-wage exemption, meal-card exemption, and approved payroll adjustment deductions.
+
+### Corrected
+- Employer SGK and employer unemployment contributions remain separate; the 2026 SGK-only base rate is 21.75%.
+- Approved payroll adjustment deductions are included in statutory net-pay calculation.
+- Legal parameters are selected using the payroll period start date so mid-period changes are not silently applied to the entire month.
+
+### Remaining
+- April 2026 meal exemption needs a day-level split for 17–30 April; the current monthly calculation conservatively uses the pre-change rule for April.
+- 2027 income-tax tariff and annual exemption parameters must be loaded after official publication.
+- Legal payroll still needs official-source fixtures and specialist review before production use.
+
+---
+
+
 ### Sprint 26 ✅
 
 ### Added
