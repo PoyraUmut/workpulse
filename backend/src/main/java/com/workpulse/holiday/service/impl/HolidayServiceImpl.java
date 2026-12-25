@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -32,6 +33,7 @@ public class HolidayServiceImpl implements HolidayService {
     private final AuditLogService auditLogService;
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public HolidayResponse create(CreateHolidayRequest request) {
 
         log.info("Creating holiday: {}", request.name());
@@ -79,6 +81,7 @@ public class HolidayServiceImpl implements HolidayService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
     public Page<HolidayResponse> findAll(Pageable pageable) {
 
         log.info(
@@ -96,6 +99,7 @@ public class HolidayServiceImpl implements HolidayService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')")
     public HolidayResponse findById(UUID id) {
 
         log.info("Fetching holiday. Id: {}", id);
@@ -106,6 +110,7 @@ public class HolidayServiceImpl implements HolidayService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public HolidayResponse update(
             UUID id,
             UpdateHolidayRequest request
@@ -155,6 +160,7 @@ public class HolidayServiceImpl implements HolidayService {
     }
 
     @Override
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public void delete(UUID id) {
 
         log.info("Deleting holiday. Id: {}", id);
