@@ -85,8 +85,8 @@
 ## Branch and verification notes
 
 - Active development branch: `development/workpulse-mvp`.
-- Draft pull request: #2, currently based on `documentation/update`; documentation pull request #1 targets `main`. Merge/retarget order must be reconciled before final integration.
-- Latest verified branch head: `f51673ba24701a255d7b835aa544c6190b454342`. Backend CI run `51801139623` and frontend CI run `51801139602` both completed successfully. Backend checks include Compose validation, backup/restore shell syntax, Maven build and unit tests; frontend checks include regression tests, build, lint and preview smoke checks. These results do not prove live R2 connectivity, production deployment, or a full browser E2E journey. Recheck CI after every subsequent commit.
+- Pull request #1 (`documentation/update` → `main`) is open and ready for review; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. Preserve this dependency: review/merge the documentation branch first, then retarget or recreate the MVP pull request against `main`. Do not merge the MVP branch directly into `main` while its PR base still points to `documentation/update`.
+- Latest verified branch head: `6f73b6553548f915e05b6e10cc2d2acaec9ff6c3` (2026-12-25). Backend CI run `51812638704` and frontend CI run `51812638571` both completed successfully on this exact commit. Backend checks include Compose validation, backup/restore shell syntax, Maven build and unit tests; frontend checks include regression tests, build, lint and preview smoke checks. These results do not prove live R2 connectivity, production deployment, or a full browser E2E journey. Recheck CI after every subsequent commit.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
