@@ -69,14 +69,12 @@ public class AttendanceServiceImpl implements AttendanceService {
             throw new BusinessException("Employee has approved leave for today.");
         }
 
-        if (attendanceRepository.existsByEmployeeAndCheckOutIsNull(employee)) {
-
+        if (attendanceRepository.existsByEmployeeAndWorkDate(employee, workDate)) {
             log.warn(
-                    "Check-in failed. Employee already checked in today. Employee Id: {}",
+                    "Check-in failed. Attendance already exists for today. Employee Id: {}",
                     employee.getId()
             );
-
-            throw new BusinessException("Employee has already checked in today.");
+            throw new BusinessException("Attendance has already been recorded for today.");
         }
 
         Attendance attendance = AttendanceMapper.toEntity(employee);
