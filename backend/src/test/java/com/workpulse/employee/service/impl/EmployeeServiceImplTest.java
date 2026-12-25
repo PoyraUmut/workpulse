@@ -36,7 +36,7 @@ class EmployeeServiceImplTest {
  @Mock TenantService tenantService; @Mock BranchRepository branchRepository; @Mock EmployeeRepository employeeRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @Mock InvitationService invitationService; @Mock UserRepository userRepository; @Mock EmployeeSalaryHistoryRepository salaryHistoryRepository; @InjectMocks EmployeeServiceImpl employeeService;
  @Test void create_shouldSaveAuditAndReturnResponse_whenRequestIsValid() {
   // Arrange
-  UUID orgId=UUID.randomUUID(), depId=UUID.randomUUID(), branchId=UUID.randomUUID(), empId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId,branchId); Organization org=mock(Organization.class); Department dep=mock(Department.class); Branch branch=mock(Branch.class); Employee saved=employee(empId,org,dep,branch,r.firstName(),r.lastName(),r.email()); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(depId); when(branch.getId()).thenReturn(branchId); when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE); when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch)); when(tenantService.getCurrentOrganization()).thenReturn(org); when(tenantService.getUserId()).thenReturn(UUID.randomUUID()); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(dep)); when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
+  UUID orgId=UUID.randomUUID(), depId=UUID.randomUUID(), branchId=UUID.randomUUID(), empId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId,branchId); Organization org=mock(Organization.class); Department dep=mock(Department.class); Branch branch=mock(Branch.class); Employee saved=employee(empId,org,dep,branch,r.firstName(),r.lastName(),r.email()); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(depId); when(dep.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE); when(branch.getId()).thenReturn(branchId); when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE); when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch)); when(tenantService.getCurrentOrganization()).thenReturn(org); when(tenantService.getUserId()).thenReturn(UUID.randomUUID()); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(dep)); when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
   // Act
   EmployeeResponse response=employeeService.create(r);
   // Assert
@@ -83,6 +83,7 @@ class EmployeeServiceImplTest {
   when(tenantService.getOrganizationId()).thenReturn(orgId);
   when(organization.getId()).thenReturn(orgId);
   when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(department));
+  when(department.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE);
   when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
   when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE);
   when(employeeRepository.findByIdAndOrganizationId(managerId,orgId)).thenReturn(Optional.of(selectedManager));
@@ -94,9 +95,10 @@ class EmployeeServiceImplTest {
   verifyNoInteractions(invitationService,auditLogService);
  }
  @Test void update_shouldRejectManagerDemotion_whenDirectReportsExist() {
-  UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID(),branchId=UUID.randomUUID();
-  UpdateEmployeeRequest request=new UpdateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,UUID.randomUUID(),branchId,null,false);
+  UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID(),branchId=UUID.randomUUID(),departmentId=UUID.randomUUID();
+  UpdateEmployeeRequest request=new UpdateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,departmentId,branchId,null,false);
   Employee employee=mock(Employee.class);
+  Department department=mock(Department.class);
   Branch branch=mock(Branch.class);
   when(tenantService.getOrganizationId()).thenReturn(orgId);
   when(employee.getId()).thenReturn(employeeId);
@@ -104,6 +106,8 @@ class EmployeeServiceImplTest {
   when(employee.getEmail()).thenReturn(request.email());
   when(employee.getIsManager()).thenReturn(true);
   when(employeeRepository.existsByEmailAndIdNot(request.email(),employeeId)).thenReturn(false);
+  when(departmentRepository.findByIdAndOrganizationId(departmentId,orgId)).thenReturn(Optional.of(department));
+  when(department.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE);
   when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
   when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE);
   when(employeeRepository.existsByManager_Id(employeeId)).thenReturn(true);
@@ -111,5 +115,45 @@ class EmployeeServiceImplTest {
   assertEquals("Reassign direct reports before removing this manager designation.",exception.getMessage());
   verify(employeeRepository,never()).save(any(Employee.class));
   verifyNoInteractions(auditLogService);
+ }
+ @Test void update_shouldPersistDepartment_whenRequestIsValid() {
+  UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID(),departmentId=UUID.randomUUID(),branchId=UUID.randomUUID();
+  Organization organization=mock(Organization.class);
+  Department department=mock(Department.class);
+  Branch branch=mock(Branch.class);
+  Employee employee=mock(Employee.class);
+  UpdateEmployeeRequest request=new UpdateEmployeeRequest("Ada","Lovelace","ada@test.com","1","Engineer",LocalDate.of(2025,1,1),BigDecimal.TEN,departmentId,branchId,null,false);
+  when(tenantService.getOrganizationId()).thenReturn(orgId);
+  when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
+  when(employee.getEmail()).thenReturn(request.email());
+  when(employeeRepository.existsByEmailAndIdNot(request.email(),employeeId)).thenReturn(false);
+  when(employee.getSalary()).thenReturn(BigDecimal.TEN);
+  when(employee.getIsManager()).thenReturn(false);
+  when(departmentRepository.findByIdAndOrganizationId(departmentId,orgId)).thenReturn(Optional.of(department));
+  when(department.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE);
+  when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
+  when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE);
+  when(employeeRepository.save(employee)).thenReturn(employee);
+  when(employee.getId()).thenReturn(employeeId);
+  when(employee.getFirstName()).thenReturn("Ada");
+  when(employee.getLastName()).thenReturn("Lovelace");
+  when(employee.getOrganization()).thenReturn(organization);
+  when(organization.getId()).thenReturn(orgId);
+  when(employee.getDepartment()).thenReturn(department);
+  when(department.getId()).thenReturn(departmentId);
+  when(employee.getBranch()).thenReturn(branch);
+  when(branch.getId()).thenReturn(branchId);
+  when(employee.getPhone()).thenReturn("1");
+  when(employee.getJobTitle()).thenReturn("Engineer");
+  when(employee.getHireDate()).thenReturn(request.hireDate());
+  when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+  when(employee.getManager()).thenReturn(null);
+  when(employee.getIsManager()).thenReturn(false);
+  when(userRepository.findByEmployee_Id(employeeId)).thenReturn(Optional.empty());
+  EmployeeResponse response=employeeService.update(employeeId,request);
+  assertEquals(departmentId,response.departmentId());
+  verify(employee).setDepartment(department);
+  verify(employee).setBranch(branch);
+  verify(employeeRepository).save(employee);
  }
 }
