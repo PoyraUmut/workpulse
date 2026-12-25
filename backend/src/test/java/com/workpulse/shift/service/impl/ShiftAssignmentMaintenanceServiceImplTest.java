@@ -14,7 +14,9 @@ import com.workpulse.shift.entity.Shift;
 import com.workpulse.shift.entity.ShiftAssignment;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import com.workpulse.shift.repository.ShiftRepository;
+import com.workpulse.notification.service.NotificationService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -23,7 +25,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import com.workpulse.leave.repository.LeaveRepository;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -40,12 +41,18 @@ class ShiftAssignmentMaintenanceServiceImplTest {
     @Mock EmployeeRepository employeeRepository;
     @Mock UserRepository userRepository;
     @Mock LeaveRepository leaveRepository;
+    @Mock NotificationService notificationService;
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
     @Mock Employee employee;
     @Mock Shift shift;
     @Mock Organization organization;
     @InjectMocks ShiftAssignmentServiceImpl shiftAssignmentService;
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(shiftAssignmentService, "leaveRepository", leaveRepository);
+    }
 
     @Test
     void update_shouldDeactivateOldRecordAndCreateReplacement() {
