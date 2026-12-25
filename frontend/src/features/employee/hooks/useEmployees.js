@@ -91,6 +91,7 @@ export function useRehireEmployee() {
     onSuccess: (employee) => {
       queryClient.setQueryData(["employees", employee.id], employee);
       queryClient.invalidateQueries({ queryKey: ["employees"] });
+      queryClient.invalidateQueries({ queryKey: ["employees", employee.id, "employment-periods"] });
     },
   });
 }
