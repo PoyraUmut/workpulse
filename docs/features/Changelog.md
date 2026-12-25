@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Attendance duplicate check-in handling — 2026-12-25
+
+### Fixed
+- Check-in now rejects any attendance already recorded for the employee on the current work date, including an attendance that has already been checked out. This returns a controlled business error instead of attempting a second insert that would violate the existing employee/work-date unique constraint.
+- Added a regression test for the same-day duplicate check-in guard.
+
+
 ### Leave balance concurrency protection — 2026-12-25
 
 ### Fixed
