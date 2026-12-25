@@ -137,6 +137,7 @@ export default function PayrollPage() {
   const closePeriod = useClosePayrollPeriod();
 
   const payrolls = payrollsQuery.data?.content ?? [];
+  const expandedPayroll = payrolls.find((payroll) => payroll.id === expandedPayrollId);
   const employees = employeesQuery.data?.content ?? [];
   const selectedEmployee = employees.find((employee) => employee.id === employeeId);
   useEffect(() => {
@@ -487,6 +488,34 @@ export default function PayrollPage() {
         )}
         {expandedPayrollId ? (
           <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            {expandedPayroll?.statutory ? (
+              <section className="space-y-3 rounded-lg border border-slate-200 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-semibold text-slate-800">Yasal bordro hesap dökümü</h3>
+                  <span className="text-xs text-slate-500">{expandedPayroll.statutory.workedDays}/30 ücretli gün</span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div><p className="text-xs text-slate-500">SGK prime esas kazanç</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.sgkBase)}</p></div>
+                  <div><p className="text-xs text-slate-500">Gelir vergisi matrahı</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.incomeTaxBase)}</p></div>
+                  <div><p className="text-xs text-slate-500">Kümülatif vergi matrahı</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.cumulativeIncomeTaxBase)}</p></div>
+                  <div><p className="text-xs text-slate-500">SGK işçi primi</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.employeeSgk)}</p></div>
+                  <div><p className="text-xs text-slate-500">İşsizlik işçi primi</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.employeeUnemployment)}</p></div>
+                  <div><p className="text-xs text-slate-500">Gelir vergisi (istisna öncesi)</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.incomeTaxBeforeExemption)}</p></div>
+                  <div><p className="text-xs text-slate-500">Asgari ücret gelir vergisi istisnası</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.minimumWageIncomeTaxExemption)}</p></div>
+                  <div><p className="text-xs text-slate-500">Ödenecek gelir vergisi</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.incomeTax)}</p></div>
+                  <div><p className="text-xs text-slate-500">Damga vergisi</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.stampTax)}</p></div>
+                  <div><p className="text-xs text-slate-500">İşveren SGK primi</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.employerSgk)}</p></div>
+                  <div><p className="text-xs text-slate-500">İşveren işsizlik primi</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.employerUnemployment)}</p></div>
+                  <div><p className="text-xs text-slate-500">İşveren prim teşviki</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.employerIncentiveAmount)}</p></div>
+                </div>
+                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                  <span className="font-semibold text-slate-700">Toplam işveren maliyeti</span>
+                  <span className="text-lg font-bold text-slate-900">{formatMoney(expandedPayroll.statutory.employerTotalCost)}</span>
+                </div>
+              </section>
+            ) : (
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Bu bordro yasal hesaplama öncesinde oluşturulmuş; geçmişe dönük yasal döküm bulunmuyor.</p>
+            )}
             <div>
               <h3 className="font-semibold text-slate-800">Bordro düzeltmeleri</h3>
               <p className="mt-1 text-sm text-slate-500">Açık ve bekleyen bordroya onaylanan düzeltme aynı döneme uygulanır. Ödenmiş veya kapalı dönem düzeltmeleri sonraki açık döneme aktarılır; eski bordro değiştirilmez.</p>

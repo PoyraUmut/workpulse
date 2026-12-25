@@ -1,0 +1,52 @@
+package com.workpulse.payroll;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest
+@ActiveProfiles("dev")
+@Transactional
+class PayrollStatutoryMigrationIntegrationTest {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    void shouldInstallEffectiveDated2026RulesAndProgressiveTaxBrackets() {
+        Integer parameterCount = jdbcTemplate.queryForObject(
+                "select count(*) from payroll_legal_parameters where tax_year = 2026 and effective_from = '2026-01-01'",
+                Integer.class
+        );
+        Integer bracketCount = jdbcTemplate.queryForObject(
+                "select count(*) from payroll_tax_brackets where tax_year = 2026",
+                Integer.class
+        );
+        assertThat(parameterCount).isEqualTo(1);
+        assertThat(bracketCount).isEqualTo(5);
+    }
+
+    @Test
+    void shouldInstallEmployeePayrollProfilesAndImmutableCalculationSnapshots() {
+        Integer profileTableCount = jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'employee_payroll_profiles'",
+                Integer.class
+        );
+        Integer snapshotTableCount = jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'payroll_statutory_snapshots'",
+                Integer.class
+        );
+        Integer incentiveColumnCount = jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'payroll_legal_parameters' and column_name = 'employer_two_point_incentive_rate'",
+                Integer.class
+        );
+        assertThat(profileTableCount).isEqualTo(1);
+        assertThat(snapshotTableCount).isEqualTo(1);
+        assertThat(incentiveColumnCount).isEqualTo(1);
+    }
+}
