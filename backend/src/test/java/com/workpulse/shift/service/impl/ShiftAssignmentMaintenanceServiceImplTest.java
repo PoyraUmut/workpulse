@@ -7,6 +7,7 @@ import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.leave.repository.LeaveRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.shift.dto.request.UpdateShiftAssignmentRequest;
 import com.workpulse.shift.entity.Shift;
@@ -38,6 +39,7 @@ class ShiftAssignmentMaintenanceServiceImplTest {
     @Mock ShiftRepository shiftRepository;
     @Mock EmployeeRepository employeeRepository;
     @Mock UserRepository userRepository;
+    @Mock LeaveRepository leaveRepository;
     @Mock TenantService tenantService;
     @Mock AuditLogService auditLogService;
     @Mock Employee employee;
