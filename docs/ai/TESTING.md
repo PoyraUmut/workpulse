@@ -29,7 +29,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 ## Domain matrix
 **People:** employee without login; owner without employee; optional contact email; invite expiry/resend/revoke; archive/rehire history; non-overlapping assignments and same-tenant relations.
 
-**Leave:** pending/rejected no deduction; approval posts exactly one ledger transaction; cancellation reversal; concurrent approval; policy snapshot; overlap/weekend/holiday/hourly/shift/overnight; approver scope.
+**Leave:** pending/rejected no deduction; approval posts exactly one ledger transaction; cancellation reversal; concurrent approval; employee-row pessimistic locking serializes annual-balance reads and mutations for approval, reversal, adjustment and balance initialization; policy snapshot; overlap/weekend/holiday/hourly/shift/overnight; approver scope. Service tests verify the lock is acquired before annual ledger reads/writes; PostgreSQL concurrency behavior remains part of integration verification.
 
 **Scheduling:** overlap/double booking; overnight and recurring shifts; leave conflict; bulk assignment errors; planned-time snapshot; Manager direct-report scope for assigning, updating, cancelling and reading employee shifts; standard-hours org without shift assignments. A regression test now verifies a Manager cannot assign a shift to an employee outside their direct reports.
 
