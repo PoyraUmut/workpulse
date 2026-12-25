@@ -1,0 +1,139 @@
+package com.workpulse.report.service;
+
+import com.workpulse.attendance.repository.AttendanceRepository;
+import com.workpulse.auth.entity.User;
+import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.common.security.TenantService;
+import com.workpulse.document.repository.DocumentRepository;
+import com.workpulse.document.storage.FileStorageService;
+import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.leave.repository.LeaveRepository;
+import com.workpulse.organization.entity.Organization;
+import com.workpulse.organization.repository.OrganizationRepository;
+import com.workpulse.payroll.repository.PayrollRepository;
+import com.workpulse.shift.repository.ShiftAssignmentRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
+
+import java.io.ByteArrayOutputStream;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipEntry;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class OrganizationDataExportServiceTest {
+
+    @Mock
+    private TenantService tenantService;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private OrganizationRepository organizationRepository;
+    @Mock
+    private EmployeeRepository employeeRepository;
+    @Mock
+    private LeaveRepository leaveRepository;
+    @Mock
+    private AttendanceRepository attendanceRepository;
+    @Mock
+    private ShiftAssignmentRepository shiftAssignmentRepository;
+    @Mock
+    private PayrollRepository payrollRepository;
+    @Mock
+    private DocumentRepository documentRepository;
+    @Mock
+    private FileStorageService fileStorageService;
+
+    @InjectMocks
+    private OrganizationDataExportService exportService;
+
+    @Test
+    void writeExport_shouldCreateTenantArchiveForOwner() throws Exception {
+        UUID organizationId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Organization organization = org.mockito.Mockito.mock(Organization.class);
+        Employee employee = org.mockito.Mockito.mock(Employee.class);
+        User user = org.mockito.Mockito.mock(User.class);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(user));
+        when(user.getEmployee()).thenReturn(employee);
+        when(employee.getIsOwner()).thenReturn(true);
+        when(organizationRepository.findById(organizationId)).thenReturn(Optional.of(organization));
+        when(organization.getId()).thenReturn(organizationId);
+        when(organization.getName()).thenReturn("Test Company");
+        when(organization.getEmail()).thenReturn("owner@example.com");
+        when(organization.getPhone()).thenReturn("5550000000");
+        when(organization.getTimezone()).thenReturn("Europe/Istanbul");
+        when(organization.getCurrency()).thenReturn("TRY");
+        when(organization.getStatus()).thenReturn(null);
+        when(employeeRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(leaveRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(attendanceRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(shiftAssignmentRepository.findAllForOrganization(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(payrollRepository.findAllByEmployeeOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+        when(documentRepository.findAllByOrganizationId(eq(organizationId), any(Pageable.class))).thenReturn(Page.empty());
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        exportService.writeExport(output);
+
+        List<String> entries = new ArrayList<>();
+        String employeeCsv = null;
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(output.toByteArray()), StandardCharsets.UTF_8)) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                entries.add(entry.getName());
+                if (entry.getName().equals("employees.csv")) {
+                    employeeCsv = new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+                }
+            }
+        }
+
+        assertTrue(entries.containsAll(List.of(
+                "organization.csv", "employees.csv", "leaves.csv", "attendance.csv",
+                "shifts.csv", "payroll.csv", "documents.csv", "export-metadata.csv")));
+        assertTrue(employeeCsv != null && employeeCsv.startsWith("\"employee_id\",\"first_name\","));
+        verify(fileStorageService, never()).load(any());
+    }
+
+    @Test
+    void writeExport_shouldRejectAdminWhoIsNotOrganizationOwner() {
+        UUID organizationId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        User user = org.mockito.Mockito.mock(User.class);
+        Employee employee = org.mockito.Mockito.mock(Employee.class);
+        when(tenantService.getRole()).thenReturn(UserRole.ADMIN);
+        when(tenantService.getUserId()).thenReturn(userId);
+        when(tenantService.getOrganizationId()).thenReturn(organizationId);
+        when(userRepository.findByIdAndOrganization_Id(userId, organizationId)).thenReturn(Optional.of(user));
+        when(user.getEmployee()).thenReturn(employee);
+        when(employee.getIsOwner()).thenReturn(false);
+
+        assertThrows(AccessDeniedException.class,
+                () -> exportService.writeExport(new ByteArrayOutputStream()));
+        verify(organizationRepository, never()).findById(any());
+    }
+}
