@@ -44,7 +44,7 @@ Email delivery is intentionally at-least-once, not exactly-once: if the SMTP pro
 **SaaS:** one 30-day trial; expiry restriction with data preserved; period-start active employee billing; receipt not approval; seven-day grace; cancellation at paid-period end; no auto-delete.
 
 ## Critical E2E journeys
-The CI browser suite currently covers required login fields, native email-format validation, protected-route redirection and a successful login/dashboard transition using mocked API responses in Chromium. The mocked login does not prove authentication against a live backend.
+The CI browser suite currently covers required login fields, native email-format validation, protected-route redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval in Chromium. API responses are mocked, so these tests verify frontend workflows only, not backend persistence, business rules or server-side authorization.
 
 1. Onboarding -> setup -> branch/department -> employee -> invite/activate.
 2. Employee leave request -> Manager approval -> balance/calendar -> notification.
