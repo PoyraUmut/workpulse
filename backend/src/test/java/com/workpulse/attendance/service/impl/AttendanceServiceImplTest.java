@@ -195,24 +195,10 @@ class AttendanceServiceImplTest {
         verifyNoInteractions(auditLogService);
     }
 
-    @Test void checkIn_shouldThrowBusinessException_whenEmployeeAlreadyCheckedIn() {
+    @Test void checkIn_shouldRejectAnyExistingAttendanceForToday() {
         UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID(); Employee employee=employee(employeeId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee)); when(attendanceRepository.existsByEmployeeAndWorkDate(employee, LocalDate.now())).thenReturn(true);
         BusinessException exception=assertThrows(BusinessException.class,()->attendanceService.checkIn(new CheckInRequest(employeeId)));
         assertEquals("Attendance has already been recorded for today.",exception.getMessage()); verify(attendanceRepository,never()).save(any()); verifyNoInteractions(auditLogService);
-    }
-
-    @Test void checkIn_shouldRejectAnotherCheckInAfterAttendanceWasAlreadyCompletedToday() {
-        UUID organizationId=UUID.randomUUID(),employeeId=UUID.randomUUID();
-        Employee employee=employee(employeeId);
-        when(tenantService.getOrganizationId()).thenReturn(organizationId);
-        when(employeeRepository.findByIdAndOrganizationId(employeeId,organizationId)).thenReturn(Optional.of(employee));
-        when(attendanceRepository.existsByEmployeeAndWorkDate(employee, LocalDate.now())).thenReturn(true);
-
-        BusinessException exception=assertThrows(BusinessException.class,()->attendanceService.checkIn(new CheckInRequest(employeeId)));
-
-        assertEquals("Attendance has already been recorded for today.",exception.getMessage());
-        verify(attendanceRepository,never()).save(any());
-        verifyNoInteractions(auditLogService);
     }
 
     @Test void checkIn_shouldThrowResourceNotFoundException_whenEmployeeMissing() {
