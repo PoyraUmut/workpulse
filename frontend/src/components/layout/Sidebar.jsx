@@ -2,18 +2,11 @@ import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 
 import { getNavigationItems } from "./navigationItems";
+import { readRoleFromAccessToken } from "../../lib/jwt";
 
 export default function Sidebar() {
   const accessToken = useSelector((state) => state.auth.session?.accessToken ?? "");
-  let role = null;
-  try {
-    const payload = accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    role = JSON.parse(decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=")).role ?? null;
-  } catch {
-    role = null;
-  }
-
+  const role = readRoleFromAccessToken(accessToken);
   const visibleItems = getNavigationItems(role);
 
   return (
