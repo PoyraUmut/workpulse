@@ -13,7 +13,7 @@
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
-- Docker Compose provisions PostgreSQL, backend and private MinIO object storage. The full-stack production profile requires an explicit root `.env` file; database and MinIO readiness gates prevent the backend from starting before dependencies are ready.
+- Docker Compose provisions PostgreSQL and the backend. Document storage uses a private S3-compatible bucket; the selected deployment target is Cloudflare R2, configured through endpoint, region, bucket and bucket-scoped credentials in the root `.env` file.
 
 ## Implemented product areas
 
@@ -31,9 +31,9 @@
 
 - Frontend CI runs Node regression tests for role navigation, authentication-session storage and API error handling, then builds the production bundle and smoke-tests the preview server, direct `/login` route and generated JavaScript asset. This is a deployment smoke test, not a full browser-interaction E2E suite.
 
-- A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS, MinIO administrator and dedicated application credentials; example placeholders must be replaced before deployment. The README documents generating the MFA key as Base64 of exactly 32 random bytes.
-- The full-stack Compose command is documented in the root README, but the self-hosted object-storage portion is currently blocked: Compose still references MinIO Community Edition images that are no longer available from Docker Hub, and the CI image pull failed. The MinIO least-privilege integration step was removed from CI so backend build/unit tests can run independently; this does not verify storage. A maintained provider must be selected and Compose, initialization, backup/restore scripts and the Spring Boot S3 adapter migrated before clean-machine startup or deployment. The provider evaluation and developer-machine checklist are in TESTING.md.
-- Manual timestamped backup and confirmation-guarded restore scripts now cover PostgreSQL and the private MinIO document bucket under the ignored root `backups/` directory. Database dumps receive a SHA-256 checksum, verified before any destructive restore steps. Daily scheduling, encrypted/off-site replication, retention cleanup, and a successful isolated restore drill remain release blockers.
+- A root `.env.example` documents required production database, SMTP, JWT, MFA encryption, CORS and bucket-scoped S3-compatible credentials; example placeholders must be replaced before deployment. The README documents generating the MFA key as Base64 of exactly 32 random bytes.
+- Compose no longer depends on MinIO images or a storage initialization container. The deployment target is Cloudflare R2 through the existing AWS SDK S3 adapter; CI validates Compose and backup/restore shell syntax but does not connect to a live R2 account. The R2 bucket and a bucket-scoped Object Read & Write API token must be provisioned manually. Host-side backup/restore requires AWS CLI v2. Provider credentials, bucket existence, live document operations and recovery remain unverified until a real account and isolated environment are configured.
+- Manual timestamped backup and confirmation-guarded restore scripts now cover PostgreSQL and the private S3-compatible document bucket under the ignored root `backups/` directory. Database dumps receive a SHA-256 checksum, verified before any destructive restore steps. Daily scheduling, encrypted/off-site replication, retention cleanup, and a successful isolated restore drill remain release blockers.
 
 ## Authentication and authorization
 
@@ -59,7 +59,7 @@
 
 ## Documents and operations
 
-- The Spring Boot S3 adapter and unit tests exist, but the current MinIO Community Edition container dependency is no longer reproducible from its configured image registry. Storage provider migration is a release blocker; live application-level integration, least-privilege enforcement, malware scanning, retention lifecycle, versioning/backup policy and local-to-cloud migration remain open.
+- The Spring Boot S3 adapter and unit tests use AWS SDK v2 and path-style requests, compatible with Cloudflare R2's documented S3 endpoint. Compose and backup/restore scripts now target a configured S3-compatible provider, with Cloudflare R2 as the deployment target. No live account integration, least-privilege credential verification, malware scanning, retention policy, provider-native versioning, local-to-cloud migration or recovery drill has been completed.
 - Email outbox now recovers a concurrent duplicate enqueue race through the database unique constraint and returns the existing message ID; a regression test covers the constraint-conflict path. Delivery is at-least-once: a crash after SMTP acceptance but before marking the row SENT can cause a retry and duplicate delivery. Exactly-once SMTP delivery is not guaranteed; provider-side monitoring and permanent-failure alerting remain operational tasks. SMTP delivery semantics, retry/backoff under real provider failures, stale-claim recovery and duplicate-delivery monitoring still need operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs Node-based regression tests for role-specific navigation, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests the production preview and lints. A dedicated React component and full browser-interaction E2E suite is still outstanding.
@@ -72,7 +72,7 @@
 | P0 | Statutory payroll correctness around 2026-04-17 meal SGK rule and incomplete 2027 legal parameters | Effective-dated legal rules, precise calculation and official-source regression fixtures |
 | P0 | Tenant/sensitive-data isolation coverage is incomplete | Negative cross-tenant tests across every module, payroll, exports, documents and support |
 | P1 | Migration upgrade path has not been validated against representative existing data | Clean install plus upgrade test from a representative pre-V37 database |
-| P0 | Self-hosted storage stack cannot be reproduced because configured MinIO images are unavailable | Select maintained provider; migrate Compose/init/backup/restore; pass application-level S3 authorization and recovery tests |
+| P0 | S3-compatible storage is not yet live-verified | Provision private R2 bucket and scoped token; pass application-level S3 authorization and isolated recovery tests |
 | P1 | Document storage operations are not fully production-verified | Application-level S3 integration, malware/retention/access controls and recovery test |
 | P1 | Core journeys lack browser E2E coverage | Onboarding-to-employee, leave, shift/attendance, payroll, documents and subscription E2E |
 | P1 | Backup/restore and production operations are unverified | RPO 24h / RTO 8h restore drill, monitoring and runbooks |
