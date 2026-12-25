@@ -91,7 +91,7 @@ test("employee can submit a leave request and see it in the request list", async
 
   let createdRequest = null;
 
-  await page.route("**/api/v1/leaves/me", async (route) => {
+  await page.route("**/api/v1/leaves/me**", async (route) => {
     if (route.request().method() === "POST") {
       const payload = route.request().postDataJSON();
       createdRequest = {
