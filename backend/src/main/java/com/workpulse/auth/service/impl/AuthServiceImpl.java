@@ -9,6 +9,7 @@ import com.workpulse.auth.dto.response.LoginResponse;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.repository.UserRepository;
 import com.workpulse.auth.service.AuthService;
+import com.workpulse.auth.service.MfaService;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
@@ -21,6 +22,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -32,6 +35,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuditLogService auditLogService;
     private final TenantService tenantService;
     private final RefreshTokenService refreshTokenService;
+    private final MfaService mfaService;
 
     @Override
     @Transactional
@@ -50,6 +54,36 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found."));
 
+        if (Boolean.TRUE.equals(user.getMfaEnabled())) {
+            return LoginResponse.mfaChallenge(jwtService.generateMfaChallengeToken(user));
+        }
+
+        return completeLogin(user);
+    }
+
+    @Override
+    @Transactional
+    public LoginResponse verifyMfa(String challengeToken, String code) {
+        if (!jwtService.isMfaChallengeValid(challengeToken)) {
+            throw new BusinessException("MFA challenge is invalid or has expired.");
+        }
+
+        UUID userId = jwtService.extractUserId(challengeToken);
+        UUID organizationId = jwtService.extractOrganizationId(challengeToken);
+        User user = userRepository.findByIdAndOrganization_Id(userId, organizationId)
+                .orElseThrow(() -> new BusinessException("MFA challenge is invalid or has expired."));
+
+        if (!Boolean.TRUE.equals(user.getEnabled())
+                || !Boolean.TRUE.equals(user.getMfaEnabled())
+                || !user.getEmail().equals(jwtService.extractUsername(challengeToken))
+                || !mfaService.verifyLoginCode(userId, code)) {
+            throw new BusinessException("Authenticator or recovery code is invalid.");
+        }
+
+        return completeLogin(user);
+    }
+
+    private LoginResponse completeLogin(User user) {
         auditLogService.log(
                 user.getOrganization(),
                 user,

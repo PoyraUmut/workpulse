@@ -9,6 +9,11 @@ export async function login(credentials) {
   return response.data;
 }
 
+export async function verifyMfaLogin(request) {
+  const response = await api.post(`${AUTH_BASE_URL}/mfa/verify-login`, request);
+  return response.data;
+}
+
 export async function logout() {
   await api.post(`${AUTH_BASE_URL}/logout`);
 }

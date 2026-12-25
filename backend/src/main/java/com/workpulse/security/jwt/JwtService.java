@@ -36,6 +36,32 @@ public class JwtService {
                 .compact();
     }
 
+    public String generateMfaChallengeToken(User user) {
+        return Jwts.builder()
+                .claim("purpose", "MFA_CHALLENGE")
+                .claim("userId", user.getId().toString())
+                .claim("organizationId", user.getOrganization().getId().toString())
+                .claim("tokenVersion", user.getTokenVersion())
+                .subject(user.getEmail())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 300_000L))
+                .signWith(getSigningKey())
+                .compact();
+    }
+
+    public boolean isMfaChallengeValid(String token) {
+        try {
+            Claims claims = extractAllClaims(token);
+            Number tokenVersion = claims.get("tokenVersion", Number.class);
+            return "MFA_CHALLENGE".equals(claims.get("purpose", String.class))
+                    && claims.getExpiration() != null
+                    && claims.getExpiration().after(new Date())
+                    && tokenVersion != null;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }

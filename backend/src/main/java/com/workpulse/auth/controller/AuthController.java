@@ -1,6 +1,7 @@
 package com.workpulse.auth.controller;
 
 import com.workpulse.auth.dto.request.LoginRequest;
+import com.workpulse.auth.dto.request.MfaLoginRequest;
 import com.workpulse.auth.dto.response.LoginResponse;
 import com.workpulse.auth.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -45,6 +46,17 @@ public class AuthController {
     @Operation(summary = "Login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse response = authService.login(request);
+        ResponseEntity.BodyBuilder result = ResponseEntity.ok();
+        if (response.refreshToken() != null) {
+            result.header(HttpHeaders.SET_COOKIE, refreshCookie(response.refreshToken()).toString());
+        }
+        return result.body(response);
+    }
+
+    @PostMapping("/mfa/verify-login")
+    @Operation(summary = "Complete login using an authenticator or one-time recovery code")
+    public ResponseEntity<LoginResponse> verifyMfaLogin(@Valid @RequestBody MfaLoginRequest request) {
+        LoginResponse response = authService.verifyMfa(request.challengeToken(), request.code());
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(response.refreshToken()).toString())
                 .body(response);

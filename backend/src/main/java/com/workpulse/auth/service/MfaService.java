@@ -17,4 +17,6 @@ public interface MfaService {
 
     boolean consumeRecoveryCode(UUID userId, String code);
 
+    boolean verifyLoginCode(UUID userId, String code);
+
 }

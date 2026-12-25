@@ -5,6 +5,15 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 public record LoginResponse(
         String accessToken,
         String tokenType,
-        @JsonIgnore String refreshToken
+        @JsonIgnore String refreshToken,
+        boolean mfaRequired,
+        String mfaChallengeToken
 ) {
+    public LoginResponse(String accessToken, String tokenType, String refreshToken) {
+        this(accessToken, tokenType, refreshToken, false, null);
+    }
+
+    public static LoginResponse mfaChallenge(String challengeToken) {
+        return new LoginResponse(null, null, null, true, challengeToken);
+    }
 }

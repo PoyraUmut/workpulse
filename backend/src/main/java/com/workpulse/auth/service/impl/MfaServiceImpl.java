@@ -143,6 +143,20 @@ public class MfaServiceImpl implements MfaService {
         return updated == 1;
     }
 
+    @Override
+    @Transactional
+    public boolean verifyLoginCode(UUID userId, String code) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException("Authenticator or recovery code is invalid."));
+        if (!Boolean.TRUE.equals(user.getMfaEnabled())) {
+            return false;
+        }
+        if (code != null && code.matches("\\d{6}")) {
+            return verifyTotp(decrypt(user.getMfaSecretEncrypted()), code);
+        }
+        return consumeRecoveryCode(userId, code);
+    }
+
     private User currentUser() {
         return userRepository.findByIdAndOrganization_Id(
                         tenantService.getUserId(),
