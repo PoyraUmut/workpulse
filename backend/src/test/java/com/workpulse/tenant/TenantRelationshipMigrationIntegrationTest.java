@@ -123,6 +123,61 @@ class TenantRelationshipMigrationIntegrationTest {
         assertThat(constraintCount).isEqualTo(6);
     }
 
+
+    @Test
+    void shouldRejectDocumentAssignedToEmployeeFromAnotherOrganization() {
+        UUID organizationId = insertOrganization("Document Owner");
+        UUID otherOrganizationId = insertOrganization("Other Document Owner");
+        UUID employeeId = insertEmployee(organizationId);
+        LocalDateTime now = LocalDateTime.now();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into documents
+                    (id, employee_id, organization_id, file_name, stored_file_name, file_type,
+                     file_size, storage_path, category, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), employeeId, otherOrganizationId, "contract.pdf",
+                UUID.randomUUID() + ".pdf", "application/pdf", 1024L,
+                "documents/tenant-test", "CONTRACT", now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectInvitationAssignedToEmployeeFromAnotherOrganization() {
+        UUID organizationId = insertOrganization("Invitation Owner");
+        UUID otherOrganizationId = insertOrganization("Other Invitation Owner");
+        UUID employeeId = insertEmployee(organizationId);
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into invitation_tokens
+                    (id, organization_id, employee_id, token, expires_at, used, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), otherOrganizationId, employeeId, UUID.randomUUID().toString(),
+                LocalDateTime.now().plusDays(1), false, LocalDateTime.now(), LocalDateTime.now()
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldInstallDocumentAndInvitationTenantConstraints() {
+        Integer constraintCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from pg_constraint
+                where conname in (
+                    'fk_documents_employee_org',
+                    'fk_invitation_employee_org'
+                )
+                """,
+                Integer.class
+        );
+
+        assertThat(constraintCount).isEqualTo(2);
+    }
+
     private UUID insertOrganization(String label) {
         UUID organizationId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
