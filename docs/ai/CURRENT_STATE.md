@@ -4,7 +4,7 @@
 
 ## Overall status
 
-**Pre-MVP / active development. Not production-ready.** The major HR workflows are implemented across backend and frontend. The current branch-head backend and frontend CI checks pass, but live provider integration, tenant-isolation breadth, upgrade validation, browser E2E and operational release gates remain open.
+**Pre-MVP / active development. Not production-ready.** Estimated MVP delivery progress: **approximately 75% complete / 25% remaining**. This is a scope-based estimate, not a line-of-code metric: core HR workflows and most user-facing modules are implemented, while broader tenant-isolation verification, representative migration upgrades, live provider integrations, backend-connected browser journeys and production recovery/operations still account for substantial unfinished work. The estimate should move only when roadmap exit criteria are verified.
 
 ## Technology and structure
 
@@ -88,7 +88,7 @@
 
 - Active development branch: `development/workpulse-mvp`.
 - Pull request #1 (`documentation/update` → `main`) is open and ready for review; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. Preserve this dependency: review/merge the documentation branch first, then retarget or recreate the MVP pull request against `main`. Do not merge the MVP branch directly into `main` while its PR base still points to `documentation/update`.
-- Latest code verification commit: `a07cd23a40e5d546395bde0fb2a620f6a5bdbd1b` (2026-12-25). Backend CI run `51819583236` and frontend CI run `51819583366` both completed successfully. Frontend verification includes six passing Playwright Chromium browser tests, Node regression tests, production build, direct-route smoke checks and lint. Backend verification includes Compose validation, backup/restore shell syntax, Maven build and unit tests. Browser API responses are mocked; these results do not prove live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
+- Latest code verification commit: `7b0d9ee524029254b1e8fc7d7e472927871d1516` (2026-12-25). Backend CI runs `51821264465` and `51821257700`, and frontend CI runs `51821264491` and `51821257708`, completed successfully. Frontend verification includes six passing Playwright Chromium browser tests, Node regression tests, production build, direct-route smoke checks and lint. Backend verification includes Compose validation, backup/restore shell syntax, Maven build and unit tests. The latest change adds regression coverage for whitespace-prefixed spreadsheet formula injection in organization CSV exports. Browser API responses are mocked; these results do not prove live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
