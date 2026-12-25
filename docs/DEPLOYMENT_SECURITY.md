@@ -19,7 +19,7 @@ Use a unique, randomly generated database password and a JWT signing secret of a
 Start the stack from the repository root:
 
 ```bash
-docker compose -f docker/docker-compose.yml up --build -d
+docker compose --env-file .env -f docker/docker-compose.yml up --build -d
 ```
 
 The backend waits for the PostgreSQL health check before starting. PostgreSQL data is stored in the named `postgres_data` volume.
