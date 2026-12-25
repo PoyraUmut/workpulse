@@ -15,8 +15,10 @@ import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.employee.dto.request.*;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.entity.Employee;
+import com.workpulse.employee.entity.EmployeeEmploymentPeriod;
 import com.workpulse.employee.enums.EmployeeStatus;
 import com.workpulse.employee.repository.EmployeeRepository;
+import com.workpulse.employee.repository.EmployeeEmploymentPeriodRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.invitation.service.InvitationService;
 import com.workpulse.payroll.repository.EmployeeSalaryHistoryRepository;
@@ -34,7 +36,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceImplTest {
- @Mock TenantService tenantService; @Mock BranchRepository branchRepository; @Mock EmployeeRepository employeeRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @Mock InvitationService invitationService; @Mock UserRepository userRepository; @Mock EmployeeSalaryHistoryRepository salaryHistoryRepository; @Mock RefreshTokenService refreshTokenService; @InjectMocks EmployeeServiceImpl employeeService;
+ @Mock TenantService tenantService; @Mock BranchRepository branchRepository; @Mock EmployeeRepository employeeRepository; @Mock EmployeeEmploymentPeriodRepository employmentPeriodRepository; @Mock DepartmentRepository departmentRepository; @Mock AuditLogService auditLogService; @Mock InvitationService invitationService; @Mock UserRepository userRepository; @Mock EmployeeSalaryHistoryRepository salaryHistoryRepository; @Mock RefreshTokenService refreshTokenService; @InjectMocks EmployeeServiceImpl employeeService;
  @Test void create_shouldSaveAuditAndReturnResponse_whenRequestIsValid() {
   // Arrange
   UUID orgId=UUID.randomUUID(), depId=UUID.randomUUID(), branchId=UUID.randomUUID(), empId=UUID.randomUUID(); CreateEmployeeRequest r=createRequest(depId,branchId); Organization org=mock(Organization.class); Department dep=mock(Department.class); Branch branch=mock(Branch.class); Employee saved=employee(empId,org,dep,branch,r.firstName(),r.lastName(),r.email()); when(org.getId()).thenReturn(orgId); when(dep.getId()).thenReturn(depId); when(dep.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE); when(branch.getId()).thenReturn(branchId); when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE); when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch)); when(tenantService.getCurrentOrganization()).thenReturn(org); when(tenantService.getUserId()).thenReturn(UUID.randomUUID()); when(employeeRepository.existsByEmail(r.email())).thenReturn(false); when(departmentRepository.findByIdAndOrganizationId(depId,orgId)).thenReturn(Optional.of(dep)); when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
@@ -53,6 +55,7 @@ class EmployeeServiceImplTest {
  @Test void offboard_shouldMarkEmployeeInactiveAndDisableLinkedUser() {
   UUID orgId=UUID.randomUUID(), id=UUID.randomUUID();
   Employee employee=mock(Employee.class);
+  EmployeeEmploymentPeriod period=mock(EmployeeEmploymentPeriod.class);
   User user=mock(User.class);
   when(employee.getId()).thenReturn(id);
   when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
@@ -62,10 +65,15 @@ class EmployeeServiceImplTest {
   when(employeeRepository.findByIdAndOrganizationId(id,orgId)).thenReturn(Optional.of(employee));
   when(user.getEnabled()).thenReturn(true);
   when(user.getTokenVersion()).thenReturn(4);
+  when(period.getStartDate()).thenReturn(LocalDate.of(2025,1,1));
+  when(employmentPeriodRepository.findFirstByEmployee_IdAndOrganization_IdAndCurrentTrue(id,orgId)).thenReturn(Optional.of(period));
   when(userRepository.findByEmployee_Id(id)).thenReturn(Optional.of(user));
   employeeService.offboard(id);
   verify(employee).setStatus(EmployeeStatus.INACTIVE);
   verify(employeeRepository).save(employee);
+  verify(period).setEndDate(any(LocalDate.class));
+  verify(period).setCurrent(false);
+  verify(employmentPeriodRepository).save(period);
   verify(user).setEnabled(false);
   verify(user).setTokenVersion(5);
   verify(refreshTokenService).revokeAll(user);
@@ -160,5 +168,59 @@ class EmployeeServiceImplTest {
   verify(employee).setDepartment(department);
   verify(employee).setBranch(branch);
   verify(employeeRepository).save(employee);
+ }
+ @Test void rehire_shouldCreateNewEmploymentPeriodAndInvitation_whenEmployeeIsInactive() {
+  UUID orgId=UUID.randomUUID(),employeeId=UUID.randomUUID(),departmentId=UUID.randomUUID(),branchId=UUID.randomUUID();
+  LocalDate rehireDate=LocalDate.of(2026,1,1);
+  Organization organization=mock(Organization.class);
+  Employee employee=mock(Employee.class);
+  EmployeeEmploymentPeriod previousPeriod=mock(EmployeeEmploymentPeriod.class);
+  Department department=mock(Department.class);
+  Branch branch=mock(Branch.class);
+  RehireEmployeeRequest request=new RehireEmployeeRequest(rehireDate,BigDecimal.valueOf(25000),departmentId,branchId,null,false);
+  when(tenantService.getOrganizationId()).thenReturn(orgId);
+  when(tenantService.getUserId()).thenReturn(UUID.randomUUID());
+  when(employeeRepository.findByIdAndOrganizationId(employeeId,orgId)).thenReturn(Optional.of(employee));
+  when(employee.getId()).thenReturn(employeeId);
+  when(employee.getStatus()).thenReturn(EmployeeStatus.INACTIVE);
+  when(employee.getOrganization()).thenReturn(organization);
+  when(organization.getId()).thenReturn(orgId);
+  when(previousPeriod.getCurrent()).thenReturn(false);
+  when(previousPeriod.getEndDate()).thenReturn(null);
+  when(previousPeriod.getEndDateEstimated()).thenReturn(true);
+  when(previousPeriod.getStartDate()).thenReturn(LocalDate.of(2020,1,1));
+  when(employmentPeriodRepository.findFirstByEmployee_IdAndOrganization_IdOrderByStartDateDesc(employeeId,orgId)).thenReturn(Optional.of(previousPeriod));
+  when(salaryHistoryRepository.existsByEmployee_IdAndOrganization_IdAndEffectiveFrom(employeeId,orgId,rehireDate)).thenReturn(false);
+  when(departmentRepository.findByIdAndOrganizationId(departmentId,orgId)).thenReturn(Optional.of(department));
+  when(department.getStatus()).thenReturn(com.workpulse.department.enums.DepartmentStatus.ACTIVE);
+  when(department.getId()).thenReturn(departmentId);
+  when(branchRepository.findByIdAndOrganizationId(branchId,orgId)).thenReturn(Optional.of(branch));
+  when(branch.getStatus()).thenReturn(BranchStatus.ACTIVE);
+  when(branch.getId()).thenReturn(branchId);
+  when(employeeRepository.save(employee)).thenReturn(employee);
+  when(employee.getFirstName()).thenReturn("Ada");
+  when(employee.getLastName()).thenReturn("Lovelace");
+  when(employee.getEmail()).thenReturn("ada@test.com");
+  when(employee.getPhone()).thenReturn("1");
+  when(employee.getJobTitle()).thenReturn("Engineer");
+  when(employee.getHireDate()).thenReturn(rehireDate);
+  when(employee.getSalary()).thenReturn(request.salary());
+  when(employee.getDepartment()).thenReturn(department);
+  when(employee.getBranch()).thenReturn(branch);
+  when(employee.getManager()).thenReturn(null);
+  when(employee.getIsManager()).thenReturn(false);
+  when(employee.getCreatedAt()).thenReturn(null);
+  when(employee.getUpdatedAt()).thenReturn(null);
+  when(salaryHistoryRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+  EmployeeResponse response=employeeService.rehire(employeeId,request);
+  assertEquals(employeeId,response.id());
+  verify(previousPeriod).setEndDate(rehireDate.minusDays(1));
+  verify(employmentPeriodRepository).save(previousPeriod);
+  verify(employmentPeriodRepository).save(argThat(period ->
+          rehireDate.equals(period.getStartDate()) && Boolean.TRUE.equals(period.getCurrent())
+  ));
+  verify(employee).setStatus(EmployeeStatus.ACTIVE);
+  verify(invitationService).resendInvitation(employeeId);
+  verify(salaryHistoryRepository).save(any());
  }
 }
