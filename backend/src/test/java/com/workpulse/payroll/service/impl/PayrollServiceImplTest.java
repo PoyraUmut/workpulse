@@ -28,6 +28,7 @@ import com.workpulse.notification.dto.request.CreateNotificationRequest;
 import com.workpulse.notification.enums.NotificationType;
 import com.workpulse.notification.service.NotificationService;
 import com.workpulse.common.exception.BusinessException;
+import com.workpulse.common.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -186,6 +187,17 @@ class PayrollServiceImplTest {
         var response = payrollService.create(createRequest());
 
         assertEquals(0, response.getApprovedOvertimeMinutes());
+    }
+
+    @Test
+    void getById_shouldNotExposePayrollFromAnotherOrganization() {
+        UUID payrollId = UUID.randomUUID();
+        when(payrollRepository.findByIdAndEmployeeOrganizationId(payrollId, organizationId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> payrollService.getById(payrollId));
+
+        verify(payrollRepository).findByIdAndEmployeeOrganizationId(payrollId, organizationId);
     }
 
     @Test
