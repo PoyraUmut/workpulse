@@ -3,6 +3,7 @@ package com.workpulse.report.service;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.attendance.repository.AttendanceCorrectionRepository;
 import com.workpulse.auth.entity.User;
+import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.auth.enums.UserRole;
@@ -51,6 +52,8 @@ class OrganizationDataExportServiceTest {
 
     @Mock
     private TenantService tenantService;
+    @Mock
+    private AuditLogService auditLogService;
     @Mock
     private UserRepository userRepository;
     @Mock
