@@ -4,7 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ---
 
-### Payroll statutory completion — 2026-12-25 (in progress)
+### Leave balance concurrency protection — 2026-12-25
+
+### Fixed
+- Annual leave balance initialization, usage deduction, cancellation reversal and administrator adjustment now acquire a PostgreSQL pessimistic write lock on the employee row before reading or changing the annual ledger. Concurrent approvals for different leave requests belonging to the same employee are therefore serialized, preventing both requests from spending the same remaining balance.
+- Added service regression tests verifying the employee lock is acquired before annual ledger reads and writes for usage and reversal.
+
+### Payroll statutory hardening — 2026-12-25 (2026 MVP scope complete)
 
 ### Added
 - Versioned minimum-wage income-tax base on statutory payroll snapshots, including a backfill for existing payroll records.
