@@ -18,7 +18,7 @@
 ## Implemented product areas
 
 - Organization onboarding, organization settings, branches and departments.
-- Employee management, invitations/activation/renewal, manager relationships and offboarding.
+- Employee management, invitations/activation/renewal, manager relationships and offboarding. Employee profile edits now update the primary department as well as branch/manager; inactive departments are rejected for new assignments. Effective-dated assignment history and rehire employment periods remain outstanding.
 - Leave requests, manager/admin approval, cancellation, working-day and holiday calculations, annual leave ledger and balance adjustments. Regression tests enforce Manager direct-report-only leave listing and prevent employees from cancelling another employee's request.
 - The stateless API security chain returns HTTP 401 for unauthenticated requests through an explicit authentication entry point.
 - A live HTTP integration test boots the Spring application on a random port and verifies unauthenticated leave listing/submission, balance access, and manager approval are rejected by the real security chain. It also seeds PostgreSQL-backed employee/manager accounts, authenticates through the login API, submits an employee sick-leave request, approves it through the manager API, and verifies persisted status/approver identity plus employee notification. This is a backend HTTP-to-database vertical integration test, not a browser/UI E2E test.
@@ -86,23 +86,27 @@
 
 ## Release blockers
 
+The bounded MVP tenant-isolation baseline is **closed**; do not list it as an open generic P0. Remaining release work is separated by what can be completed in code/CI and what requires a real environment.
+
 | Priority | Gap | Required exit |
 |---|---|---|
-| P0 | Complete 2027 statutory payroll parameters are not yet available/seeded; 2027 payroll must remain blocked until verified rules exist | Add the complete effective-dated official parameter set, regression fixtures and SMMM/legal review before enabling 2027 payroll |
-| P0 | Tenant/sensitive-data isolation coverage is incomplete | Negative cross-tenant tests across every module, payroll, exports, documents and support; V41 now enforces employee/org consistency for sensitive payroll relations at the database layer |
-| P1 | Migration upgrade path has not been validated against representative existing data | Clean install plus upgrade test from a representative pre-V37 database |
-| P0 | S3-compatible storage is not yet live-verified | Provision private R2 bucket and scoped token; pass application-level S3 authorization and isolated recovery tests |
-| P1 | Document storage operations are not fully production-verified | Application-level S3 integration, malware/retention/access controls and recovery test |
-| P1 | Full business journeys lack backend-integrated browser E2E coverage | Onboarding-to-employee, leave, shift/attendance, payroll, documents and subscription E2E against a running backend; mocked authentication and leave-request/approval UI journeys now run in CI |
-| P1 | Backup/restore and production operations are unverified | RPO 24h / RTO 8h restore drill, monitoring and runbooks |
-| P2 | Some notification and email workflows lack end-to-end delivery evidence | Outbox retry/idempotency and delivery verification |
-| P2 | Payroll salary permissions remain Admin-only rather than granular HR permissions | Explicit salary permission model before broader HR roles receive access |
+| P1 | Core journeys lack backend-connected browser E2E coverage | Onboarding, leave, shift/attendance, payroll, documents and subscription journeys pass against PostgreSQL and a running API |
+| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V44 |
+| P1 | Employee lifecycle/rehire and effective-dated organization assignment history are not fully represented | Separate employment periods and historical branch/department/manager assignments are persisted and tested, or explicitly deferred from the first pilot |
+| P1 | Live private object storage is not verified | Private R2 bucket, scoped token, upload/download/delete and wrong-bucket denial pass |
+| P1 | Backup/restore and production operations are not verified | Daily encrypted/off-site backup, isolated restore drill, measured RPO <= 24h / RTO <= 8h, monitoring and runbooks |
+| P1 | Real SMTP delivery is not verified | Invitation and workflow notifications pass through the selected provider; retries and permanent failures are observable |
+| P1 | Production configuration and legal/privacy reviews are outstanding | CORS/TLS/secrets/logging verified; KVKK, working-time and supported payroll profile reviews recorded |
+| P2 | Pricing catalog and automated payment provider remain open | Monthly/yearly plan prices and payment provider are explicitly configured before commercial billing |
+| P2 | Malware scanning, retention lifecycle and object access logs are not fully operationalized | Approved controls and evidence before storing real employee documents at scale |
 
+2026 statutory payroll is frozen at the agreed MVP scope. Do not add speculative payroll features. 2027 payroll remains fail-closed until all official parameters and professional review are complete.
+ 
 ## Branch and verification notes
 
 - Active development branch: `development/workpulse-mvp`.
-- Pull request #1 (`documentation/update` → `main`) is open and ready for review; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. Preserve this dependency: review/merge the documentation branch first, then retarget or recreate the MVP pull request against `main`. Do not merge the MVP branch directly into `main` while its PR base still points to `documentation/update`.
-- Latest code verification commit: `7b0d9ee524029254b1e8fc7d7e472927871d1516` (2026-12-25). Backend CI runs `51821264465` and `51821257700`, and frontend CI runs `51821264491` and `51821257708`, completed successfully. Frontend verification includes six passing Playwright Chromium browser tests, Node regression tests, production build, direct-route smoke checks and lint. Backend verification includes Compose validation, backup/restore shell syntax, Maven build and unit tests. The latest change adds regression coverage for whitespace-prefixed spreadsheet formula injection in organization CSV exports. Browser API responses are mocked; these results do not prove live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
+- Pull request #1 (`documentation/update` → `main`) is open and mergeable; pull request #2 (`development/workpulse-mvp` → `documentation/update`) remains a draft. The finalization work is isolated on `workpulse/finalization`, based on the reviewed development head. Preserve the dependency: merge/review the documentation PR first, then retarget or recreate the MVP PR against `main`; do not merge a development PR into `main` while its base still points to `documentation/update`.
+- Latest reviewed development commit: `531e075e7021c57613516dc465b600ff94666a4d` (2026-12-25). Its four GitHub Actions check runs completed successfully (4/4). Backend verification includes Compose validation, backup/restore shell syntax, Maven build/tests and selected PostgreSQL migration/constraint tests. Frontend verification includes Node regression tests, production build, route smoke checks, Playwright Chromium checks and lint. Browser API responses are mocked; these results do not prove all live backend persistence, R2 connectivity, production deployment or a real recovery drill. Recheck CI after every subsequent code change.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 

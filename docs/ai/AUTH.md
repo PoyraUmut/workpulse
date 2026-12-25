@@ -2,7 +2,6 @@
 
 ## Current implementation
 - `POST /api/v1/auth/login` verifies credentials, returns a 15-minute access JWT and sets a seven-day rotating refresh token in an HttpOnly cookie.
-- `POST /api/v1/auth/register` is a separate registration endpoint.
 - `POST /api/v1/onboarding` is public; creates organization, settings/roles, General department and ADMIN user, then returns JWT.
 - `POST /api/v1/auth/refresh` validates the hashed refresh token, rotates it under a database row lock, and issues a new 15-minute access JWT. Refresh token values are stored only as SHA-256 hashes in the database and are delivered to browsers through an HttpOnly cookie.
 - Authenticated logout increments persisted `users.token_version` and revokes all refresh tokens for the user.
@@ -17,18 +16,18 @@
 - JWT filter verifies signature and expiry, matches subject, user ID, organization ID, role and token version against the enabled database user, then derives authorities from that verified user record.
 
 ## Target roles
-Platform Super Admin; Company Owner; Admin/HR; Manager; Employee. No separate Department Manager. Manager has branch/department scopes. Owner has full tenant access. Super Admin has no default tenant-private-data access.
+Platform Super Admin; Company Owner; Admin/HR; Manager; Employee. No separate Department Manager. In the MVP, Manager actions are limited to explicitly assigned direct reports; branch/department membership alone does not grant access. Branch/department-scoped manager permissions are deferred. Owner has full tenant access. Super Admin has no default tenant-private-data access.
 
 ## Permission model
-Require enabled authenticated user, active organization membership, operation permission, applicable branch/department scope, self-service ownership, and sensitive-data permission. Permission families: employee.read/create/update/archive; leave.read/request/approve/policy.manage; attendance.read/clock_in/clock_out/correct; payroll.read/manage/salary.read; document.read/upload/archive/restricted.read; branch.manage; department.manage; report.export; audit.read; subscription.manage; support.manage.
+Require enabled authenticated user, active organization membership, operation permission, MVP direct-report scope for Manager actions, self-service ownership, and sensitive-data permission. Permission families: employee.read/create/update/archive; leave.read/request/approve/policy.manage; attendance.read/clock_in/clock_out/correct; payroll.read/manage/salary.read; document.read/upload/archive/restricted.read; branch.manage; department.manage; report.export; audit.read; subscription.manage; support.manage.
 
 Salary access is separate from ordinary HR/Manager access. Manager has no default salary permission. Employee reads only own published summary.
 
 ## Tenant isolation
-Derive tenant from authenticated server-side user, not request body/query/unverified claim. Validate token subject, user ID, organization ID, role/version and enabled status against DB. Role/account/membership changes invalidate or constrain old tokens. Every tenant operation constrains organization ID; linked IDs must share tenant. Branch/department scope enforced server-side. Add negative tests for cross-tenant IDs, exports, reports, audit and downloads.
+Derive tenant from authenticated server-side user, not request body/query/unverified claim. Validate token subject, user ID, organization ID, role/version and enabled status against DB. Role/account/membership changes invalidate or constrain old tokens. Every tenant operation constrains organization ID; linked IDs must share tenant. Branch and department are validated as same-tenant employee attributes; they are not independent Manager access grants in the MVP. Add negative tests for cross-tenant IDs, exports, reports, audit and downloads.
 
 ## Session and MFA target
-Owner and Admin/HR mandatory MFA; Manager/Employee optional. TOTP + recovery codes; encrypt TOTP secret, hash recovery codes. Initial login requires enrollment for Owner/Admin; setup tokens are restricted to MFA setup and confirmation endpoints. Idle lock 15 minutes (enforcement pending); access JWT 15 minutes; refresh max 7 days; rotate refresh tokens; logout revokes all current user sessions; Owner/Admin can revoke employee sessions. Disabled users lose sessions. Re-authenticate for critical role/export/payment/MFA actions. Refresh cookies are HttpOnly, Secure and SameSite=None in production (configurable); development defaults to non-Secure SameSite=Lax. The refresh endpoint validates a supplied Origin against the CORS allowlist; requests without an Origin are permitted for non-browser clients. Avoid persistent localStorage.
+Owner and Admin mandatory MFA; Manager/Employee optional. TOTP + recovery codes; encrypt TOTP secret, hash recovery codes. Initial login requires enrollment for Owner/Admin; setup tokens are restricted to MFA setup and confirmation endpoints. Idle lock 15 minutes remains a documented behavior gap to verify separately; access JWT 15 minutes; refresh max 7 days; rotate refresh tokens; logout revokes all current user sessions. Disabled users lose sessions. The bounded MVP authentication scope is otherwise closed; do not add further authentication hardening without a concrete release-blocking defect. Refresh cookies are HttpOnly, Secure and SameSite=None in production (configurable); development defaults to non-Secure SameSite=Lax. The refresh endpoint validates a supplied Origin against the CORS allowlist; requests without an Origin are permitted for non-browser clients. Avoid persistent localStorage.
 
 ## Invitation security
 High-entropy random token; persist only cryptographic hash. Single-use, expiry, revocation; resend invalidates prior token. Activation verifies token, expiry, employee/organization and intended email. Email failure does not roll back employee creation. Audit create/resend/activate/expire/revoke.

@@ -9,7 +9,8 @@ Bu klasör WorkPulse için **tek ve güncel ürün/teknik referansıdır**. Kodu
 3. [ARCHITECTURE.md](ARCHITECTURE.md) ve [AUTH.md](AUTH.md) — mimari, güvenlik ve tenant izolasyonu
 4. [DOMAIN.md](DOMAIN.md) ve [DATABASE.md](DATABASE.md) — iş akışları ve veri modeli
 5. İlgili iş için [API.md](API.md) ve [FRONTEND.md](FRONTEND.md)
-6. [TESTING.md](TESTING.md), [ROADMAP.md](ROADMAP.md) ve [DEVELOPMENT.md](DEVELOPMENT.md)
+6. [FINALIZATION.md](FINALIZATION.md) — tek yürütme ve pilot/production çıkış kontrol listesi
+7. [TESTING.md](TESTING.md), [ROADMAP.md](ROADMAP.md) ve [DEVELOPMENT.md](DEVELOPMENT.md)
 
 ## Belge sahipliği
 
@@ -21,13 +22,14 @@ Bu klasör WorkPulse için **tek ve güncel ürün/teknik referansıdır**. Kodu
 - API: mevcut endpoint'ler ile hedef API taslağının ayrımı
 - FRONTEND: mevcut ekranlar ve hedef UX kuralları
 - ROADMAP: geliştirme sırası ve bağımlılıklar
+- FINALIZATION: kod, CI, canlı servis, kurtarma ve pilot çıkış kapılarının tek takip listesi
 - TESTING: test kapsamı ve kabul kapıları
 - DEVELOPMENT: AI agent çalışma protokolü
 
 ## Değişmez kavramlar
 
 - `Organization`, `User` ve `Employee` farklı kavramlardır. Kullanıcı hesabı çalışan profiliyle bire bir aynı şey değildir; `User.employee` ilişkisi nullable olabilir.
-- Tenant sınırı her zaman organization'dır. Branch ve department, tenant içindeki veri erişim kapsamını daraltır.
+- Tenant sınırı her zaman organization'dır. Branch ve department çalışanların organizasyonel sınıflandırması ve filtrelemesidir; MVP'de Manager erişim yetkisi yalnızca açıkça atanmış doğrudan raporlara dayanır.
 - Geçmiş kayıtlar (çalışan atamaları, puantaj, izin, ücret ve denetim kayıtları) güncel organizasyon yapısı değiştiğinde yeniden yazılmaz.
 - Uygulanmış Flyway migration dosyaları değiştirilmez; yeni şema değişiklikleri yeni migration ile yapılır.
 - Mevcut API sözleşmesi ve DTO'lar kaynak koddan doğrulanmadan değiştirilmez.
