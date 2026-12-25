@@ -77,4 +77,112 @@ class PayrollStatutoryMigrationIntegrationTest {
         assertThat(mealRuleCount).isEqualTo(1);
         assertThat(employerSgkRate).isEqualByComparingTo("21.7500");
     }
+
+    @Test
+    void shouldRejectPayrollProfileAssignedToDifferentOrganizationThanEmployee() {
+        UUID organizationId = UUID.randomUUID();
+        UUID otherOrganizationId = UUID.randomUUID();
+        UUID employeeId = insertEmployee(organizationId, otherOrganizationId);
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into employee_payroll_profiles
+                    (id, employee_id, organization_id, created_at, updated_at)
+                values (?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), employeeId, otherOrganizationId, LocalDateTime.now(), LocalDateTime.now()
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectSalaryHistoryAssignedToDifferentOrganizationThanEmployee() {
+        UUID organizationId = UUID.randomUUID();
+        UUID otherOrganizationId = UUID.randomUUID();
+        UUID employeeId = insertEmployee(organizationId, otherOrganizationId);
+        LocalDateTime now = LocalDateTime.now();
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                """
+                insert into employee_salary_history
+                    (id, employee_id, organization_id, effective_from, salary, reason, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                UUID.randomUUID(), employeeId, otherOrganizationId, LocalDate.now(),
+                new BigDecimal("30000.00"), "Tenant isolation test", now, now
+        )).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldInstallCompositePayrollTenantConstraints() {
+        Integer constraintCount = jdbcTemplate.queryForObject(
+                """
+                select count(*)
+                from pg_constraint
+                where conname in (
+                    'fk_salary_history_employee_org',
+                    'fk_employee_payroll_profile_employee_org',
+                    'fk_payroll_adjustment_employee_org',
+                    'fk_payroll_adjustment_original_payroll_employee',
+                    'fk_payroll_adjustment_applied_payroll_employee'
+                )
+                """,
+                Integer.class
+        );
+
+        assertThat(constraintCount).isEqualTo(5);
+    }
+
+    private UUID insertEmployee(UUID organizationId, UUID otherOrganizationId) {
+        UUID departmentId = UUID.randomUUID();
+        UUID branchId = UUID.randomUUID();
+        UUID employeeId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+
+        jdbcTemplate.update(
+                """
+                insert into organizations
+                    (id, name, email, phone, timezone, currency, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                organizationId, "Payroll Tenant Test", organizationId + "@example.test",
+                "5550000000", "Europe/Istanbul", "TRY", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                """
+                insert into organizations
+                    (id, name, email, phone, timezone, currency, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                otherOrganizationId, "Other Payroll Tenant", otherOrganizationId + "@example.test",
+                "5550000001", "Europe/Istanbul", "TRY", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                """
+                insert into departments (id, organization_id, name, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?)
+                """,
+                departmentId, organizationId, "Payroll Test", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                """
+                insert into branches (id, organization_id, name, status, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?)
+                """,
+                branchId, organizationId, "Payroll Test Branch", "ACTIVE", now, now
+        );
+        jdbcTemplate.update(
+                """
+                insert into employees
+                    (id, first_name, last_name, email, phone, job_title, hire_date, is_owner,
+                     salary, status, organization_id, department_id, branch_id, is_manager,
+                     created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                employeeId, "Test", "Employee", employeeId + "@example.test", "5550000000",
+                "Tester", LocalDate.now(), false, new BigDecimal("30000.00"), "ACTIVE",
+                organizationId, departmentId, branchId, false, now, now
+        );
+        return employeeId;
+    }
+
 }
