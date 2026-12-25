@@ -246,7 +246,8 @@ public class PayrollStatutoryServiceImpl implements PayrollStatutoryService {
     private BigDecimal mealSgkExemption(EmployeePayrollProfile profile, PayrollLegalParameter rules, BigDecimal amount, BigDecimal days) {
         if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.ON_PREMISES) return amount;
         if (profile.getMealPaymentType() == EmployeePayrollProfile.MealPaymentType.MEAL_CARD) {
-            return amount.multiply(new BigDecimal("0.2365")).min(rules.getMealSgkExemptionDaily().multiply(days));
+            return amount.multiply(rules.getMealSgkExemptionRate()).divide(HUNDRED, 8, RoundingMode.HALF_UP)
+                    .min(rules.getMealSgkExemptionDaily().multiply(days));
         }
         return amount.min(rules.getMealSgkExemptionDaily().multiply(days));
     }
