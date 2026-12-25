@@ -157,7 +157,7 @@ export default function PayrollPage() {
     }
   }, [payrollProfileQuery.data]);
   const payrollAmounts = {
-    base: Number(baseSalary || 0),
+    base: Math.round((Number(baseSalary || 0) * Number(payrollWorkedDays || 0) / 30) * 100) / 100,
     overtime: Number(overtimePayment || 0),
     bonus: Number(bonus || 0),
     mealAllowance: Number(mealAllowance || 0),
@@ -396,7 +396,7 @@ export default function PayrollPage() {
             <input required min="0" max="30" step="1" type="number" value={payrollWorkedDays} onChange={(event) => setPayrollWorkedDays(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
           </label>
           <label className="space-y-1 text-sm text-slate-600">
-            <span>Brüt temel ücret (₺)</span>
+            <span>Aylık brüt temel ücret (₺)</span>
             <input required min="0" step="0.01" type="number" value={baseSalary} readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5" />
             <span className="block text-xs text-slate-400">Dönem ücret geçmişinden otomatik alınır; aşağıdan yeni ücret tanımlayabilirsiniz.</span>
           </label>
@@ -498,6 +498,7 @@ export default function PayrollPage() {
                   <span className="text-xs text-slate-500">{expandedPayroll.statutory.workedDays}/30 ücretli gün</span>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div><p className="text-xs text-slate-500">Ayni yemek/ulaşım faydası</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.nonCashBenefits)}</p></div>
                   <div><p className="text-xs text-slate-500">SGK prime esas kazanç</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.sgkBase)}</p></div>
                   <div><p className="text-xs text-slate-500">Gelir vergisi matrahı</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.incomeTaxBase)}</p></div>
                   <div><p className="text-xs text-slate-500">Kümülatif vergi matrahı</p><p className="font-semibold">{formatMoney(expandedPayroll.statutory.cumulativeIncomeTaxBase)}</p></div>
