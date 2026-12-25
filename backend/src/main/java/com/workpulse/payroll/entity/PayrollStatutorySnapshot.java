@@ -1,6 +1,6 @@
 package com.workpulse.payroll.entity;
 
-import com.workpulse.common.entity.BaseEntity;
+import com.workpulse.common.entity.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -23,7 +23,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
-public class PayrollStatutorySnapshot extends BaseEntity {
+public class PayrollStatutorySnapshot extends AuditableEntity {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "payroll_id", nullable = false)
