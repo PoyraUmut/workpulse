@@ -55,6 +55,10 @@ class PayrollStatutoryMigrationIntegrationTest {
                 "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'payroll_statutory_snapshots' and column_name = 'minimum_wage_income_tax_base'",
                 Integer.class
         );
+        Integer mealEligibleDaysColumnCount = jdbcTemplate.queryForObject(
+                "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'payroll_statutory_snapshots' and column_name = 'meal_eligible_days'",
+                Integer.class
+        );
         BigDecimal employerSgkRate = jdbcTemplate.queryForObject(
                 "select employer_sgk_rate from payroll_legal_parameters where tax_year = 2026 and effective_from = '2026-01-01'",
                 BigDecimal.class
@@ -63,6 +67,7 @@ class PayrollStatutoryMigrationIntegrationTest {
         assertThat(snapshotTableCount).isEqualTo(1);
         assertThat(incentiveColumnCount).isEqualTo(1);
         assertThat(minimumWageBaseColumnCount).isEqualTo(1);
+        assertThat(mealEligibleDaysColumnCount).isEqualTo(1);
         assertThat(mealRuleCount).isEqualTo(1);
         assertThat(employerSgkRate).isEqualByComparingTo("21.7500");
     }
