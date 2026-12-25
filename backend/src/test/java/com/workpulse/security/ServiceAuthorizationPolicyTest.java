@@ -1,8 +1,13 @@
 package com.workpulse.security;
 
+import com.workpulse.holiday.dto.request.CreateHolidayRequest;
+import com.workpulse.holiday.dto.request.UpdateHolidayRequest;
+import com.workpulse.holiday.service.impl.HolidayServiceImpl;
 import com.workpulse.organization.dto.request.CreateOrganizationRequest;
 import com.workpulse.organization.dto.request.UpdateOrganizationRequest;
 import com.workpulse.organization.service.impl.OrganizationServiceImpl;
+import com.workpulse.performance.dto.request.CreatePerformanceReviewRequest;
+import com.workpulse.performance.service.impl.PerformanceReviewServiceImpl;
 import com.workpulse.permission.dto.request.CreatePermissionRequest;
 import com.workpulse.permission.dto.request.UpdatePermissionRequest;
 import com.workpulse.permission.service.impl.PermissionServiceImpl;
@@ -44,6 +49,24 @@ class ServiceAuthorizationPolicyTest {
         assertPolicy(PermissionServiceImpl.class, "create", "hasRole('SUPER_ADMIN')", CreatePermissionRequest.class);
         assertPolicy(PermissionServiceImpl.class, "update", "hasRole('SUPER_ADMIN')", UUID.class, UpdatePermissionRequest.class);
         assertPolicy(PermissionServiceImpl.class, "delete", "hasRole('SUPER_ADMIN')", UUID.class);
+    }
+
+    @Test
+    void performanceReviewOperations_shouldBeRestrictedToOrganizationAdmins() throws Exception {
+        assertPolicy(PerformanceReviewServiceImpl.class, "create", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", CreatePerformanceReviewRequest.class);
+        assertPolicy(PerformanceReviewServiceImpl.class, "getById", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UUID.class);
+        assertPolicy(PerformanceReviewServiceImpl.class, "getAll", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", Pageable.class);
+        assertPolicy(PerformanceReviewServiceImpl.class, "submit", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UUID.class);
+        assertPolicy(PerformanceReviewServiceImpl.class, "complete", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UUID.class);
+    }
+
+    @Test
+    void holidayMutations_shouldBeRestrictedToOrganizationAdminsAndReadsToMembers() throws Exception {
+        assertPolicy(HolidayServiceImpl.class, "create", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", CreateHolidayRequest.class);
+        assertPolicy(HolidayServiceImpl.class, "findAll", "hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')", Pageable.class);
+        assertPolicy(HolidayServiceImpl.class, "findById", "hasAnyRole('SUPER_ADMIN', 'ADMIN', 'MANAGER', 'EMPLOYEE')", UUID.class);
+        assertPolicy(HolidayServiceImpl.class, "update", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UUID.class, UpdateHolidayRequest.class);
+        assertPolicy(HolidayServiceImpl.class, "delete", "hasAnyRole('SUPER_ADMIN', 'ADMIN')", UUID.class);
     }
 
     private void assertPolicy(Class<?> serviceType, String methodName, String expected, Class<?>... parameterTypes) throws Exception {
