@@ -1,68 +1,39 @@
-# Development Guide
+# Development and AI Agent Guide
 
-## Prerequisites
+## Before changing code
+1. Read [README.md](../../README.md), [CURRENT_STATE.md](CURRENT_STATE.md), relevant domain docs and [TESTING.md](TESTING.md).
+2. Inspect current branch, commit and working tree; do not assume stale docs/chat reflect current code.
+3. Trace controller, DTO, service, repository, entity, mapper, migration, security config and tests.
+4. Classify existing code KEEP / EXTEND / REFACTOR / NEW / DEFER.
+5. Identify API compatibility, tenant/scope, audit and historical-data effects.
 
-- JDK 21
-- Maven Wrapper or Maven
-- PostgreSQL for local backend development, or Docker Desktop for the provided Compose setup
-- Node.js/npm compatible with the frontend's Vite toolchain
-
-## Backend
-
-The backend Maven project lives in `backend/`.
-
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-The default active profile is `dev`. Its configuration currently expects a local PostgreSQL database and has development mail/JWT configuration in `application.properties`. Do not copy committed values from that file into new documentation, tickets, or client code; migrate plaintext secrets to environment-backed configuration before a real deployment.
-
-Useful commands:
-
-```powershell
-cd backend
-.\mvnw.cmd test
-.\mvnw.cmd -Dtest=SomeServiceImplTest test
-```
-
-The API documentation UI is configured at `/swagger-ui`; OpenAPI JSON is configured at `/api-docs`.
-
-## Database and migrations
-
-Flyway runs from `backend/src/main/resources/db/migration`.
-
-- `V1__init_clean.sql` is a PostgreSQL dump-style baseline.
-- `V2__alter_users_and_invitations.sql` is currently an uncommitted working-tree migration for owner/user linkage and invitation tokens.
-
-Use a disposable local database when validating migration changes. Production configuration uses Flyway validation and does not allow schema drift to be silently accepted. See [DATABASE.md](DATABASE.md).
+## Implementation
+- Preserve modular monolith and package-by-feature.
+- Reuse existing code; avoid duplicate abstractions.
+- Keep business rules in services/domain logic, not controllers/components.
+- Enforce server-side authorization and tenant/scope checks on every operation.
+- Never trust client organizationId/userId/employeeId for identity.
+- Keep Organization, User and Employee distinct.
+- Use Flyway; never edit applied migrations or use Hibernate schema update.
+- Preserve history and audit.
+- BigDecimal for money; UTC instants and organization timezone.
+- Idempotency/concurrency safety for attendance, ledger, payment and notifications.
+- Preserve API compatibility unless migration plan included.
+- Build backend/frontend in vertical slices.
+- Do not add code comments unless necessary/requested; preserve existing comments.
+- Avoid unrelated refactors.
 
 ## Frontend
+Feature-first structure; TanStack Query for server state, Redux for cross-feature client state. UI visibility is not authorization. Implement loading/empty/validation/error/success. No demo data masking API errors. Turkish UI, English identifiers. Vite env values are public; no secrets.
 
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+## Security and data
+Every tenant query/mutation verifies organization ownership; Manager verifies branch/department scope; Employee self-service identity comes from principal. Salary/document/audit/export require explicit permission. Never log passwords/tokens/recovery codes/document bytes/sensitive data. Hash invitation tokens. Validate file size/type and authorize download. Use immutable event/ledger/history for attendance, leave, compensation and period close.
 
-Set `VITE_API_URL` to the backend address appropriate for the current environment. The backend's default CORS allowance is the Vite default origin, `http://localhost:5173`.
+## Testing and completion
+Test success, validation, transitions, authorization denial and cross-tenant access. Use PostgreSQL integration tests for DB behavior; H2 is not equivalent. Run focused tests, then relevant suite and frontend lint/build. Never hide failures or claim unrun checks. Backend CRUD alone is not complete user workflow. Update state/domain/API/frontend/roadmap docs after material changes.
 
-## Docker
+## Task report
+For substantial work record Task ID, module, user workflow, dependencies, code classification, backend/frontend/migration changes, authorization/scope, audit/history, tests run, acceptance and risks.
 
-`docker/docker-compose.yml` starts PostgreSQL and the backend application. The backend image is built by `backend/Dockerfile` using Maven and Java 21.
-
-Before relying on Compose, inspect the current `env_file` reference in `docker/docker-compose.yml`: it points to `../frontend/.env` in the present working tree. This is inconsistent with older setup notes that describe a root `.env`, so verify the file location and contents in your environment rather than assuming either convention.
-
-## Testing boundaries
-
-The project contains JUnit 5/Mockito-oriented service tests. For service tests, favor unit tests with mocked repositories, mappers, tenant/audit services, and external adapters; do not introduce Spring context, database containers, or HTTP integration tests unless the task explicitly calls for them.
-
-Run targeted tests while changing a service, then the backend suite before a merge when dependencies permit. Existing uncommitted source changes may make a full compilation fail independently of a test being written; distinguish that condition from a test failure and record it accurately.
-
-## Safe contribution workflow
-
-1. Start with `git status --short`; this project may contain user-owned uncommitted work.
-2. Inspect entity, DTO, mapper, repository, service, parent classes, and existing tests before adding a unit test.
-3. Keep tenant filtering and audit logging intact in service changes.
-4. Add or update Flyway migration scripts rather than editing an applied migration.
-5. Never commit credential values, JWT secrets, generated upload files, or local environment files.
+## Git workflow
+Use feature branch; never directly commit to main or force-push. Keep commits focused. Never commit secrets, .env, uploads, build outputs or IDE state. Report changed paths, tests actually run, unrun checks, migration impact and risks.

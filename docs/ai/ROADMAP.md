@@ -1,54 +1,50 @@
-# Roadmap and Recommended Sequence
+# Delivery Roadmap
 
-This is an engineering roadmap inferred from the current repository, not a statement that these items are approved product commitments. The existing `docs/features/ROADMAP.md` and progress notes are useful historical planning artifacts, but they lag behind parts of the current working tree.
+Build backend and frontend in vertical slices. This sequence is a plan, not a completion claim.
 
-## 1. Stabilize the account-creation model
+## Phase 0 — Baseline
+Reconcile registration/onboarding; clean build and clean-DB Flyway validation; record controller/DTO contracts; decide environment/secrets; create tenant/security test matrix.
+**Exit:** reproducible builds, clean migration, documented API, no compile blocker.
 
-The repository now has two overlapping concepts:
+## Phase 1 — Security (P0)
+Reconcile JWT claims with enabled DB user; enforce tenant and branch/department scopes; disable unnecessary HTTP Basic; externalize CORS; explicit permissions including salary/audit; hash invitation tokens and complete activation/resend/revoke; add refresh/session lifecycle and MFA for Owner/Admin/HR; secure audit and file downloads.
+**Exit:** P0 tenant/authorization tests pass.
 
-- existing public `/api/v1/auth/register`, which delegates to `AuthService`;
-- newer `POST /api/v1/onboarding`, which creates a richer workspace and owner graph.
+## Phase 2 — Organization and employee
+Branches/departments; employee, employment period and effective assignment; User/Employee separation; invitation; archive/termination/rehire; resumable setup wizard and import.
+**Exit:** create -> invite -> activate -> transfer -> terminate/rehire E2E.
 
-Decide which is the supported product entry point, document its request/response and organization-creation semantics, then make routing/security/frontend behavior consistent with that decision. Do not ship both as ambiguous parallel registration flows.
+## Phase 3 — Leave
+Types/policies, balance ledger, request/approve/reject/cancel, approval history, calendar and schedule-aware calculation.
+**Exit:** all balance/overlap scenarios pass.
 
-Before merge, resolve the current invitation implementation mismatch: `InvitationServiceImpl` invokes an `EmailService.send(...)` method that is not declared by the current `EmailService` interface. This is a compile-time integration issue, not merely an unfinished feature.
+## Phase 4 — Scheduling
+Work modes, effective schedules, templates, recurring assignments, weekly/monthly calendars, bulk publish, conflict/leave/scope checks.
+**Exit:** office and shift organizations both work.
 
-## 2. Complete authentication in the frontend
+## Phase 5 — Attendance
+Session/events, clock/break, overnight/incomplete checkout, corrections, schedule-based overtime and approval.
+**Exit:** self-service and manager correction E2E.
 
-Implement a deliberate client auth lifecycle around the existing login response:
+## Phase 6 — Compensation and close
+Effective compensation history, monthly summary, approved additions/deductions, branch close/snapshots/lock/correction, employee own summary.
+**Exit:** immutable close; no unauthorized salary or unapproved overtime.
 
-1. store session/token state safely;
-2. attach the bearer token in Axios requests;
-3. provide protected routes and unauthorized handling;
-4. redirect after successful login/registration;
-5. provide logout and session-expiry behavior.
+## Phase 7 — Documents and notifications
+Private object storage, categories/visibility/version/access logs, notification center, transactional outbox, retries/idempotency.
+**Exit:** authorized document and event notification workflows.
 
-The current UI only covers a partial auth flow and logs mutation outcomes. Dashboard and feature routes have not been implemented.
+## Phase 8 — Frontend and reports
+Role/scope dashboards; employee, leave, shift, attendance, compensation screens; filters/exports/responsive accessibility; frontend tests.
+**Exit:** no core workflow depends on placeholder screen or direct API call.
 
-## 3. Close backend authorization and tenancy gaps
+## Phase 9 — SaaS and support
+Plans/trial/subscription/employee-count snapshot; manual payment and receipt review; grace/cancellation; support tickets; Super Admin panel with controlled support access.
+**Exit:** trial-to-paid, past-due, cancellation and restore verified.
 
-Audit every controller/service for a deliberate authorization policy. SecurityConfig currently establishes an authenticated baseline for most paths, while only selected service methods have role checks. Confirm that organization, department, roles, permissions, shifts, holidays, settings, reports, dashboard, audit logs, and development email endpoints have the intended restriction.
+## Phase 10 — Pilot/production
+Security review, tenant tests, clean migration/recovery plan, backup restore (RPO 24h/RTO 8h), monitoring/runbooks, legal review for KVKK/leave/overtime/retention, pilot with office and shift customers.
+**Release gate:** no P0; P1 journeys pass; tests pass; tenant isolation verified; restore drill succeeds; no core placeholder.
 
-Also validate tenant isolation for every repository query, including report aggregations and find-by-ID flows. Tenant context is carried in JWT claims, but correctness depends on downstream use of it.
-
-## 4. Bring schema and deployment configuration to production readiness
-
-- Convert development plaintext mail/JWT settings to environment-backed configuration.
-- Reconcile the root `.env` versus `frontend/.env` Compose/documentation disagreement.
-- Treat V1 as an applied baseline; append migrations for all schema changes.
-- Validate V2 and the onboarding/invitation code together against a clean database before merging.
-
-## 5. Expand client modules in business-value order
-
-Suggested order: dashboard shell, employee and department management, leave/attendance, shift scheduling, notifications/documents, then payroll/performance/reporting and organization administration. Build each feature against the existing API only after verifying the current DTO contract in the backend source or OpenAPI output.
-
-## 6. Raise confidence with tests and observability
-
-Finish public-service unit-test coverage, particularly state transitions, tenant boundaries, audit logging, mapper interaction, and expected exception branches. Keep tests isolated with JUnit 5 and Mockito. Add higher-level tests only under a separately approved test strategy.
-
-Use the configured health/actuator endpoints and structured application logs in deployment work, and ensure error response behavior is compatible with frontend error handling.
-
-## Historical-plan discrepancy
-
-Existing planning documents characterize the frontend as early in Sprint 27/auth work. The current worktree already contains a login flow and registration-related files, but they are incomplete and uncommitted. Treat the source tree as the operational truth and update feature planning after the account-creation decision is made.
-
+## Priority
+P0: data leak/loss, unauthorized access, tenant boundary or destructive integrity issue; blocks release. P1: core workflow broken; fix before MVP. P2: secondary issue with workaround. P3: polish.

@@ -1,23 +1,32 @@
-# Authentication and Authorization
+# Authentication, Authorization and Tenant Security
 
-## Mevcut akış
+## Current implementation
+- `POST /api/v1/auth/login` verifies credentials and returns JWT.
+- `POST /api/v1/auth/register` is a separate registration endpoint.
+- `POST /api/v1/onboarding` is public; creates organization, settings/roles, General department and ADMIN user, then returns JWT.
+- No refresh endpoint, persistent session registry, MFA or server-side revocation.
+- Frontend stores access token in browser `sessionStorage` and attaches Bearer token through Axios.
+- Spring Security is stateless; HTTP Basic is also enabled and should be reviewed/disabled unless required.
+- CORS permits only local Vite origin.
+- Database Role/Permission entities exist, but method security primarily uses system `UserRole`; granular permissions are not consistently enforced.
+- JWT filter loads UserDetails by email but populates TenantContext from token userId/organizationId/role without visibly reconciling all claims against current DB state.
 
-- `POST /api/v1/auth/register`: `AuthServiceImpl`, email yoksa organization'ı bulur, `UserMapper` ile ADMIN user oluşturur, BCrypt ile parolayı yazar. Bu akış Employee oluşturmaz ve User.employee set etmez.
-- `POST /api/v1/auth/login`: `AuthenticationManager` ile doğrular, User'ı bulur, AUTH/LOGIN audit kaydı yazıp JWT döndürür.
-- Çalışma ağacındaki `POST /api/v1/onboarding`: workspace+owner oluşturma akışıdır; SecurityConfig yalnız `/api/v1/auth/**`yi public tanıdığı için onboarding endpoint'i şu an authenticated ister. Bu onboarding için muhtemel erişim çelişkisidir.
+## Target roles
+Platform Super Admin; Company Owner; Admin/HR; Manager; Employee. No separate Department Manager. Manager has branch/department scopes. Owner has full tenant access. Super Admin has no default tenant-private-data access.
 
-## JWT ve Spring Security
+## Permission model
+Require enabled authenticated user, active organization membership, operation permission, applicable branch/department scope, self-service ownership, and sensitive-data permission. Permission families: employee.read/create/update/archive; leave.read/request/approve/policy.manage; attendance.read/clock_in/clock_out/correct; payroll.read/manage/salary.read; document.read/upload/archive/restricted.read; branch.manage; department.manage; report.export; audit.read; subscription.manage; support.manage.
 
-`JwtService.generateToken` claim olarak `userId`, `organizationId`, `role`, subject=email, issued/expiration yazar. Expiration `jwt.expiration` (devde 86400000 ms). Refresh token implementation'ı mevcut değildir.
-
-`JwtAuthenticationFilter` valid token'ı parse eder, `CustomUserDetailsService` ile kullanıcıyı yükler, `TenantInfo`yu ThreadLocal `TenantContext`e koyar, Spring Security authentication'ı authorities ile kurar. Filter sonunda context temizlenir. Geçersiz token, filtrede doğrudan hata cevabı yerine chain'e devam eder; sonuç downstream security davranışına bırakılır.
-
-`SecurityConfig`: CSRF kapalı, stateless, HTTP Basic aktif, CORS yalnız `http://localhost:5173`; tüm `/api/v1/auth/**` dışı yollar authenticated. Endpoint/service seviyesinde bazı `@PreAuthorize` kontrolleri vardır. System `UserRole` (SUPER_ADMIN/ADMIN/MANAGER/EMPLOYEE) rol denetimini taşır. Database Role/Permission modeli vardır ancak `@PreAuthorize` ifadeleri granular permission kullanmaz.
+Salary access is separate from ordinary HR/Manager access. Manager has no default salary permission. Employee reads only own published summary.
 
 ## Tenant isolation
+Derive tenant from authenticated server-side user, not request body/query/unverified claim. Validate token subject, user ID, organization ID, role/version and enabled status against DB. Role/account/membership changes invalidate or constrain old tokens. Every tenant operation constrains organization ID; linked IDs must share tenant. Branch/department scope enforced server-side. Add negative tests for cross-tenant IDs, exports, reports, audit and downloads.
 
-JWT'nin organization claim'i `TenantService.getOrganizationId()` kaynağıdır. Birçok repository sorgusu organization id ile filtrelenir. Global Organization/Permission ve bazı dashboard sorguları tenant dışı/global davranış gösterebilir; endpoint/service bazında kontrol edilmelidir.
+## Session and MFA target
+Owner and Admin/HR mandatory MFA; Manager/Employee optional. TOTP + recovery codes; encrypt TOTP secret, hash recovery codes. Idle lock 15 minutes; refresh max 7 days; rotate refresh tokens; logout current/all devices; Owner/Admin can revoke employee sessions. Disabled users lose sessions. Re-authenticate for critical role/export/payment/MFA actions. Prefer secure HttpOnly SameSite refresh cookies; avoid persistent localStorage.
 
-## Hata/CORS
+## Invitation security
+High-entropy random token; persist only cryptographic hash. Single-use, expiry, revocation; resend invalidates prior token. Activation verifies token, expiry, employee/organization and intended email. Email failure does not roll back employee creation. Audit create/resend/activate/expire/revoke.
 
-`GlobalExceptionHandler`: BusinessException 400, ResourceNotFoundException 404, validation 400 field map, EmailException 500, FileStorageException 400. Authentication-specific 401/403 JSON handler yoktur. CORS origin'i yalnız local Vite originidir.
+## Platform support and privacy
+Super Admin has no default tenant data access. Exceptional support access is time/reason/scope-bound, audited and visible to tenant; Owner approval where practical. KVKK notice, purpose/legal basis, rights and category-specific retention require legal review. Daily encrypted DB/file backups separate from app; target RPO 24h/RTO 8h verified by restore drills.

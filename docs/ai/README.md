@@ -1,42 +1,44 @@
-# WorkPulse AI Context
+# WorkPulse — AI and Engineering Context
 
-WorkPulse, 10–200 çalışanlı küçük ve orta ölçekli şirketler için çok kiracılı bir HR/workforce-management API ve başlangıç aşamasındaki React yönetim arayüzüdür. Backend; çalışan, departman, izin, devam, bordro, performans, belge, bildirim, ayar ve rapor süreçlerini sağlar.
-
-## Teknoloji ve yapı
-
-- Backend: Java 21, Spring Boot 3.5.16, Maven, Spring Data JPA, Spring Security, PostgreSQL, Flyway, JUnit 5/Mockito.
-- Frontend: React 19, Vite 8, React Router, Redux Toolkit, TanStack React Query, Axios, React Hook Form.
-- Dağıtım: PostgreSQL 17 + Spring Boot için Docker Compose; frontend Compose'a dahil değildir.
-
-Backend katmanları gerçek kodda `controller -> service -> repository -> entity` şeklindedir. Request/response DTO'ları ve statik mapper'lar domain paketlerinde tutulur. JWT filtresi `TenantContext`e tenant bilgisini koyar; tenant-aware servis/repository sorguları bunu kullanır.
+Bu klasör WorkPulse için **tek ve güncel ürün/teknik referansıdır**. Kodun gerçek davranışı ile hedef ürün gereksinimleri ayrı tutulur. Belgelerde bir özellik için "hedef", "öneri" veya "planlanan" ifadesi varsa bu, özelliğin kodda bulunduğu anlamına gelmez.
 
 ## Okuma sırası
 
-1. Bu dosya ve [CURRENT_STATE.md](CURRENT_STATE.md)
-2. [ARCHITECTURE.md](ARCHITECTURE.md), [DOMAIN.md](DOMAIN.md), [AUTH.md](AUTH.md)
-3. Yapılacak işin alanına göre [API.md](API.md), [DATABASE.md](DATABASE.md), [FRONTEND.md](FRONTEND.md)
-4. Değişiklik öncesi [DEVELOPMENT.md](DEVELOPMENT.md) ve [ROADMAP.md](ROADMAP.md)
+1. [PRODUCT.md](PRODUCT.md) — ürün amacı, MVP sınırları ve iş kararları
+2. [CURRENT_STATE.md](CURRENT_STATE.md) — mevcut kodun doğrulanmış durumu ve açık riskler
+3. [ARCHITECTURE.md](ARCHITECTURE.md) ve [AUTH.md](AUTH.md) — mimari, güvenlik ve tenant izolasyonu
+4. [DOMAIN.md](DOMAIN.md) ve [DATABASE.md](DATABASE.md) — iş akışları ve veri modeli
+5. İlgili iş için [API.md](API.md) ve [FRONTEND.md](FRONTEND.md)
+6. [TESTING.md](TESTING.md), [ROADMAP.md](ROADMAP.md) ve [DEVELOPMENT.md](DEVELOPMENT.md)
 
-## Dosya rehberi
+## Belge sahipliği
 
-- `ARCHITECTURE.md`: paketler, katmanlar, entegrasyonlar.
-- `DOMAIN.md`: entity ilişkileri ve iş kuralları.
-- `DATABASE.md`: Flyway, şema ve gözlenen şema/kod farkları.
-- `API.md`: controller'lardan çıkarılmış endpoint envanteri.
-- `AUTH.md`: JWT, Security, RBAC ve tenant akışı.
-- `FRONTEND.md`: React uygulamasının bugünkü durumu.
-- `DEVELOPMENT.md`: değişiklik yapacak AI kuralları.
-- `ROADMAP.md`: plan ile uygulamanın ayrımı.
-- `CURRENT_STATE.md`: bugünkü durum ve kritik riskler.
+- PRODUCT: ürün kapsamı ve onaylanmış iş kararları
+- CURRENT_STATE: repository'de bugün bulunan davranış
+- DOMAIN: hedef iş kuralları ve modüller arası etkileşim
+- DATABASE: mevcut Flyway şeması ve önerilen evrim
+- AUTH: güvenlik gereksinimleri ve mevcut güvenlik açıkları
+- API: mevcut endpoint'ler ile hedef API taslağının ayrımı
+- FRONTEND: mevcut ekranlar ve hedef UX kuralları
+- ROADMAP: geliştirme sırası ve bağımlılıklar
+- TESTING: test kapsamı ve kabul kapıları
+- DEVELOPMENT: AI agent çalışma protokolü
 
-## Değişmez kavramsal kural
+## Değişmez kavramlar
 
-`Organization`, `User` ve `Employee` farklı domain kavramlarıdır. User ile Employee aynı şey değildir. Mevcut çalışma ağacında `User.employee` nullable bir `@OneToOne` ilişkidir; bir organization owner'ının otomatik olarak Employee olması genel bir zorunluluk değildir. Onboarding akışı bugün owner için bir Employee oluşturur, ancak bu akış bu kavramları eşitlemek için gerekçe değildir. Mevcut kod açıkça zorunlu kılmadıkça bu ayrımı koru.
+- `Organization`, `User` ve `Employee` farklı kavramlardır. Kullanıcı hesabı çalışan profiliyle bire bir aynı şey değildir; `User.employee` ilişkisi nullable olabilir.
+- Tenant sınırı her zaman organization'dır. Branch ve department, tenant içindeki veri erişim kapsamını daraltır.
+- Geçmiş kayıtlar (çalışan atamaları, puantaj, izin, ücret ve denetim kayıtları) güncel organizasyon yapısı değiştiğinde yeniden yazılmaz.
+- Uygulanmış Flyway migration dosyaları değiştirilmez; yeni şema değişiklikleri yeni migration ile yapılır.
+- Mevcut API sözleşmesi ve DTO'lar kaynak koddan doğrulanmadan değiştirilmez.
+- Belgelerdeki hedef model, mevcut entity veya endpoint olarak sunulmaz.
 
-## Mimari kurallar
+## Durum etiketleri
 
-- Tenant sorgularında `TenantService`/tenant-aware repository kalıbını koru.
-- DTO, mapper, service ve repository mevcut imzalarını okumadan yeni API varsayma.
-- Flyway kullanan şema değişikliği yeni migration gerektirir; `ddl-auto=validate` şemayı üretmez.
-- `@PreAuthorize` ile SecurityFilterChain kurallarını birlikte değerlendir.
-- Bu dokümanlardaki `planned` maddeleri implementation değildir.
+- **Implemented:** Kaynak kodda bulunuyor; test ve güvenlik yeterliliği ayrıca değerlendirilir.
+- **Partial:** Bir parçası var ancak uçtan uca akış tamamlanmamış.
+- **Planned:** Ürün gereksinimi veya yol haritası.
+- **Open decision:** Ürün sahibi veya teknik doğrulama gerektiriyor.
+- **Risk:** Mevcut uygulamada güvenlik, veri bütünlüğü veya işletim riski.
+
+Son kod değişikliklerinden sonra CURRENT_STATE ve ilgili modül belgelerini güncelle. Eski sprint notlarını güncel durumun kaynağı olarak kullanma.
