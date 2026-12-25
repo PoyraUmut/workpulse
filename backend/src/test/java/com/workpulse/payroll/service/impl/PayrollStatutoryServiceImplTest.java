@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.doReturn;
 
 @ExtendWith(MockitoExtension.class)
 class PayrollStatutoryServiceImplTest {
@@ -95,7 +96,7 @@ class PayrollStatutoryServiceImplTest {
                 .thenReturn(Optional.of(profile));
         when(legalParameterRepository.findEffective(any(LocalDate.class)))
                 .thenReturn(List.of(rules));
-        when(taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(2026))
+        lenient().when(taxBracketRepository.findAllByTaxYearOrderByBracketOrderAsc(2026))
                 .thenReturn(brackets());
         lenient().when(snapshotRepository.sumPriorIncomeTaxBase(any(), any(), any())).thenReturn(BigDecimal.ZERO);
         lenient().when(snapshotRepository.sumPriorIncomeTaxBeforeExemption(any(), any(), any())).thenReturn(BigDecimal.ZERO);
@@ -203,7 +204,7 @@ class PayrollStatutoryServiceImplTest {
 
     @Test
     void calculateAndSave_shouldRejectMissingYearRulesInsteadOfUsingStaleRates() {
-        when(legalParameterRepository.findEffective(LocalDate.of(2027, 1, 31))).thenReturn(List.of());
+        doReturn(List.of()).when(legalParameterRepository).findEffective(LocalDate.of(2027, 1, 31));
 
         Payroll nextYearPayroll = payroll(new BigDecimal("50000.00"));
         nextYearPayroll.setPayrollPeriod(LocalDate.of(2027, 1, 1));
