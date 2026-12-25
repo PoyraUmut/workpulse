@@ -49,4 +49,6 @@ public class PayrollResponse {
 
     private LocalDate paymentDate;
 
+    private PayrollStatutoryResponse statutory;
+
 }

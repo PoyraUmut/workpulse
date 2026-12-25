@@ -71,6 +71,28 @@ public final class PayrollMapper {
         response.setComponents(components);
         response.setStatus(payroll.getStatus());
         response.setPaymentDate(payroll.getPaymentDate());
+        if (payroll.getStatutorySnapshot() != null) {
+            var snapshot = payroll.getStatutorySnapshot();
+            response.setStatutory(new com.workpulse.payroll.dto.response.PayrollStatutoryResponse(
+                    snapshot.getWorkedDays(),
+                    snapshot.getGrossEarnings(),
+                    snapshot.getSgkBase(),
+                    snapshot.getEmployeeSgk(),
+                    snapshot.getEmployeeUnemployment(),
+                    snapshot.getIncomeTaxBase(),
+                    snapshot.getCumulativeIncomeTaxBase(),
+                    snapshot.getIncomeTaxBeforeExemption(),
+                    snapshot.getMinimumWageIncomeTaxExemption(),
+                    snapshot.getIncomeTax(),
+                    snapshot.getStampTaxBeforeExemption(),
+                    snapshot.getMinimumWageStampTaxExemption(),
+                    snapshot.getStampTax(),
+                    snapshot.getEmployerSgk(),
+                    snapshot.getEmployerUnemployment(),
+                    snapshot.getEmployerIncentiveAmount(),
+                    snapshot.getEmployerTotalCost()
+            ));
+        }
 
         return response;
     }

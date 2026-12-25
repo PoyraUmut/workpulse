@@ -10,6 +10,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import jakarta.persistence.OneToOne;
 
 @Entity
 @Table(
@@ -76,4 +77,7 @@ public class Payroll extends AuditableEntity {
     private PayrollStatus status;
 
     private LocalDate paymentDate;
+
+    @OneToOne(mappedBy = "payroll", fetch = FetchType.LAZY)
+    private PayrollStatutorySnapshot statutorySnapshot;
 }
