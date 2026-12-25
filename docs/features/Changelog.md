@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+### Organization and access-control administration guards — 2026-12-25
+
+### Security
+- Organization listing, lookup, creation, update and deletion now require the platform Super Admin role at the service boundary.
+- Role listing and CRUD now require an organization Admin or platform Super Admin; tenant-scoped role lookups remain in place.
+- Global permission definitions can still be read by authenticated users, while permission creation, update and deletion are restricted to platform Super Admin.
+- Added regression tests that assert these service authorization policies remain present.
+
 ### Attendance duplicate check-in handling — 2026-12-25
 
 ### Fixed
