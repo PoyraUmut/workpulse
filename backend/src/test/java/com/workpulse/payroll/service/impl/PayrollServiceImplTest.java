@@ -201,6 +201,18 @@ class PayrollServiceImplTest {
     }
 
     @Test
+    void approveAdjustment_shouldNotExposeAdjustmentFromAnotherOrganization() {
+        UUID adjustmentId = UUID.randomUUID();
+        when(adjustmentRepository.findByIdAndOrganization_Id(adjustmentId, organizationId))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> payrollService.approveAdjustment(adjustmentId));
+
+        verify(adjustmentRepository).findByIdAndOrganization_Id(adjustmentId, organizationId);
+        verifyNoInteractions(payrollRepository, payrollPeriodRepository, statutoryService);
+    }
+
+    @Test
     void getMine_shouldQueryPayrollsForAuthenticatedEmployeesProfileOnly() {
         var pageable = PageRequest.of(0, 10);
         when(tenantService.getUserId()).thenReturn(userId);
