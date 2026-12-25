@@ -314,7 +314,8 @@ public class EmployeeServiceImpl implements EmployeeService {
                 throw new BusinessException("Termination date cannot be before the employment start date.");
             }
             period.setEndDate(endDate);
-            period.setTerminationReason(request == null ? null : request.reason());
+            String reason = request == null ? null : request.reason();
+            period.setTerminationReason(reason == null || reason.isBlank() ? null : reason.trim());
             period.setEndDateEstimated(false);
             period.setCurrent(false);
             employmentPeriodRepository.save(period);
