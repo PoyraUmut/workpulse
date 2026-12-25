@@ -49,23 +49,26 @@ Email delivery is intentionally at-least-once, not exactly-once: if the SMTP pro
 6. Document upload -> HR review -> unauthorized download denied.
 7. Termination -> account disabled -> future shifts reviewed -> history retained.
 
-## Storage provider migration — release blocker
+## S3-compatible storage deployment and verification — release blocker
 
-The current Compose stack and its initialization/backup scripts still depend on MinIO Community Edition images (`minio/minio` and `minio/mc`). The Docker Hub repositories are no longer available, and the current CI run failed before storage tests could start because the MinIO image pull was denied. The Quay mirror has also had anonymous-pull availability problems. Therefore, the current self-hosted storage stack is not reproducible on a clean machine and must not be described as verified or production-ready.
+The production Compose stack now uses the existing AWS SDK v2 S3 adapter and targets Cloudflare R2 by default. R2 documents compatibility with S3 SDKs, an account-specific endpoint, bucket-scoped Object Read & Write API tokens and the `auto` region. The application adapter already enables path-style addressing. The repository contains no R2 account credentials and CI does not connect to a live bucket; this is a configuration migration, not a completed provider integration or recovery drill.
 
-The live MinIO policy test was removed from CI so that an unavailable upstream image does not prevent the independent backend build and unit-test suite from running. This is not a passing storage integration test. CI currently validates the Compose syntax and shell-script syntax only.
+Official provider references:
+- [Cloudflare R2 S3 setup and credentials](https://developers.cloudflare.com/r2/get-started/s3/)
+- [Cloudflare R2 S3 API compatibility matrix](https://developers.cloudflare.com/r2/api/s3/api/)
+- [Cloudflare R2 authentication and API tokens](https://developers.cloudflare.com/r2/api/tokens/)
 
-Before local development or deployment, complete the following:
+Before running the production stack:
 
-1. Select and document a maintained storage provider. Evaluate managed AWS S3 / Cloudflare R2 and self-hosted alternatives such as Garage. Do not select a provider based only on S3 API compatibility: verify the exact SDK operations, private bucket behavior, credentials model, lifecycle/versioning needs, backup/restore tooling, maintenance status, licensing and operational cost.
-2. Do not adopt a replacement self-hosted server without reviewing its current security advisories and testing the authorization model. In particular, do not rely on bucket-policy restrictions if the provider does not enforce them consistently across PUT, multipart and POST upload paths.
-3. Replace the MinIO service and initialization container in `docker/docker-compose.yml`; update `.env.example`, backend S3 endpoint/region/path-style settings, and remove obsolete MinIO root/application credential variables.
-4. Replace `mc mirror` usage in `docker/backup.sh` and `docker/restore.sh` with the selected provider's supported transfer tool. Preserve timestamped backups, private access, checksums, restore confirmation and the existing destructive-restore safeguards.
-5. Add CI integration coverage against the selected provider or a reproducible test service. Exercise the actual Spring Boot AWS SDK storage adapter for upload, download, delete, missing-object handling, transport failures and any multipart behavior used by the application. Verify that app credentials cannot administer the storage service or access unrelated buckets.
-6. Test clean Compose startup, restart/idempotency, document upload/download/delete through WorkPulse, backup, and restore on an isolated environment. Record exact image/provider versions and test outcomes.
-7. For an existing deployment, take and verify a complete database and object-store backup before changing providers. Copy objects without deleting the source, compare object counts and checksums, switch the endpoint only after verification, then retain the old copy until the restore drill succeeds.
+1. Create a private R2 bucket named for the deployment. Create an R2 API token with Object Read & Write permission scoped only to that bucket. Do not grant account administration permissions to the application token.
+2. Copy `.env.example` to `.env`; set the real account endpoint (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`), bucket name, access key ID and secret access key. Keep the bucket private; never enable public access for employee documents.
+3. Install AWS CLI v2 on the host used for backup and restore. The scripts read the trusted root `.env` file and use the configured endpoint; the AWS CLI is not required inside the backend container.
+4. Start PostgreSQL and the backend with Compose. The backend uses `STORAGE_PROVIDER=s3`, `S3_REGION=auto`, the configured endpoint and bucket-scoped AWS credentials.
+5. Through WorkPulse, upload, download and delete a representative document. Verify a missing object maps to the expected application error and verify the scoped token cannot access a different bucket or administer the account.
+6. Run `bash docker/backup.sh`; verify the database checksum and that the timestamped `documents/` directory contains the expected objects. Restore to an isolated bucket/database with `bash docker/restore.sh YYYYMMDDTHHMMSSZ`, verify document counts and checksums, and confirm the script's `--delete` sync behavior removes objects absent from the selected backup.
+7. For an existing MinIO deployment, stop writes and take a verified database and object-store backup before migration. Copy all objects to R2 without deleting the source, compare object counts and per-object checksums, switch the endpoint only after verification, and retain the old copy until the isolated restore drill succeeds.
 
-These are developer/operator tasks and remain pending while the developer machine is unavailable. Do not mark the storage release gate complete until the application-level integration and isolated recovery checks pass. Never commit real credentials or paste them into chat/issues.
+The scripts use AWS CLI `s3 sync`; they do not create buckets or configure provider-side retention. Configure lifecycle/retention separately in the provider dashboard/API after legal retention requirements are approved. R2's S3 compatibility matrix must be checked before relying on S3 features beyond the application's current PutObject/GetObject/DeleteObject and CLI sync operations. CI currently validates Compose interpolation and shell syntax only; it does not validate credentials, live API compatibility, private-bucket authorization, data migration or recovery. Never commit real credentials or paste them into chat/issues.
 
 ## Statutory payroll year-boundary guard
 
