@@ -13,6 +13,7 @@ const TYPE_LABELS = {
   ATTENDANCE: "Puantaj",
   PAYROLL: "Bordro",
   PERFORMANCE: "Performans",
+  SUPPORT: "Destek",
 };
 
 function formatDate(value) {

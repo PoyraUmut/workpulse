@@ -1,6 +1,11 @@
 package com.workpulse.support.service.impl;
 
+import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.repository.UserRepository;
+import com.workpulse.notification.entity.Notification;
+import com.workpulse.notification.enums.NotificationType;
+import com.workpulse.notification.repository.NotificationRepository;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantInfo;
@@ -50,6 +55,12 @@ class SupportTicketServiceImplTest {
     @Mock
     private SupportTicketMessageRepository messageRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private NotificationRepository notificationRepository;
+
     @InjectMocks
     private SupportTicketServiceImpl supportTicketService;
 
@@ -86,6 +97,35 @@ class SupportTicketServiceImplTest {
         assertEquals(SupportTicketStatus.OPEN, response.status());
         verify(ticketRepository).save(any(SupportTicket.class));
         verify(messageRepository).save(any(SupportTicketMessage.class));
+    }
+
+    @Test
+    void platformReplyCreatesSupportNotificationForTicketCreator() {
+        UUID ticketId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        User creator = new User();
+        Organization ticketOrganization = mock(Organization.class);
+        when(ticketOrganization.getId()).thenReturn(organizationId);
+        SupportTicket ticket = new SupportTicket();
+        ticket.setOrganization(ticketOrganization);
+        ticket.setCreatedByUserId(creatorId);
+        ticket.setSubject("Login issue");
+        ticket.setStatus(SupportTicketStatus.OPEN);
+        when(tenantService.getCurrentUser()).thenReturn(
+                new TenantInfo(UUID.randomUUID(), UUID.randomUUID(), UserRole.SUPER_ADMIN, "support@workpulse.test")
+        );
+        when(ticketRepository.findById(ticketId)).thenReturn(Optional.of(ticket));
+        when(messageRepository.save(any(SupportTicketMessage.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.findByIdAndOrganization_Id(creatorId, organizationId)).thenReturn(Optional.of(creator));
+
+        supportTicketService.replyAsPlatform(ticketId, new CreateSupportTicketMessageRequest("We fixed the issue."));
+
+        var notificationCaptor = org.mockito.ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(notificationCaptor.capture());
+        assertEquals(NotificationType.SUPPORT, notificationCaptor.getValue().getType());
+        assertEquals(creator, notificationCaptor.getValue().getUser());
+        assertEquals(ticketOrganization, notificationCaptor.getValue().getOrganization());
+        assertEquals("Login issue: We fixed the issue.", notificationCaptor.getValue().getMessage());
     }
 
     @Test

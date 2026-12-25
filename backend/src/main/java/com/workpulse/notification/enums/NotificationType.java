@@ -7,6 +7,7 @@ public enum NotificationType {
     LEAVE,
     ATTENDANCE,
     PAYROLL,
-    PERFORMANCE
+    PERFORMANCE,
+    SUPPORT
 
 }
