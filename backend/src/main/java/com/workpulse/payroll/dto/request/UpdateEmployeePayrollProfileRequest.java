@@ -14,6 +14,7 @@ public record UpdateEmployeePayrollProfileRequest(
         @NotNull EmployeePayrollProfile.MealPaymentType mealPaymentType,
         @NotNull EmployeePayrollProfile.TransportPaymentType transportPaymentType,
         @NotNull @Min(0) @Max(30) Integer workedDays,
+        @NotNull Boolean minimumWageExemptionEnabled,
         @Min(2020) Integer previousEmployerTaxYear,
         @NotNull @DecimalMin("0.00") BigDecimal previousEmployerCumulativeTaxBase,
         @NotNull @DecimalMin("0.00") BigDecimal previousEmployerTaxWithheldBeforeExemption
