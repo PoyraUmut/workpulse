@@ -54,7 +54,7 @@ Performance review exists in backend but is not a core MVP commitment unless sco
 ## SaaS and support
 - 30-day trial, prevent duplicate trial per business, all features enabled.
 - After expiry restrict normal operations to subscription/payment/support/export; preserve data.
-- Billing counts active employees at period start. Invited-not-activated, inactive and archived excluded; mid-period hires count next period.
+- Billing counts active employees at period start. Invited-not-activated, inactive and archived excluded; mid-period hires count next period. The implementation records each approved period's employee-count snapshot using effective-dated employment periods in the organization's timezone. Unknown legacy termination dates are excluded from the count rather than treated as verified active employment.
 - Monthly/annual plans; pricing and discount values open.
 - MVP payment via manual EFT/bank transfer; receipt is not approval. Super Admin reviews.
 - Seven-day grace; reminder seven days before due; cancellation at paid-period end; no automatic data deletion.
