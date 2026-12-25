@@ -10,6 +10,8 @@ import {
   useMyPayrolls,
   usePayrollPeriod,
   useClosePayrollPeriod,
+  useEmployeeSalaryHistory,
+  useCreateEmployeeSalaryHistory,
 } from "../hooks/usePayrolls";
 
 function readRoleFromToken(token) {
@@ -58,12 +60,18 @@ export default function PayrollPage() {
   const [mealAllowance, setMealAllowance] = useState("0");
   const [transportAllowance, setTransportAllowance] = useState("0");
   const [deduction, setDeduction] = useState("0");
+  const [salaryEffectiveFrom, setSalaryEffectiveFrom] = useState(new Date().toISOString().slice(0, 10));
+  const [salaryAmount, setSalaryAmount] = useState("");
+  const [salaryReason, setSalaryReason] = useState("");
+  const salaryHistoryQuery = useEmployeeSalaryHistory(employeeId, isAdmin);
+  const createSalaryHistory = useCreateEmployeeSalaryHistory();
   const [periodYear, periodMonth] = payrollPeriod.split("-").map(Number);
   const periodQuery = usePayrollPeriod(periodYear, periodMonth, isAdmin);
   const closePeriod = useClosePayrollPeriod();
 
   const payrolls = payrollsQuery.data?.content ?? [];
   const employees = employeesQuery.data?.content ?? [];
+  const selectedEmployee = employees.find((employee) => employee.id === employeeId);
   const payrollAmounts = {
     base: Number(baseSalary || 0),
     overtime: Number(overtimePayment || 0),
@@ -79,6 +87,23 @@ export default function PayrollPage() {
   const invalidPayrollAmounts = Object.values(payrollAmounts).some((value) => !Number.isFinite(value) || value < 0)
     || hasInvalidPrecision
     || payrollAmounts.deduction > grossPreview;
+
+  const submitSalaryHistory = (event) => {
+    event.preventDefault();
+    createSalaryHistory.mutate({
+      employeeId,
+      entry: {
+        effectiveFrom: salaryEffectiveFrom,
+        salary: Number(salaryAmount),
+        reason: salaryReason.trim(),
+      },
+    }, {
+      onSuccess: () => {
+        setSalaryAmount("");
+        setSalaryReason("");
+      },
+    });
+  };
 
   const submit = (event) => {
     event.preventDefault();
@@ -219,7 +244,13 @@ export default function PayrollPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <label className="space-y-1 text-sm text-slate-600">
             <span>Çalışan</span>
-            <select required value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5">
+            <select required value={employeeId} onChange={(event) => {
+              const nextId = event.target.value;
+              setEmployeeId(nextId);
+              const nextEmployee = employees.find((employee) => employee.id === nextId);
+              setBaseSalary(nextEmployee?.salary == null ? "" : String(nextEmployee.salary));
+              setSalaryAmount(nextEmployee?.salary == null ? "" : String(nextEmployee.salary));
+            }} className="w-full rounded-lg border border-slate-300 px-3 py-2.5">
               <option value="">Çalışan seçin</option>
               {employees.filter((employee) => employee.status === "ACTIVE").map((employee) => (
                 <option key={employee.id} value={employee.id}>{employee.firstName} {employee.lastName}</option>
@@ -232,7 +263,8 @@ export default function PayrollPage() {
           </label>
           <label className="space-y-1 text-sm text-slate-600">
             <span>Temel ücret (₺)</span>
-            <input required min="0" step="0.01" type="number" value={baseSalary} onChange={(event) => setBaseSalary(event.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2.5" />
+            <input required min="0" step="0.01" type="number" value={baseSalary} readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5" />
+            <span className="block text-xs text-slate-400">Dönem ücret geçmişinden otomatik alınır; aşağıdan yeni ücret tanımlayabilirsiniz.</span>
           </label>
           <label className="space-y-1 text-sm text-slate-600">
             <span>Fazla mesai ödemesi (₺)</span>

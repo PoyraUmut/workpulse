@@ -8,6 +8,8 @@ import {
   payPayroll,
   getPayrollPeriod,
   closePayrollPeriod,
+  getEmployeeSalaryHistory,
+  createEmployeeSalaryHistory,
 } from "../api/payrollApi";
 
 export function usePayrolls(enabled = true) {
@@ -77,6 +79,25 @@ export function useClosePayrollPeriod() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["payrolls"] });
       queryClient.invalidateQueries({ queryKey: ["payroll-period", variables.year, variables.month] });
+    },
+  });
+}
+
+export function useEmployeeSalaryHistory(employeeId, enabled = true) {
+  return useQuery({
+    queryKey: ["salary-history", employeeId],
+    queryFn: () => getEmployeeSalaryHistory(employeeId),
+    enabled: enabled && Boolean(employeeId),
+  });
+}
+
+export function useCreateEmployeeSalaryHistory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ employeeId, entry }) => createEmployeeSalaryHistory(employeeId, entry),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["salary-history", variables.employeeId] });
+      queryClient.invalidateQueries({ queryKey: ["employees"] });
     },
   });
 }

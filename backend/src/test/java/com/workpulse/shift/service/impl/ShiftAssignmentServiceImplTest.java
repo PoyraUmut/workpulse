@@ -138,12 +138,12 @@ class ShiftAssignmentServiceImplTest {
     @Test
     void assign_shouldRejectOverlappingAssignmentsWithoutSavingAny() {
         LocalDateTime start = LocalDate.now().plusDays(1).atTime(9, 0);
-        LocalDateTime end = start.toLocalDate().atTime(17, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 12, 24, 17, 0);
         when(shiftAssignmentRepository.existsOverlappingAssignment(employeeId, organizationId, start, end))
                 .thenReturn(true);
 
         assertThrows(BusinessException.class, () -> shiftAssignmentService.assign(
-                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null, null)
+                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
         ));
 
         verify(shiftAssignmentRepository, never()).saveAllAndFlush(anyList());
@@ -152,11 +152,11 @@ class ShiftAssignmentServiceImplTest {
 
     @Test
     void assign_shouldRejectDurationLongerThanOneDay() {
-        LocalDateTime start = LocalDate.now().plusDays(1).atTime(9, 0);
-        LocalDateTime end = start.plusHours(8);
+        LocalDateTime start = LocalDateTime.of(2026, 12, 24, 9, 0);
+        LocalDateTime end = start.plusDays(1).plusMinutes(1);
 
         assertThrows(BusinessException.class, () -> shiftAssignmentService.assign(
-                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(DayOfWeek.MONDAY), start.toLocalDate().plusDays(91), null)
+                new CreateShiftAssignmentRequest(employeeId, shiftId, start, end, Set.of(), null)
         ));
 
         verifyNoInteractions(shiftAssignmentRepository, auditLogService);
