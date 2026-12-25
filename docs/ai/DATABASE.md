@@ -10,7 +10,7 @@ Key later migrations include:
 - V17–V20: subscription trial/payment lifecycle, owner identity/export and support tickets.
 - V21–V26: token revocation, email outbox, refresh tokens and MFA enrollment/recovery/limits.
 - V27–V30: shift break snapshots, early departure, effective-dated salary history and payroll adjustments.
-- V31–V39: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 adds/backfills monthly minimum-wage tax bases; V38 adds the effective-dated 2026 meal SGK exemption change; V39 sets the 2026 employer SGK-only rate to 21.75%, with employer unemployment calculated separately.
+- V31–V40: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 adds/backfills monthly minimum-wage tax bases; V38 adds the effective-dated 2026 meal SGK exemption change; V39 sets the 2026 employer SGK-only rate to 21.75%, with employer unemployment calculated separately; V40 snapshots actual benefit-eligible workday counts.
 
 ## Current model cautions
 - Organization, User and Employee are distinct; `User.employee_id` is nullable.
