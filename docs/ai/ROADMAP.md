@@ -46,5 +46,17 @@ Plans/trial/employee-count snapshot; manual payment and receipt review; grace/ca
 Security review, tenant tests, clean migration/recovery plan, backup restore (RPO 24h/RTO 8h), monitoring/runbooks, legal review for KVKK/leave/overtime/payroll/retention, pilot with office and shift customers.
 **Release gate:** no P0; P1 journeys pass; tests pass; tenant isolation verified; statutory payroll fixtures pass; restore drill succeeds; no core placeholder.
 
+## Verified delivery status — 2026-12-25
+
+The roadmap below is a scope map; implementation status is summarized here to prevent completed work from being reopened as an active phase.
+
+- **Phase 0 — Baseline:** core build, clean-database migration validation and API documentation are present. Representative historical-data upgrade coverage remains incomplete.
+- **Phase 1 — Security (P0): CLOSED for the bounded MVP baseline.** JWT identity/database reconciliation, request-scoped tenant context, service authorization reviews, tenant-scoped data access, V41–V44 database relationship constraints and targeted cross-tenant regression tests are in place. Latest backend and frontend CI passed on commit `dd26b32405c768d13ba78e8d96c0cf899227e87f`. Do not repeat this audit without a reproducible defect or a changed access path.
+- **Phases 2–9 — Product workflows:** the principal modules are implemented, including organization/employee, leave, scheduling, attendance, 2026 payroll, documents/notifications, reporting, subscriptions and support. The current work is verification and closing remaining workflow gaps, not rebuilding these modules.
+- **Phase 10 — Pilot/production: NOT COMPLETE.** Live Cloudflare R2 upload/download and scoped-token verification, real SMTP delivery, backup scheduling/replication/retention, isolated restore drill, production configuration, legal review and office/shift pilot validation remain release gates.
+- **Cross-cutting test gap:** current browser E2E uses mocked APIs. Backend-connected end-to-end journeys and representative historical migration-upgrade fixtures remain to be built. These are separate from the closed tenant-isolation baseline.
+
+The overall MVP estimate remains approximately 75% complete until one of these remaining scope-level milestones is verified; documentation changes or isolated regression tests alone do not increase the percentage.
+
 ## Priority
 P0: data leak/loss, unauthorized access, tenant boundary, destructive integrity or statutory miscalculation; blocks release. P1: core workflow broken; fix before MVP. P2: secondary issue with workaround. P3: polish.
