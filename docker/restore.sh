@@ -40,6 +40,8 @@ export AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
 export AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
 export AWS_DEFAULT_REGION="${S3_REGION:-auto}"
 export AWS_EC2_METADATA_DISABLED=true
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
 
 printf 'WARNING: this replaces the current WorkPulse database and document objects with backup %s.\n' "$BACKUP_TIMESTAMP"
 read -r -p 'Type RESTORE to continue: ' CONFIRMATION
