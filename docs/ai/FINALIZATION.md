@@ -47,7 +47,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 **Status:** implemented; employee department editing, offboarding session revocation, employment-period/rehire workflow and effective-dated assignment history are implemented. Effective-dated branch/department/manager assignment history is now recorded from V46 onward and exposed in the employee workspace. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked legacy snapshot.
 
 - Review the complete onboarding path from organization registration through setup, branch/department configuration, employee creation, invitation, activation and first dashboard.
-- Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose the employment history. Effective-dated branch/department/manager assignment history remains outstanding.
+- Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose both employment and assignment history. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked migration snapshot.
 - Review manager direct-report authorization consistently across team, leave, shift, attendance and documents. Employees must never be able to submit actions for another employee; managers must never act outside their direct reports.
 - Review shift publication/visibility and the monthly planning workflow for both office and shift-based organizations. A standard-hours customer must not be forced to create shift assignments.
 - Review attendance-to-payroll handoff, approved overtime snapshot, monthly close and employee payslip visibility as one workflow.
@@ -81,7 +81,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 - Keep clean-database migration installation in CI.
 - Add a representative upgrade fixture from an earlier schema/data snapshot, including existing organizations, employees, branches, departments, shifts, attendance, leave, payroll and documents metadata where feasible.
-- Run all migrations through V45 against the fixture.
+- Run all migrations through V46 against the fixture.
 - Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
 - Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
 
