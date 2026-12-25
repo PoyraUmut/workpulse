@@ -348,7 +348,9 @@ class PayrollServiceImplTest {
         when(employee.getId()).thenReturn(employeeId);
         when(adjustmentRepository.findByIdAndOrganization_Id(any(), org.mockito.ArgumentMatchers.eq(organizationId)))
                 .thenReturn(Optional.of(adjustment));
-        when(payrollRepository.findByEmployeeIdAndPayrollPeriod(employeeId, LocalDate.of(2026, 12, 1)))
+        when(payrollRepository.findByEmployeeIdAndPayrollPeriodAndEmployeeOrganizationId(
+                employeeId, LocalDate.of(2026, 12, 1), organizationId
+        ))
                 .thenReturn(Optional.of(payroll));
         when(payrollPeriodRepository.findByOrganization_IdAndYearAndMonth(organizationId, 2026, 12))
                 .thenReturn(Optional.of(openPeriod));
