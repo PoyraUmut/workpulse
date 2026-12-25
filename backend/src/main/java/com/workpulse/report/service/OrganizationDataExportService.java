@@ -107,6 +107,14 @@ public class OrganizationDataExportService {
                             department.getId(), department.getName(), department.getDescription(),
                             department.getStatus(), department.getCreatedAt()));
 
+            writePages(zip, "users.csv", new String[]{"user_id", "email", "role", "enabled", "organization_owner", "employee_id", "created_at"},
+                    pageable -> userRepository.findAllByOrganization_Id(organization.getId(), pageable),
+                    (writer, account) -> writeRow(writer,
+                            account.getId(), account.getEmail(), account.getRole(), account.getEnabled(),
+                            account.getOrganizationOwner(),
+                            account.getEmployee() == null ? "" : account.getEmployee().getId(),
+                            account.getCreatedAt()));
+
             writePages(zip, "employees.csv", new String[]{"employee_id", "first_name", "last_name", "email", "phone", "job_title", "hire_date", "status", "salary", "is_owner", "is_manager", "department", "branch", "manager", "created_at"},
                     pageable -> employeeRepository.findAllByOrganizationId(organization.getId(), pageable),
                     (writer, employee) -> writeRow(writer,
@@ -184,7 +192,7 @@ public class OrganizationDataExportService {
             writeCsv(zip, "export-metadata.csv", writer -> writeRow(writer,
                     "generated_at_utc", "organization_id", "format", "included_data",
                     LocalDateTime.now(ZoneOffset.UTC), organization.getId(), "CSV and original document files",
-                    "organization, branches, departments, employees, leaves, leave balance ledger, attendance, attendance corrections, all shift assignments, payroll, payroll periods, document manifest and files"));
+                    "organization, branches, departments, user accounts, employees, leaves, leave balance ledger, attendance, attendance corrections, all shift assignments, payroll, payroll periods, document manifest and files"));
             zip.finish();
         }
     }
