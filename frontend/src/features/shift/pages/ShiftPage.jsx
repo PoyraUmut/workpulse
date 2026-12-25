@@ -234,6 +234,7 @@ export default function ShiftPage() {
       </header>
 
       {canAssign ? (
+        <>
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div>
             <h2 className="font-semibold text-slate-800">Vardiya şablonları</h2>
@@ -333,6 +334,7 @@ export default function ShiftPage() {
             {createMutation.isPending ? "Kaydediliyor..." : "Vardiyayı ata"}
           </button>
         </form>
+        </>
       ) : null}
 
       {isManager && !employeeId ? (
