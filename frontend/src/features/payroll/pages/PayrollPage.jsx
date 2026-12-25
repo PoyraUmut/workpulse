@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+
+import { readRoleFromAccessToken } from "../../../lib/jwt";
 
 import { useEmployees } from "../../employee/hooks/useEmployees";
 import {
@@ -19,17 +21,6 @@ import {
   useEmployeePayrollProfile,
   useUpdateEmployeePayrollProfile,
 } from "../hooks/usePayrolls";
-
-function readRoleFromToken(token) {
-  try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = atob(payload);
-    const normalized = decoded.padEnd(Math.ceil(decoded.length / 4) * 4, "=");
-    return JSON.parse(normalized).role ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function formatMoney(value) {
   return new Intl.NumberFormat("tr-TR", {
@@ -89,7 +80,7 @@ function formatPeriod(value) {
 
 export default function PayrollPage() {
   const session = useSelector((state) => state.auth.session);
-  const role = useMemo(() => readRoleFromToken(session?.accessToken ?? ""), [session?.accessToken]);
+  const role = readRoleFromAccessToken(session?.accessToken ?? "");
   const isAdmin = role === "ADMIN";
   const isEmployee = role === "EMPLOYEE" || role === "MANAGER";
   const adminPayrollsQuery = usePayrolls(isAdmin);
