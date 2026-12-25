@@ -66,6 +66,9 @@ public class PayrollLegalParameter extends BaseEntity {
     @Column(name = "meal_sgk_exemption_daily", nullable = false, precision = 12, scale = 2)
     private BigDecimal mealSgkExemptionDaily;
 
+    @Column(name = "meal_sgk_exemption_rate", nullable = false, precision = 7, scale = 4)
+    private BigDecimal mealSgkExemptionRate;
+
     @Column(name = "employer_sgk_incentive_rate", nullable = false, precision = 7, scale = 4)
     private BigDecimal employerSgkIncentiveRate;
 
