@@ -2,6 +2,7 @@ package com.workpulse.shift.service.impl;
 
 import com.workpulse.audit.service.AuditLogService;
 import com.workpulse.auth.enums.UserRole;
+import com.workpulse.auth.entity.User;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.security.TenantService;
 import com.workpulse.employee.entity.Employee;
@@ -36,6 +37,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import com.workpulse.common.exception.ResourceNotFoundException;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
