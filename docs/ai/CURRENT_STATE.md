@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V39.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V40.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
@@ -43,7 +43,7 @@
 - Statutory snapshots retain the applied legal parameter ID and employee payroll profile inputs. V37 stores the actual monthly minimum-wage income-tax base and backfills existing snapshots so partial/zero-work months do not get treated as full months.
 - V37 initially adjusted the 2026 employer SGK base incorrectly; V39 restores the correct 21.75% SGK-only rate because the 2% employer unemployment contribution is calculated separately. Configured 2-point/5-point incentives are applied once against the SGK-only base.
 - The current statutory seed covers 2026. 2027 gross minimum wage is officially 42,966.00 TL from 2027-01-01, but the 2027 income-tax tariff and annual exemption parameters are not yet available in the repository. The engine must fail closed until a complete 2027 rule set and tax brackets are added.
-- The SGK meal-benefit exemption changed to 300 TL per eligible day effective 2026-04-17. V38 adds the new 300 TL/100% meal-card rule from 2026-04-17 and retains the earlier 158 TL/23.65% rule before that date. Because payroll is monthly and the engine selects rules at the period start, April 2026 is conservatively calculated using the pre-change rule for the full month; the 2026-04-17 to 2026-04-30 split is not yet exact. This remains a statutory calculation blocker for April 2026 meal-benefit payrolls.
+- The SGK meal-benefit exemption changed to 300 TL per eligible day effective 2026-04-17. V38 stores both effective rule periods; V40 uses completed attendance days to split April 2026 between the pre-change 158 TL/23.65% rule and the post-change 300 TL/100% meal-card rule. When no attendance records exist, the calculation falls back conservatively to the earlier rule for April rather than over-claiming the exemption.
 - Employer incentive eligibility is currently selected in the employee payroll profile; organization-level legal eligibility evidence/approval is not automated.
 - No legal parameter administration/version approval screen exists. Legal rates are currently seeded through migrations.
 - Special regimes such as R&D incentives, apprentices, disability deductions, complex part-time insurance, foreign-worker exceptions, severance/notice pay and electronic Muhtasar/SGK declaration filing are not claimed as supported.
