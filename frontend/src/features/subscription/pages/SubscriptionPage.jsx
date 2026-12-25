@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { downloadOrganizationExport } from "../api/subscriptionApi";
 
 import {
   useMySubscriptionPayments,
@@ -42,6 +43,8 @@ export default function SubscriptionPage() {
   const [amount, setAmount] = useState("");
   const [transferReference, setTransferReference] = useState("");
   const [note, setNote] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const subscriptionQuery = useSubscription();
   const paymentsQuery = useMySubscriptionPayments();
   const cancelMutation = useScheduleSubscriptionCancellation();
@@ -139,6 +142,34 @@ export default function SubscriptionPage() {
           </div>
         ) : null}
       </section>
+
+      {["EXPIRED", "CANCELLED"].includes(subscription.status) ? (
+        <section className="rounded-xl border border-amber-200 bg-amber-50 p-6">
+          <h2 className="font-semibold text-amber-900">Şirket verilerinizi dışa aktarın</h2>
+          <p className="mt-2 text-sm leading-6 text-amber-800">
+            Abonelik sona ermiş olsa da şirket sahibi; çalışanları, izinleri, puantajı, vardiyaları, bordroları ve yüklenen belgeleri ZIP arşivi olarak indirebilir.
+          </p>
+          {exportError ? <p role="alert" className="mt-3 text-sm text-red-700">{exportError}</p> : null}
+          <button
+            type="button"
+            disabled={isExporting}
+            onClick={async () => {
+              setIsExporting(true);
+              setExportError("");
+              try {
+                await downloadOrganizationExport();
+              } catch {
+                setExportError("Veri arşivi oluşturulamadı. Bu işlem yalnızca şirket sahibi tarafından yapılabilir.");
+              } finally {
+                setIsExporting(false);
+              }
+            }}
+            className="mt-4 rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
+          >
+            {isExporting ? "Arşiv hazırlanıyor..." : "Şirket verilerini indir (.zip)"}
+          </button>
+        </section>
+      ) : null}
 
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="font-semibold text-slate-800">Banka havalesi bildirimi</h2>
