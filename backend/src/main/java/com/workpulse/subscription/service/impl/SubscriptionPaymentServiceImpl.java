@@ -3,6 +3,7 @@ package com.workpulse.subscription.service.impl;
 import com.workpulse.common.exception.BusinessException;
 import com.workpulse.common.exception.ResourceNotFoundException;
 import com.workpulse.common.security.TenantService;
+import com.workpulse.employee.repository.EmployeeEmploymentPeriodRepository;
 import com.workpulse.organization.entity.Organization;
 import com.workpulse.organization.repository.OrganizationRepository;
 import com.workpulse.subscription.dto.request.ReviewSubscriptionPaymentRequest;
@@ -21,7 +22,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
@@ -36,6 +39,7 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
     private final SubscriptionRepository subscriptionRepository;
     private final OrganizationRepository organizationRepository;
     private final TenantService tenantService;
+    private final EmployeeEmploymentPeriodRepository employmentPeriodRepository;
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
@@ -96,6 +100,11 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
         payment.setReviewNote(request.reviewNote());
         payment.setReviewedBy(tenantService.getUserId());
         payment.setReviewedAt(now);
+        payment.setPeriodStart(periodStart);
+        payment.setPeriodEnd(periodEnd);
+        if (!periodStart.isAfter(now)) {
+            captureEmployeeCount(payment, now);
+        }
 
         subscription.setPlanCode(payment.getPlanCode());
         subscription.setStatus(SubscriptionStatus.ACTIVE);
@@ -117,6 +126,32 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
         payment.setReviewedBy(tenantService.getUserId());
         payment.setReviewedAt(LocalDateTime.now(ZoneOffset.UTC));
         return toResponse(paymentRepository.save(payment));
+    }
+
+    @Override
+    public int captureDueEmployeeCounts() {
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        List<SubscriptionPayment> duePayments = paymentRepository.findDueForEmployeeCountSnapshot(
+                PaymentStatus.APPROVED, now
+        );
+        for (SubscriptionPayment payment : duePayments) {
+            captureEmployeeCount(payment, now);
+            paymentRepository.save(payment);
+        }
+        return duePayments.size();
+    }
+
+    private void captureEmployeeCount(SubscriptionPayment payment, LocalDateTime capturedAt) {
+        LocalDate periodStartDate = payment.getPeriodStart()
+                .atZone(ZoneOffset.UTC)
+                .withZoneSameInstant(ZoneId.of(payment.getOrganization().getTimezone()))
+                .toLocalDate();
+        long employeeCount = employmentPeriodRepository.countEmployeesEmployedOnDate(
+                payment.getOrganization().getId(),
+                periodStartDate
+        );
+        payment.setEmployeeCountSnapshot(Math.toIntExact(employeeCount));
+        payment.setEmployeeCountCapturedAt(capturedAt);
     }
 
     private SubscriptionPayment findPendingPayment(UUID paymentId) {
@@ -142,7 +177,11 @@ public class SubscriptionPaymentServiceImpl implements SubscriptionPaymentServic
                 payment.getVerifiedAmount(),
                 payment.getReviewNote(),
                 payment.getReviewedAt(),
-                payment.getCreatedAt()
+                payment.getCreatedAt(),
+                payment.getPeriodStart(),
+                payment.getPeriodEnd(),
+                payment.getEmployeeCountSnapshot(),
+                payment.getEmployeeCountCapturedAt()
         );
     }
 }

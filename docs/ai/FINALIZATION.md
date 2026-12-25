@@ -1,8 +1,8 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `development/workpulse-mvp` at `93094e3678efda5b4ff2dde12e6d4c9608ed446a`  
-**Working branch:** `workpulse/assignment-history`  
+**Baseline:** `development/workpulse-mvp` at `bd07b33389664351974d0359f0bbb3c555b2a001`  
+**Working branch:** `workpulse/storage-release`  
 **Last reviewed:** 2026-12-25
 
 This document is the single execution checklist for taking the existing WorkPulse implementation from pre-MVP to a controlled pilot release. It does not replace the product scope or module documentation. If a checklist item is marked deferred, the feature must not be represented as production-verified.
@@ -17,13 +17,13 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 
 ## Current verified baseline
 
-- Active development branch: `development/workpulse-mvp`; reviewed head: `93094e3`.
-- Flyway schema: V1–V46.
+- Active development branch: `development/workpulse-mvp`; reviewed base head: `bd07b33`; current storage/billing review head is tracked by PR #7.
+- Flyway schema: V1–V47.
 - Backend and frontend GitHub Actions checks on the reviewed head: 4/4 completed successfully.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
 - The authenticated leave API has a PostgreSQL-backed HTTP vertical integration test.
 - Existing Playwright leave/login scenarios mock API responses; they are not backend-connected browser E2E.
-- The R2 adapter, backup scripts and restore scripts exist, but no live R2 account, real SMTP provider, production deployment or isolated restore drill has been verified.
+- The S3 adapter now passes a LocalStack-backed S3 compatibility test in CI, including upload/download/delete and missing-object handling. CI also sends a real SMTP message through Mailpit. No live R2 account, production SMTP provider, production deployment or isolated restore drill has been verified.
 - The repository is pre-MVP and must not be described as production-ready.
 
 The existing approximately 75% MVP progress figure remains a scope-based estimate from the project documentation. Do not increase it for documentation edits, isolated unit tests or CI green alone. Increase it only after a meaningful roadmap milestone and its acceptance criteria are verified.
@@ -37,7 +37,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- Correct migration references to V1–V46 and remove stale verification SHAs from current-state claims.
+- After PR #7 merges, refresh the current-state verification SHA and migration baseline to the merged development head.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
@@ -52,6 +52,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 - Review shift publication/visibility and the monthly planning workflow for both office and shift-based organizations. A standard-hours customer must not be forced to create shift assignments.
 - Review attendance-to-payroll handoff, approved overtime snapshot, monthly close and employee payslip visibility as one workflow.
 - Review document upload/download/delete behavior and storage failure compensation.
+- Verify the approved subscription payment records period start/end and snapshots the number of employees employed on the organization-local billing start date. Future periods are captured by the scheduled worker.
 - Review subscription trial expiry, manual payment submission/review, grace period, cancellation and export behavior.
 - Remove or clearly label any placeholder route that is part of the committed MVP. Non-MVP routes may remain deferred and must not appear as available product features.
 
@@ -81,7 +82,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 - Keep clean-database migration installation in CI.
 - Add a representative upgrade fixture from an earlier schema/data snapshot, including existing organizations, employees, branches, departments, shifts, attendance, leave, payroll and documents metadata where feasible.
-- Run all migrations through V46 against the fixture.
+- Run all migrations through V47 against the fixture.
 - Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
 - Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
 

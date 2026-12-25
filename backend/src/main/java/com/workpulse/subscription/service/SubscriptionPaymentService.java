@@ -18,4 +18,6 @@ public interface SubscriptionPaymentService {
     SubscriptionPaymentResponse approve(UUID paymentId, ReviewSubscriptionPaymentRequest request);
 
     SubscriptionPaymentResponse reject(UUID paymentId, String reviewNote);
+
+    int captureDueEmployeeCounts();
 }

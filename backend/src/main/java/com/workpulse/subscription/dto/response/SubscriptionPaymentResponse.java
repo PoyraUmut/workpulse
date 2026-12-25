@@ -20,6 +20,10 @@ public record SubscriptionPaymentResponse(
         BigDecimal verifiedAmount,
         String reviewNote,
         LocalDateTime reviewedAt,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        LocalDateTime periodStart,
+        LocalDateTime periodEnd,
+        Integer employeeCountSnapshot,
+        LocalDateTime employeeCountCapturedAt
 ) {
 }

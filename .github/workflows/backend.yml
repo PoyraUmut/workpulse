@@ -59,8 +59,43 @@ jobs:
         working-directory: backend
         run: ./mvnw clean package -DskipTests
 
+      - name: Start LocalStack for S3 compatibility tests
+        run: |
+          docker run -d --name workpulse-localstack -p 4566:4566 \
+            -e SERVICES=s3 \
+            -e DEFAULT_REGION=us-east-1 \
+            -e AWS_ACCESS_KEY_ID=workpulse-ci \
+            -e AWS_SECRET_ACCESS_KEY=workpulse-ci-secret \
+            localstack/localstack:3.8.1
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:4566/_localstack/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs workpulse-localstack
+          exit 1
+
+      - name: Start Mailpit for SMTP integration tests
+        run: |
+          docker run -d --name workpulse-mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit:v1.27.8
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8025/api/v1/info; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs workpulse-mailpit
+          exit 1
+
       - name: Run Unit Tests
         working-directory: backend
         env:
           SPRING_PROFILES_ACTIVE: dev
+          S3_TEST_ENDPOINT: http://localhost:4566
+          S3_TEST_ACCESS_KEY: workpulse-ci
+          S3_TEST_SECRET_KEY: workpulse-ci-secret
+          SMTP_TEST_HOST: localhost
+          SMTP_TEST_PORT: 1025
+          SMTP_TEST_API_ENDPOINT: http://localhost:8025/api/v1/messages
         run: ./mvnw test

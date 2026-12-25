@@ -270,6 +270,12 @@ export default function SubscriptionPage() {
                   <p className="font-medium text-slate-800">{payment.planCode} · {payment.billingPeriod === "YEARLY" ? "Yıllık" : "Aylık"}</p>
                   <p className="mt-1 text-xs text-slate-500">{formatDate(payment.createdAt)} · Referans: {payment.transferReference}</p>
                   {payment.reviewNote ? <p className="mt-1 text-xs text-slate-500">{payment.reviewNote}</p> : null}
+                  {payment.status === "APPROVED" ? (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Faturalandırılan çalışan: {payment.employeeCountSnapshot ?? "Dönem başlangıcında hesaplanacak"}
+                      {payment.periodStart ? " · Dönem: " + formatDate(payment.periodStart) + " – " + formatDate(payment.periodEnd) : ""}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-slate-800">{formatMoney(payment.amount, payment.currency)}</p>

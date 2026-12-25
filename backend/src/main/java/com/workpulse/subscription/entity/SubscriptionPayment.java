@@ -56,4 +56,12 @@ public class SubscriptionPayment extends AuditableEntity {
     private UUID reviewedBy;
 
     private LocalDateTime reviewedAt;
+
+    private LocalDateTime periodStart;
+
+    private LocalDateTime periodEnd;
+
+    private Integer employeeCountSnapshot;
+
+    private LocalDateTime employeeCountCapturedAt;
 }
