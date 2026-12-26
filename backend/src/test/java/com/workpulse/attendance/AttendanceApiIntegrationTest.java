@@ -49,9 +49,9 @@ class AttendanceApiIntegrationTest {
         TestUsers users = createTestUsers();
         String managerToken = login(users.managerEmail());
         String employeeToken = login(users.employeeEmail());
-        LocalDate shiftDate = LocalDate.now().plusDays(1);
-        LocalDateTime shiftStart = LocalDateTime.of(shiftDate, LocalTime.of(9, 0));
-        LocalDateTime shiftEnd = LocalDateTime.of(shiftDate, LocalTime.of(17, 0));
+        LocalDateTime shiftStart = LocalDateTime.now().plusMinutes(30).withSecond(0).withNano(0);
+        LocalDate shiftDate = shiftStart.toLocalDate();
+        LocalDateTime shiftEnd = shiftStart.plusHours(8);
 
         ResponseEntity<String> shiftResponse = restTemplate.exchange(
                 url("/api/v1/shifts"),
@@ -59,8 +59,8 @@ class AttendanceApiIntegrationTest {
                 new HttpEntity<>(objectMapper.writeValueAsString(java.util.Map.of(
                         "name", "Integration Day Shift",
                         "description", "End-to-end shift assignment",
-                        "startTime", "09:00",
-                        "endTime", "17:00",
+                        "startTime", shiftStart.toLocalTime().toString(),
+                        "endTime", shiftEnd.toLocalTime().toString(),
                         "breakMinutes", 60
                 )), bearerHeaders(managerToken)),
                 String.class
@@ -76,7 +76,9 @@ class AttendanceApiIntegrationTest {
                         "employeeId", users.employeeId(),
                         "shiftId", UUID.fromString(shiftId),
                         "startAt", shiftStart.toString(),
-                        "endAt", shiftEnd.toString()
+                        "endAt", shiftEnd.toString(),
+                        "repeatDays", java.util.List.of(shiftDate.getDayOfWeek().name()),
+                        "repeatUntil", shiftDate.plusWeeks(4).toString()
                 )), bearerHeaders(managerToken)),
                 String.class
         );
@@ -84,17 +86,25 @@ class AttendanceApiIntegrationTest {
         assertThat(assignmentResponse.getStatusCode().value()).isEqualTo(200);
         JsonNode assignments = objectMapper.readTree(assignmentResponse.getBody());
         assertThat(assignments.isArray()).isTrue();
-        assertThat(assignments.size()).isEqualTo(1);
-        String assignmentId = assignments.get(0).get("id").asText();
+        assertThat(assignments.size()).isEqualTo(5);
 
         Integer persistedAssignment = jdbcTemplate.queryForObject(
-                "select count(*) from shift_assignments where id = ? and employee_id = ? and shift_id = ?",
+                "select count(*) from shift_assignments where employee_id = ? and shift_id = ? and active = true",
                 Integer.class,
-                UUID.fromString(assignmentId),
                 users.employeeId(),
                 UUID.fromString(shiftId)
         );
-        assertThat(persistedAssignment).isEqualTo(1);
+        assertThat(persistedAssignment).isEqualTo(5);
+
+        ResponseEntity<String> employeeSchedule = restTemplate.exchange(
+                url("/api/v1/shift-assignments/mine?page=0&size=10"),
+                HttpMethod.GET,
+                new HttpEntity<>(bearerHeaders(employeeToken)),
+                String.class
+        );
+        assertThat(employeeSchedule.getStatusCode().value()).isEqualTo(200);
+        JsonNode employeeScheduleContent = objectMapper.readTree(employeeSchedule.getBody()).get("content");
+        assertThat(employeeScheduleContent.size()).isEqualTo(5);
 
         ResponseEntity<String> checkIn = restTemplate.exchange(
                 url("/api/v1/attendance/mine/check-in"),
@@ -107,6 +117,8 @@ class AttendanceApiIntegrationTest {
         String attendanceId = checkInBody.get("id").asText();
         assertThat(checkInBody.hasNonNull("checkIn")).isTrue();
         assertThat(checkInBody.hasNonNull("checkOut")).isFalse();
+        assertThat(checkInBody.get("scheduledStartAt").asText()).isEqualTo(shiftStart.toString());
+        assertThat(checkInBody.get("scheduledEndAt").asText()).isEqualTo(shiftEnd.toString());
 
         ResponseEntity<String> checkOut = restTemplate.exchange(
                 url("/api/v1/attendance/mine/check-out"),
