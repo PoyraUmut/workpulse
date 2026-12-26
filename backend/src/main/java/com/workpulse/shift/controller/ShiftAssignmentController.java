@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.UUID;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/v1/shift-assignments")
@@ -54,6 +55,34 @@ public class ShiftAssignmentController {
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     public void cancel(@PathVariable UUID assignmentId) {
         shiftAssignmentService.cancel(assignmentId);
+    }
+
+    @GetMapping("/calendar")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public List<ShiftAssignmentResponse> findCalendar(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate
+    ) {
+        return shiftAssignmentService.findCalendar(startDate, endDate);
+    }
+
+    @GetMapping("/calendar/mine")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
+    public List<ShiftAssignmentResponse> findMyCalendar(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate
+    ) {
+        return shiftAssignmentService.findMyCalendar(startDate, endDate);
+    }
+
+    @GetMapping("/calendar/employee/{employeeId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public List<ShiftAssignmentResponse> findEmployeeCalendar(
+            @PathVariable UUID employeeId,
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate
+    ) {
+        return shiftAssignmentService.findCalendarForEmployee(employeeId, startDate, endDate);
     }
 
     @GetMapping("/mine")
