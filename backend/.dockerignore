@@ -6,3 +6,10 @@ HELP.md
 docs
 frontend
 workpulse_schema.sql
+.env
+.env.*
+*.pem
+*.key
+*.log
+logs
+backups
