@@ -66,6 +66,8 @@ export default function MfaSetupPage() {
             <form className="space-y-4" onSubmit={onSubmit}>
               <Input
                 label="Six-digit authenticator code"
+                id="mfa-setup-code"
+                name="code"
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 inputMode="numeric"
