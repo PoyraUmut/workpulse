@@ -116,8 +116,8 @@ class AttendanceApiIntegrationTest {
         String attendanceId = checkInBody.get("id").asText();
         assertThat(checkInBody.hasNonNull("checkIn")).isTrue();
         assertThat(checkInBody.hasNonNull("checkOut")).isFalse();
-        assertThat(checkInBody.get("scheduledStartAt").asText()).isEqualTo(shiftStart.toString());
-        assertThat(checkInBody.get("scheduledEndAt").asText()).isEqualTo(shiftEnd.toString());
+        assertThat(LocalDateTime.parse(checkInBody.get("scheduledStartAt").asText())).isEqualTo(shiftStart);
+        assertThat(LocalDateTime.parse(checkInBody.get("scheduledEndAt").asText())).isEqualTo(shiftEnd);
 
         ResponseEntity<String> checkOut = restTemplate.exchange(
                 url("/api/v1/attendance/mine/check-out"),
