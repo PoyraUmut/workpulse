@@ -6,6 +6,9 @@ import {
   getEmployeeShiftAssignments,
   getMyShiftAssignments,
   getShiftAssignments,
+  getShiftCalendar,
+  getMyShiftCalendar,
+  getEmployeeShiftCalendar,
   getShiftAssignmentHistory,
   getShiftReportSummary,
   getShiftTemplates,
@@ -22,6 +25,30 @@ export function useShiftTemplates() {
 
 export function useShiftAssignments(enabled = true) {
   return useQuery({ queryKey: ["shift-assignments"], queryFn: getShiftAssignments, enabled });
+}
+
+export function useShiftCalendar(startDate, endDate, enabled = true) {
+  return useQuery({
+    queryKey: ["shift-assignments", "calendar", startDate, endDate],
+    queryFn: () => getShiftCalendar(startDate, endDate),
+    enabled: enabled && Boolean(startDate) && Boolean(endDate),
+  });
+}
+
+export function useMyShiftCalendar(startDate, endDate, enabled = true) {
+  return useQuery({
+    queryKey: ["shift-assignments", "calendar", "mine", startDate, endDate],
+    queryFn: () => getMyShiftCalendar(startDate, endDate),
+    enabled: enabled && Boolean(startDate) && Boolean(endDate),
+  });
+}
+
+export function useEmployeeShiftCalendar(employeeId, startDate, endDate, enabled = true) {
+  return useQuery({
+    queryKey: ["shift-assignments", "calendar", employeeId, startDate, endDate],
+    queryFn: () => getEmployeeShiftCalendar(employeeId, startDate, endDate),
+    enabled: enabled && Boolean(employeeId) && Boolean(startDate) && Boolean(endDate),
+  });
 }
 
 export function useMyShiftAssignments(enabled = true) {
