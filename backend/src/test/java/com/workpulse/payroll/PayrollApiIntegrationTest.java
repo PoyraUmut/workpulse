@@ -65,6 +65,22 @@ class PayrollApiIntegrationTest {
         org.mockito.Mockito.when(adminUser.getEmail()).thenReturn(users.adminEmail());
         String adminToken = jwtService.generateToken(adminUser);
         String employeeToken = login(users.employeeEmail());
+        LocalDate overtimeWorkDate = PAYROLL_PERIOD.plusDays(5);
+        LocalDateTime attendanceTimestamp = LocalDateTime.now();
+        jdbcTemplate.update(
+                "insert into attendances (id, employee_id, work_date, check_in, check_out, working_minutes, overtime_minutes, status, overtime_approval_status, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(),
+                users.employeeId(),
+                overtimeWorkDate,
+                overtimeWorkDate.atTime(9, 0),
+                overtimeWorkDate.atTime(18, 0),
+                540,
+                90,
+                "PRESENT",
+                "APPROVED",
+                attendanceTimestamp,
+                attendanceTimestamp
+        );
 
         ResponseEntity<String> creation = restTemplate.exchange(
                 url("/api/v1/payrolls"),
@@ -97,6 +113,12 @@ class PayrollApiIntegrationTest {
                 UUID.fromString(payrollId)
         );
         assertThat(snapshotCount).isEqualTo(1);
+        Integer approvedOvertimeMinutes = jdbcTemplate.queryForObject(
+                "select approved_overtime_minutes from payrolls where id = ?",
+                Integer.class,
+                UUID.fromString(payrollId)
+        );
+        assertThat(approvedOvertimeMinutes).isEqualTo(90);
 
         ResponseEntity<String> approval = restTemplate.exchange(
                 url("/api/v1/payrolls/" + payrollId + "/approve"),
@@ -115,6 +137,22 @@ class PayrollApiIntegrationTest {
         );
         assertThat(payment.getStatusCode().value()).isEqualTo(200);
         assertThat(objectMapper.readTree(payment.getBody()).get("status").asText()).isEqualTo("PAID");
+
+        ResponseEntity<String> periodClose = restTemplate.exchange(
+                url("/api/v1/payrolls/periods/2026/11/close"),
+                HttpMethod.POST,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(periodClose.getStatusCode().value()).isEqualTo(200);
+        assertThat(objectMapper.readTree(periodClose.getBody()).get("status").asText()).isEqualTo("CLOSED");
+
+        String persistedPeriodStatus = jdbcTemplate.queryForObject(
+                "select status from payroll_periods where organization_id = ? and year = 2026 and month = 11",
+                String.class,
+                users.organizationId()
+        );
+        assertThat(persistedPeriodStatus).isEqualTo("CLOSED");
 
         ResponseEntity<String> employeePayslips = restTemplate.exchange(
                 url("/api/v1/payrolls/mine"),
