@@ -33,7 +33,7 @@ umask 077
 BACKUP_TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP_DIR="$ROOT_DIR/backups/$BACKUP_TIMESTAMP"
 if [[ -e "$BACKUP_DIR" ]]; then
-  printf 'Backup destination already exists: %s\\n' "$BACKUP_DIR" >&2
+  printf 'Backup destination already exists: %s\n' "$BACKUP_DIR" >&2
   exit 1
 fi
 COMPOSE=(docker compose --env-file .env -f docker/docker-compose.yml)
