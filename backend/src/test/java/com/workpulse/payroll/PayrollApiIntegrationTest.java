@@ -148,7 +148,7 @@ class PayrollApiIntegrationTest {
         assertThat(objectMapper.readTree(periodClose.getBody()).get("status").asText()).isEqualTo("CLOSED");
 
         String persistedPeriodStatus = jdbcTemplate.queryForObject(
-                "select status from payroll_periods where organization_id = ? and year = 2026 and month = 11",
+                "select status from payroll_periods where organization_id = ? and period_year = 2026 and period_month = 11",
                 String.class,
                 users.organizationId()
         );
