@@ -18,7 +18,7 @@ This workstream completes monthly workforce planning for the MVP's mixed custome
 
 ## Confirmed gaps
 
-1. Employee records do not identify a work mode. The product requirements describe STANDARD, SHIFT, FLEXIBLE and REMOTE, but the employee entity and employee APIs do not persist or expose that distinction.
+1. Employee work mode foundation is now implemented in V50 and employee create/update/read APIs: STANDARD, SHIFT, FLEXIBLE and REMOTE. Existing employees are backfilled to SHIFT. The employee admin form can now select and display the work mode. Work mode does not change authorization scope.
 2. Organization settings contain working-hours start/end but no configurable working weekdays or standard-hours schedule definition.
 3. Attendance summary calculates expected employees only from active shift assignments. Standard-hours office employees are therefore not represented in expected/absent counts.
 4. The shift page fetches a fixed first page of assignments (200 for organization view, 100 for employee view) and groups only those records into a month calendar. It is not a reliable date-range calendar query for larger organizations or long histories.
@@ -28,9 +28,9 @@ This workstream completes monthly workforce planning for the MVP's mixed custome
 ## Required implementation sequence
 
 ### WF-1 — Work mode and standard schedule foundation
-- Add an employee work mode enum: STANDARD, SHIFT, FLEXIBLE, REMOTE.
-- Preserve existing behavior for historical employees by migrating existing rows to SHIFT; do not silently reinterpret existing shift-based records as office schedules.
-- Allow Admin to set and update work mode through employee APIs and the employee workspace.
+- [x] Add an employee work mode enum: STANDARD, SHIFT, FLEXIBLE, REMOTE.
+- [x] Preserve existing behavior for historical employees by migrating existing rows to SHIFT; do not silently reinterpret existing shift-based records as office schedules.
+- [x] Allow Admin to set and update work mode through employee APIs and the employee workspace.
 - Add organization standard working weekdays and retain existing organization working-hours start/end as the default standard schedule.
 - Keep remote employees on their primary branch/department; remote status must not grant a different authorization scope.
 - Define FLEXIBLE as attendance tracked without automatic fixed-hours absence inference until an explicit flexible schedule is configured.
