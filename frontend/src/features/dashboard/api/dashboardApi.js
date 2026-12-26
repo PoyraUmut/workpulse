@@ -5,3 +5,11 @@ export async function getDashboard() {
 
   return response.data;
 }
+
+export async function getMonthlyWorkforcePlan(year, month) {
+  const response = await api.get("/api/v1/reports/attendance/monthly-plan", {
+    params: { year, month },
+  });
+
+  return response.data;
+}
