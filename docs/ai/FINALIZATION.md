@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `main` at code-bearing verification commit `849966e`  
+**Baseline:** `main` at code-bearing verification commit `9a4607c`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -18,7 +18,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 ## Current verified baseline
 
 - All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
-- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `849966e` passed Backend CI (316 tests, zero failures), the backend-connected registration/MFA/dashboard Playwright test, and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `9a4607c` passed Backend CI (317 tests, zero failures), the backend-connected registration/MFA/dashboard Playwright test, and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
 - Flyway schema: V1–V49. V48 adds shift notification support; V49 persists the workspace owner's full name.
 - Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
@@ -79,10 +79,10 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 ### F-04 — Migration upgrade safety
 
-**Status:** outstanding; local/CI work can begin without the user's computer.
+**Status:** partially complete. CI now upgrades a separate PostgreSQL database from V40 through V49 with representative organization, branch, department, active/inactive employee and linked-user data. It verifies preserved employee rows, current and estimated employment-period backfills, legacy assignment snapshots, V49 owner-name column and tenant constraints. Existing shift/attendance/leave/payroll/document records are not yet included in this historical-data fixture.
 
 - Keep clean-database migration installation in CI.
-- Add a representative upgrade fixture from an earlier schema/data snapshot, including existing organizations, employees, branches, departments, shifts, attendance, leave, payroll and documents metadata where feasible.
+- Extend the V40→V49 upgrade fixture with valid pre-existing shift, attendance, leave, payroll and document metadata records where feasible; assert those rows remain intact and satisfy the new V41–V43 ownership constraints.
 - Run all migrations through V49 against the fixture.
 - Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
 - Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
