@@ -94,7 +94,9 @@ After the stack is running, create a database and private R2 document-store back
 bash docker/backup.sh
 ```
 
-The script requires AWS CLI v2 and the S3 settings in `.env`. It writes timestamped database and document archives under the ignored root `backups/` directory and stores a SHA-256 checksum for the database dump. The restore script verifies this checksum before stopping the backend or changing data. Schedule it daily with the host's scheduler, copy completed backups to a separate encrypted/off-site destination, and define a retention policy. A backup is not considered production-ready until restoration has been rehearsed on an isolated environment. The repository does not yet automate scheduling, off-site replication, encryption-at-rest for exported archives, or retention cleanup.
+The script requires AWS CLI v2, GnuPG, the S3 settings and a high-entropy `BACKUP_ENCRYPTION_PASSPHRASE` in the ignored root `.env`. It temporarily stops the backend so the PostgreSQL dump and document-object snapshot are taken without concurrent application writes, then restarts it. The timestamped backup under the ignored root `backups/` directory contains an AES-256 encrypted archive and a SHA-256 checksum for that encrypted archive. Plaintext dump/object files are removed after encryption. Store the passphrase separately and offline; without it the archive cannot be restored. The restore script verifies the encrypted archive checksum, decrypts into a temporary directory, verifies database/document manifests, and only then asks for destructive restore confirmation. It also retains compatibility with older unencrypted backup folders.
+
+Schedule backups daily with the host's scheduler, replicate completed encrypted archives to a separate off-site destination, and define a retention policy. Scheduling, off-site replication, retention cleanup and a successful isolated restore drill are still operational tasks; a backup is not considered production-ready until restoration has been rehearsed on an isolated environment.
 
 To restore a selected backup, stop writes to the system and run:
 
