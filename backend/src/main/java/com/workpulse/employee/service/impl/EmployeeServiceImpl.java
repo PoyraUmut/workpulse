@@ -28,6 +28,7 @@ import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.entity.EmployeeEmploymentPeriod;
 import com.workpulse.employee.entity.EmployeeAssignmentHistory;
 import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.enums.EmployeeWorkMode;
 import com.workpulse.employee.mapper.EmployeeMapper;
 import com.workpulse.employee.repository.EmployeeRepository;
 import com.workpulse.employee.repository.EmployeeEmploymentPeriodRepository;
@@ -235,6 +236,9 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setEmail(request.email());
         employee.setPhone(request.phone());
         employee.setJobTitle(request.jobTitle());
+        if (request.workMode() != null) {
+            employee.setWorkMode(request.workMode());
+        }
         if (!Objects.equals(employee.getHireDate(), request.hireDate())) {
             throw new BusinessException("Hire date can only be changed through the rehire workflow.");
         }
