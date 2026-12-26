@@ -156,7 +156,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 "select version from flyway_schema_history where success = true order by installed_rank desc limit 1",
                 String.class
         );
-        assertThat(latestVersion).isEqualTo("49");
+        assertThat(latestVersion).isEqualTo("50");
 
         Integer employeeCount = upgradeJdbcTemplate.queryForObject(
                 "select count(*) from employees where organization_id = ?",
@@ -164,6 +164,13 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 organizationId
         );
         assertThat(employeeCount).isEqualTo(2);
+
+        Integer legacyWorkModeCount = upgradeJdbcTemplate.queryForObject(
+                "select count(*) from employees where organization_id = ? and work_mode = 'SHIFT'",
+                Integer.class,
+                organizationId
+        );
+        assertThat(legacyWorkModeCount).isEqualTo(2);
 
         Integer activeEmploymentPeriod = upgradeJdbcTemplate.queryForObject(
                 "select count(*) from employee_employment_periods where employee_id = ? and start_date = ? and end_date is null and end_date_estimated = false and is_current = true",
