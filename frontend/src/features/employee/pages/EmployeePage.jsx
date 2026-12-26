@@ -63,6 +63,7 @@ function EmployeeForm({ employee, rehire = false, departments = [], branches = [
     branchId: employee?.branchId ?? "",
     managerId: employee?.managerId ?? "",
     isManager: Boolean(employee?.isManager),
+    workMode: employee?.workMode ?? "SHIFT",
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -97,6 +98,7 @@ function EmployeeForm({ employee, rehire = false, departments = [], branches = [
           branchId: form.branchId,
           managerId: form.managerId || null,
           isManager: form.isManager,
+          workMode: form.workMode,
         };
 
     onSubmit(payload, {
@@ -121,6 +123,7 @@ function EmployeeForm({ employee, rehire = false, departments = [], branches = [
           branchId: "",
           managerId: "",
           isManager: false,
+          workMode: "SHIFT",
         });
         setSuccess("Çalışan kaydedildi. Hesap aktivasyon daveti e-posta adresine gönderildi.");
       },
@@ -152,6 +155,18 @@ function EmployeeForm({ employee, rehire = false, departments = [], branches = [
         <Input label="Telefon" type="tel" value={form.phone} onChange={update("phone")} disabled={rehire} required />
         {employee ? <p className="text-xs text-slate-500 sm:col-span-2">E-posta adresi hesap erişimiyle bağlantılı olduğu için bu ekrandan değiştirilemez.</p> : null}
         <Input label="Pozisyon" value={form.jobTitle} onChange={update("jobTitle")} disabled={rehire} required />
+        {!rehire ? (
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Çalışma modeli</span>
+            <select value={form.workMode} onChange={update("workMode")} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600">
+              <option value="STANDARD">Standart mesai (ofis)</option>
+              <option value="SHIFT">Vardiyalı çalışma</option>
+              <option value="FLEXIBLE">Esnek çalışma</option>
+              <option value="REMOTE">Uzaktan çalışma</option>
+            </select>
+            <span className="mt-1 block text-xs text-slate-500">Esnek çalışanlar için henüz sabit mesai tanımlanmadığından otomatik devamsızlık üretilmez.</span>
+          </label>
+        ) : null}
         <Input label="İşe giriş tarihi" type="date" value={form.hireDate} onChange={update("hireDate")} disabled={Boolean(employee) && !rehire} required />
         <Input label="Aylık ücret (TL)" type="number" min="0.01" step="0.01" value={form.salary} onChange={update("salary")} required />
         <label className="block">
@@ -375,6 +390,7 @@ export default function EmployeePage() {
                 <tr>
                   <th className="px-5 py-3 font-semibold">Çalışan</th>
                   <th className="px-5 py-3 font-semibold">Pozisyon</th>
+                  <th className="px-5 py-3 font-semibold">Çalışma modeli</th>
                   <th className="px-5 py-3 font-semibold">Şube</th>
                   <th className="px-5 py-3 font-semibold">E-posta</th>
                   <th className="px-5 py-3 font-semibold">İşe giriş</th>
@@ -387,6 +403,7 @@ export default function EmployeePage() {
                   <tr key={employee.id}>
                     <td className="px-5 py-4 font-medium text-slate-800">{employee.firstName} {employee.lastName}</td>
                     <td className="px-5 py-4 text-slate-600">{employee.jobTitle}</td>
+                    <td className="px-5 py-4 text-slate-600">{{ STANDARD: "Ofis", SHIFT: "Vardiyalı", FLEXIBLE: "Esnek", REMOTE: "Uzaktan" }[employee.workMode] ?? "Vardiyalı"}</td>
                     <td className="px-5 py-4 text-slate-600">{branchesQuery.data?.content?.find((branch) => branch.id === employee.branchId)?.name ?? "—"}</td>
                     <td className="px-5 py-4 text-slate-600">{employee.email}</td>
                     <td className="px-5 py-4 text-slate-600">{formatDate(employee.hireDate)}</td>
