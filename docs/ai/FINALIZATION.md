@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `main` at code-bearing verification commit `86abd1c`  
+**Baseline:** `main` at code-bearing verification commit `849966e`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -18,7 +18,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 ## Current verified baseline
 
 - All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
-- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `86abd1c` passed Backend CI (316 tests, zero failures), the backend-connected registration/MFA/dashboard Playwright test, and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `849966e` passed Backend CI (316 tests, zero failures), the backend-connected registration/MFA/dashboard Playwright test, and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
 - Flyway schema: V1–V49. V48 adds shift notification support; V49 persists the workspace owner's full name.
 - Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
