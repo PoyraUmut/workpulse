@@ -77,7 +77,7 @@ The CI browser suite currently covers required login fields, native email-format
 
 Separate live HTTP/PostgreSQL integration tests cover leave, shift/attendance, payroll, documents and subscription payment activation; they are backend API vertical slices, not browser-to-backend E2E.
 
-1. Onboarding -> setup -> branch/department -> employee -> invite/activate. **Backend HTTP integration outstanding.**
+1. Onboarding -> setup -> branch/department -> employee -> invite/activate. **Employee create/invite/activate is covered by `EmployeeLifecycleApiIntegrationTest`; organization registration/setup-to-first-dashboard and full browser-to-backend E2E remain outstanding.**
 2. Employee leave request -> Manager approval -> balance/calendar -> notification. **Backend HTTP/PostgreSQL integration covered.**
 3. Publish shift -> employee views -> clock in/out -> correction review. **Shift assignment and check-in/out covered; correction review and browser flow remain.**
 4. Monthly attendance -> overtime approval -> compensation -> branch close -> Owner overview. **Payroll create/snapshot/approve/pay/own-payslip covered; complete overtime-to-close workflow remains.**
