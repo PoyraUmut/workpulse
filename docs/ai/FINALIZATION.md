@@ -91,7 +91,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 ### F-05 — Real provider and production environment verification
 
-**Status:** deferred until the user can access their computer and provider accounts.
+**Status:** partially implemented in code; live provider and host verification deferred until the user can access their computer and provider accounts. The backend container now runs non-root with a health check, read-only root filesystem, bounded temporary storage/logs, dropped capabilities and no-new-privileges. Production logging uses stdout. The host still needs a TLS reverse proxy; the frontend remains a separate deployment.
 
 - Provision a private Cloudflare R2 bucket and bucket-scoped Object Read & Write token.
 - Configure endpoint, bucket and credentials using the local ignored `.env`; never commit or paste secrets.
@@ -141,7 +141,7 @@ Do not ask the user to perform these steps until they confirm computer access is
 7. Test a representative existing database upgrade and perform an isolated restore; never run restore against the only copy of real data.
 8. Configure daily encrypted/off-site backup scheduling and retention.
 9. Verify real SMTP delivery and failure/retry behavior.
-10. Review production DNS/TLS/reverse proxy, CORS, health checks and secrets.
+10. Review production DNS/TLS/reverse proxy, CORS, health checks and secrets; verify the backend container is healthy and its host ports are not publicly exposed.
 11. Complete payroll/SMMM, KVKK and working-time reviews; then run office and shift-company pilot scenarios.
 
 ## Release decision
