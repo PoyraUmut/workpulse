@@ -264,6 +264,14 @@ class DocumentSubscriptionApiIntegrationTest {
         );
         assertThat(cancellationScheduled).isEqualTo(1);
 
+        ResponseEntity<String> accessDuringActivePeriod = restTemplate.exchange(
+                url("/api/v1/dashboard"),
+                HttpMethod.GET,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(accessDuringActivePeriod.getStatusCode().value()).isEqualTo(200);
+
         jdbcTemplate.update(
                 "update subscriptions set current_period_start = ?, current_period_end = ?, updated_at = ? where organization_id = ?",
                 Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusDays(2)),
@@ -295,6 +303,14 @@ class DocumentSubscriptionApiIntegrationTest {
         );
         assertThat(expiredTrial.getStatusCode().value()).isEqualTo(200);
         assertThat(objectMapper.readTree(expiredTrial.getBody()).get("status").asText()).isEqualTo("EXPIRED");
+
+        ResponseEntity<String> expiredWorkspaceAccess = restTemplate.exchange(
+                url("/api/v1/dashboard"),
+                HttpMethod.GET,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(expiredWorkspaceAccess.getStatusCode().value()).isEqualTo(402);
     }
 
     private TestUsers createTestUsers() {
