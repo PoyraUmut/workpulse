@@ -7,6 +7,8 @@ import { ROUTES } from "../../../lib/routes";
 import DashboardMetricCard from "../components/DashboardMetricCard";
 import { useDashboard, useMonthlyWorkforcePlan } from "../hooks/useDashboard";
 import { readRoleFromAccessToken } from "../../../lib/jwt";
+import { useBranches } from "../../branch/hooks/useBranches";
+import { useDepartments } from "../../department/hooks/useDepartments";
 
 function formatActivityValue(value) {
   return value
@@ -46,7 +48,13 @@ function formatPlanDate(value) {
 }
 
 function MonthlyWorkforcePlan({ year, month, onMonthChange }) {
-  const { data, error, isLoading, refetch } = useMonthlyWorkforcePlan(year, month);
+  const [branchId, setBranchId] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
+  const { data: branchResponse } = useBranches();
+  const { data: departmentResponse } = useDepartments();
+  const branches = branchResponse?.content ?? branchResponse?.data?.content ?? branchResponse ?? [];
+  const departments = departmentResponse?.content ?? departmentResponse?.data?.content ?? departmentResponse ?? [];
+  const { data, error, isLoading, refetch } = useMonthlyWorkforcePlan(year, month, branchId || undefined, departmentId || undefined);
   const monthLabel = new Intl.DateTimeFormat("tr-TR", {
     month: "long",
     year: "numeric",
@@ -73,6 +81,14 @@ function MonthlyWorkforcePlan({ year, month, onMonthChange }) {
             <ChevronRight size={18} />
           </button>
           <input aria-label="Ay seç" type="month" value={`${year}-${String(month).padStart(2, "0")}`} onChange={(event) => event.target.value && onMonthChange(event.target.value)} className="w-36 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700" />
+          <select aria-label="Şube filtresi" value={branchId} onChange={(event) => setBranchId(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700">
+            <option value="">Tüm şubeler</option>
+            {Array.isArray(branches) ? branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>) : null}
+          </select>
+          <select aria-label="Departman filtresi" value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700">
+            <option value="">Tüm departmanlar</option>
+            {Array.isArray(departments) ? departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>) : null}
+          </select>
         </div>
       </div>
 
