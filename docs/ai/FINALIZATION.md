@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `main` at `16b2dd6`  
+**Baseline:** `main` at `398f0ff`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -18,7 +18,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 ## Current verified baseline
 
 - All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
-- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest main head `16b2dd6` also passed Backend CI (315 tests, zero failures) and Frontend CI, including Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `16b2dd6` passed Backend CI (315 tests, zero failures) and Frontend CI. The subsequent documentation-only main head `398f0ff` also passed both workflows. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
 - Flyway schema: V1–V48. V48 adds shift notification support.
 - Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
@@ -33,12 +33,12 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-01 — Reconcile product contract and release documentation
 
-**Status:** documentation reconciliation required after main consolidation.
+**Status:** completed on `main` at `398f0ff`. The canonical branch, migration baseline, security boundary, completed employee lifecycle integration coverage and remaining release gates have been reconciled across CURRENT_STATE, ROADMAP, TESTING, DATABASE, ARCHITECTURE and README. Reopen only when code or product scope changes.
 
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- After PR #8, refresh the current-state verification SHA and migration baseline to the merged development head. PR #7 and PR #8 are now merged; the code verification head is `738c3bb`.
+- Current verification baseline is consolidated on `main`; the latest code-bearing commit is `16b2dd6`, and the documentation reconciliation commit is `398f0ff`. Flyway migrations are V1–V48.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
@@ -61,7 +61,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-03 — Backend-connected integration and E2E coverage
 
-**Status:** partially complete. Leave, shift/attendance, payroll, document management and subscription payment activation now have backend HTTP/PostgreSQL vertical integration tests. The document test verifies upload, persisted metadata, authorized download, employee list access, cross-employee download denial and deletion. The subscription test verifies admin payment submission/history, Super Admin review/approval, activation, period dates and employee-count snapshot. Backend CI passes 315 tests with zero failures; frontend CI passes. Coverage measure for the seven listed critical journeys: 5/7 (71%) have at least one backend HTTP/PostgreSQL vertical slice; 2/7 (29%) currently meet their listed API journey scope (leave and documents). Shift/attendance, payroll and subscription are partial vertical slices, not complete end-to-end business lifecycles. Browser-to-backend coverage remains outstanding.
+**Status:** partially complete. Six of the seven listed critical journeys now have at least one backend HTTP/PostgreSQL vertical slice: leave, shift/attendance, payroll, document management, subscription payment activation and employee create/invite/activate/offboard/rehire. The employee lifecycle test verifies two persisted employment periods and account reactivation after rehire. The document test verifies upload, persisted metadata, authorized download, employee list access, cross-employee download denial and deletion. The subscription test verifies admin payment submission/history, Super Admin review/approval, activation, period dates and employee-count snapshot. Coverage is therefore 6/7 (86%) for at least one API vertical slice. Three of seven listed API journeys currently meet their defined API-level flow: leave, documents and employee offboarding/rehire. Shift/attendance, payroll and subscription remain partial business lifecycles; organization registration/setup and browser-to-backend coverage remain outstanding. Backend CI passes 315 tests with zero failures; frontend CI passes.
 
 Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
 
@@ -83,7 +83,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 - Keep clean-database migration installation in CI.
 - Add a representative upgrade fixture from an earlier schema/data snapshot, including existing organizations, employees, branches, departments, shifts, attendance, leave, payroll and documents metadata where feasible.
-- Run all migrations through V47 against the fixture.
+- Run all migrations through V48 against the fixture.
 - Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
 - Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
 
@@ -132,7 +132,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 Do not ask the user to perform these steps until they confirm computer access is available. Keep them here so none are lost.
 
-1. Pull the finalization branch and install the required JDK 21, Docker Desktop/WSL2 and Node version if not already present.
+1. Pull the latest `main` branch and install the required JDK 21, Docker Desktop/WSL2 and Node version if not already present.
 2. Copy `.env.example` to the ignored root `.env`; fill only locally with database, JWT, MFA key, exact frontend CORS origin, SMTP and R2 values.
 3. Generate a new independent JWT secret and a Base64-encoded 32-byte MFA encryption key. Do not reuse sample values.
 4. Install AWS CLI v2 on the host and configure access using the R2 endpoint and bucket-scoped credentials.
