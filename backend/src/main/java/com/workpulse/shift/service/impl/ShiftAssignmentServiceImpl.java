@@ -321,6 +321,65 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
         ).map(ShiftAssignmentMapper::toResponse);
     }
 
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @Transactional(readOnly = true)
+    public List<ShiftAssignmentResponse> findCalendar(LocalDate startDate, LocalDate endDate) {
+        validateCalendarRange(startDate, endDate);
+        UUID organizationId = tenantService.getOrganizationId();
+        LocalDateTime rangeStart = startDate.atStartOfDay();
+        LocalDateTime rangeEnd = endDate.plusDays(1).atStartOfDay();
+        List<ShiftAssignment> assignments;
+        if (tenantService.getRole() == UserRole.MANAGER) {
+            Employee manager = getCurrentEmployee();
+            assignments = shiftAssignmentRepository.findCalendarForManagerTeam(
+                    manager.getId(), organizationId, rangeStart, rangeEnd
+            );
+        } else {
+            assignments = shiftAssignmentRepository.findCalendarForOrganization(
+                    organizationId, rangeStart, rangeEnd
+            );
+        }
+        return assignments.stream().map(ShiftAssignmentMapper::toResponse).toList();
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @Transactional(readOnly = true)
+    public List<ShiftAssignmentResponse> findCalendarForEmployee(
+            UUID employeeId, LocalDate startDate, LocalDate endDate
+    ) {
+        validateCalendarRange(startDate, endDate);
+        UUID organizationId = tenantService.getOrganizationId();
+        Employee employee = employeeRepository.findByIdAndOrganizationId(employeeId, organizationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found."));
+        assertCanManageEmployee(employee);
+        return shiftAssignmentRepository.findCalendarForEmployee(
+                employee.getId(), organizationId, startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay()
+        ).stream().map(ShiftAssignmentMapper::toResponse).toList();
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'EMPLOYEE')")
+    @Transactional(readOnly = true)
+    public List<ShiftAssignmentResponse> findMyCalendar(LocalDate startDate, LocalDate endDate) {
+        validateCalendarRange(startDate, endDate);
+        Employee employee = getCurrentEmployee();
+        return shiftAssignmentRepository.findCalendarForEmployee(
+                employee.getId(), tenantService.getOrganizationId(),
+                startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay()
+        ).stream().map(ShiftAssignmentMapper::toResponse).toList();
+    }
+
+    private void validateCalendarRange(LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null || endDate.isBefore(startDate)) {
+            throw new BusinessException("A valid calendar date range is required.");
+        }
+        if (ChronoUnit.DAYS.between(startDate, endDate) > 61) {
+            throw new BusinessException("Shift calendar ranges cannot exceed 62 days.");
+        }
+    }
+
     private void validateRequest(CreateShiftAssignmentRequest request) {
         if (!request.endAt().isAfter(request.startAt())) {
             throw new BusinessException("Shift end must be after shift start.");
