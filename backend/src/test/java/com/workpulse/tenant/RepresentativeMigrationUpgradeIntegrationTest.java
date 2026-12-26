@@ -163,8 +163,9 @@ class RepresentativeMigrationUpgradeIntegrationTest {
         assertThat(persistedFullName).isEqualTo("Legacy Employee User");
 
         Integer tenantConstraints = jdbcTemplate.queryForObject(
-                "select count(*) from " + schemaName + ".pg_constraint where conname in ('fk_employees_department_org', 'fk_employees_branch_org', 'fk_employee_employment_period_employee_org', 'fk_employee_assignment_history_employee_org')",
-                Integer.class
+                "select count(*) from pg_catalog.pg_constraint where connamespace = ?::regnamespace and conname in ('fk_employees_department_org', 'fk_employees_branch_org', 'fk_employee_employment_period_employee_org', 'fk_employee_assignment_history_employee_org')",
+                Integer.class,
+                schemaName
         );
         assertThat(tenantConstraints).isEqualTo(4);
     }
