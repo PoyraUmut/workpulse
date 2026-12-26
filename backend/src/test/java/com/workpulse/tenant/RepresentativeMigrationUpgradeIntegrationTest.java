@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.zaxxer.hikari.HikariDataSource;
+import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.test.context.ActiveProfiles;
 
 import javax.sql.DataSource;
@@ -42,7 +44,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
         jdbcTemplate.execute("create schema " + schemaName);
 
         Flyway legacyFlyway = Flyway.configure()
-                .dataSource(dataSource)
+                .dataSource(upgradeDataSource())
                 .locations("classpath:db/migration")
                 .schemas(schemaName)
                 .defaultSchema(schemaName)
@@ -168,6 +170,16 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 schemaName
         );
         assertThat(tenantConstraints).isEqualTo(4);
+    }
+
+    private DataSource upgradeDataSource() {
+        HikariDataSource hikariDataSource = (HikariDataSource) dataSource;
+        PGSimpleDataSource isolatedDataSource = new PGSimpleDataSource();
+        isolatedDataSource.setURL(hikariDataSource.getJdbcUrl());
+        isolatedDataSource.setUser(hikariDataSource.getUsername());
+        isolatedDataSource.setPassword(hikariDataSource.getPassword());
+        isolatedDataSource.setCurrentSchema(schemaName);
+        return isolatedDataSource;
     }
 
     private void insertEmployee(
