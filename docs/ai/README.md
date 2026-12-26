@@ -2,6 +2,10 @@
 
 Bu klasör WorkPulse için **tek ve güncel ürün/teknik referansıdır**. Kodun gerçek davranışı ile hedef ürün gereksinimleri ayrı tutulur. Belgelerde bir özellik için "hedef", "öneri" veya "planlanan" ifadesi varsa bu, özelliğin kodda bulunduğu anlamına gelmez.
 
+## Go-live kapsam kilidi
+
+WorkPulse için kalan tek iş listesi [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md) belgesidir. Bu belge sekiz maddeyi ve toplam %25 kalan teslimat ağırlığını tanımlar. Diğer roadmap/finalization notları tarihsel teknik bağlamdır; bu listedeki işler dışında yeni özellik, genel güvenlik sertleştirmesi veya kapsam genişletmesi yapılmaz. Yalnızca tekrarlanabilir P0/P1 kusuru veya kullanıcının açık onayı bu sınırı değiştirebilir.
+
 ## Okuma sırası
 
 1. [PRODUCT.md](PRODUCT.md) — ürün amacı, MVP sınırları ve iş kararları
