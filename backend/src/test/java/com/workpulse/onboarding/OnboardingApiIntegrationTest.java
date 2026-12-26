@@ -33,7 +33,7 @@ import org.mockito.Mockito;
 @ActiveProfiles("dev")
 class OnboardingApiIntegrationTest {
 
-    private static final Pattern INVITATION_TOKEN = Pattern.compile("\\\\?token=([a-f0-9-]+)");
+    private static final Pattern INVITATION_TOKEN = Pattern.compile("[?]token=([a-f0-9-]+)");
 
     @LocalServerPort
     private int port;
