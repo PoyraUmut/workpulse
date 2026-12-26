@@ -1,0 +1,13 @@
+[Unit]
+Description=WorkPulse encrypted database and document backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/workpulse
+ExecStart=/usr/bin/bash /opt/workpulse/docker/backup.sh
+TimeoutStartSec=2h
+StandardOutput=journal
+StandardError=journal
