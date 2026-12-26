@@ -31,6 +31,14 @@ set +a
 : "${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY is required in .env}"
 
 command -v aws >/dev/null 2>&1 || { printf '%s\n' "AWS CLI v2 is required on the host for object-store restore." >&2; exit 1; }
+command -v flock >/dev/null 2>&1 || { printf '%s\n' "flock is required to prevent concurrent backup/restore operations." >&2; exit 1; }
+
+mkdir -p "$ROOT_DIR/backups"
+exec 9>"$ROOT_DIR/backups/.workpulse-operations.lock"
+if ! flock -n 9; then
+  printf '%s\n' "Another WorkPulse backup or restore operation is already running." >&2
+  exit 1
+fi
 
 export AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
 export AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
