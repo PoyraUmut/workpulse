@@ -58,6 +58,61 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
     );
 
 
+    @Query("""
+            select a
+            from ShiftAssignment a
+            join fetch a.employee
+            join fetch a.shift
+            where a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt < :rangeEnd
+              and a.endAt > :rangeStart
+            order by a.startAt asc, a.employee.lastName asc
+            """)
+    java.util.List<ShiftAssignment> findCalendarForOrganization(
+            @Param("organizationId") UUID organizationId,
+            @Param("rangeStart") LocalDateTime rangeStart,
+            @Param("rangeEnd") LocalDateTime rangeEnd
+    );
+
+    @Query("""
+            select a
+            from ShiftAssignment a
+            join fetch a.employee
+            join fetch a.shift
+            where a.employee.id = :employeeId
+              and a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt < :rangeEnd
+              and a.endAt > :rangeStart
+            order by a.startAt asc
+            """)
+    java.util.List<ShiftAssignment> findCalendarForEmployee(
+            @Param("employeeId") UUID employeeId,
+            @Param("organizationId") UUID organizationId,
+            @Param("rangeStart") LocalDateTime rangeStart,
+            @Param("rangeEnd") LocalDateTime rangeEnd
+    );
+
+    @Query("""
+            select a
+            from ShiftAssignment a
+            join fetch a.employee e
+            join fetch a.shift
+            where e.manager.id = :managerId
+              and a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt < :rangeEnd
+              and a.endAt > :rangeStart
+            order by a.startAt asc, e.lastName asc
+            """)
+    java.util.List<ShiftAssignment> findCalendarForManagerTeam(
+            @Param("managerId") UUID managerId,
+            @Param("organizationId") UUID organizationId,
+            @Param("rangeStart") LocalDateTime rangeStart,
+            @Param("rangeEnd") LocalDateTime rangeEnd
+    );
+
     @EntityGraph(attributePaths = {"employee", "shift"})
     Page<ShiftAssignment> findAllByOrganization_Id(UUID organizationId, Pageable pageable);
 
