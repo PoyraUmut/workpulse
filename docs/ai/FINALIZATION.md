@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `main` at `cfdc9cf`  
+**Baseline:** `main` at `16b2dd6`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -18,7 +18,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 ## Current verified baseline
 
 - All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
-- The PR #2 head `c29383c` passed both Backend CI and Frontend CI, including Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests. New CI runs on the resulting main merge commit are pending final confirmation.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest main head `16b2dd6` also passed Backend CI (315 tests, zero failures) and Frontend CI, including Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
 - Flyway schema: V1–V48. V48 adds shift notification support.
 - Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
@@ -61,7 +61,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-03 — Backend-connected integration and E2E coverage
 
-**Status:** partially complete. Leave, shift/attendance, payroll, document management and subscription payment activation now have backend HTTP/PostgreSQL vertical integration tests. The document test verifies upload, persisted metadata, authorized download, employee list access, cross-employee download denial and deletion. The subscription test verifies admin payment submission/history, Super Admin review/approval, activation, period dates and employee-count snapshot. Backend CI passes 314 tests with zero failures; frontend CI passes. Coverage measure for the seven listed critical journeys: 5/7 (71%) have at least one backend HTTP/PostgreSQL vertical slice; 2/7 (29%) currently meet their listed API journey scope (leave and documents). Shift/attendance, payroll and subscription are partial vertical slices, not complete end-to-end business lifecycles. Browser-to-backend coverage remains outstanding.
+**Status:** partially complete. Leave, shift/attendance, payroll, document management and subscription payment activation now have backend HTTP/PostgreSQL vertical integration tests. The document test verifies upload, persisted metadata, authorized download, employee list access, cross-employee download denial and deletion. The subscription test verifies admin payment submission/history, Super Admin review/approval, activation, period dates and employee-count snapshot. Backend CI passes 315 tests with zero failures; frontend CI passes. Coverage measure for the seven listed critical journeys: 5/7 (71%) have at least one backend HTTP/PostgreSQL vertical slice; 2/7 (29%) currently meet their listed API journey scope (leave and documents). Shift/attendance, payroll and subscription are partial vertical slices, not complete end-to-end business lifecycles. Browser-to-backend coverage remains outstanding.
 
 Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
 
