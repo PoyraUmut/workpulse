@@ -245,6 +245,54 @@ class DocumentSubscriptionApiIntegrationTest {
                 UUID.fromString(paymentId)
         );
         assertThat(persistedSnapshot).isEqualTo(1);
+
+        ResponseEntity<String> cancellation = restTemplate.exchange(
+                url("/api/v1/subscriptions/cancellation"),
+                HttpMethod.POST,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(cancellation.getStatusCode().value()).isEqualTo(200);
+        JsonNode cancellationResponse = objectMapper.readTree(cancellation.getBody());
+        assertThat(cancellationResponse.get("status").asText()).isEqualTo("ACTIVE");
+        assertThat(cancellationResponse.get("cancelAtPeriodEnd").asBoolean()).isTrue();
+
+        Integer cancellationScheduled = jdbcTemplate.queryForObject(
+                "select count(*) from subscriptions where organization_id = ? and status = 'ACTIVE' and cancel_at_period_end = true",
+                Integer.class,
+                users.organizationId()
+        );
+        assertThat(cancellationScheduled).isEqualTo(1);
+
+        jdbcTemplate.update(
+                "update subscriptions set current_period_end = ?, updated_at = ? where organization_id = ?",
+                Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusDays(1)),
+                Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC)),
+                users.organizationId()
+        );
+        ResponseEntity<String> cancelledSubscription = restTemplate.exchange(
+                url("/api/v1/subscriptions/me"),
+                HttpMethod.GET,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(cancelledSubscription.getStatusCode().value()).isEqualTo(200);
+        assertThat(objectMapper.readTree(cancelledSubscription.getBody()).get("status").asText()).isEqualTo("CANCELLED");
+
+        jdbcTemplate.update(
+                "update subscriptions set status = 'TRIALING', cancel_at_period_end = false, trial_ends_at = ?, updated_at = ? where organization_id = ?",
+                Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusDays(1)),
+                Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC)),
+                users.organizationId()
+        );
+        ResponseEntity<String> expiredTrial = restTemplate.exchange(
+                url("/api/v1/subscriptions/me"),
+                HttpMethod.GET,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(expiredTrial.getStatusCode().value()).isEqualTo(200);
+        assertThat(objectMapper.readTree(expiredTrial.getBody()).get("status").asText()).isEqualTo("EXPIRED");
     }
 
     private TestUsers createTestUsers() {
