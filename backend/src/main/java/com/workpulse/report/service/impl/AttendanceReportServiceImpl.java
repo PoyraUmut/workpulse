@@ -26,12 +26,10 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.Duration;
-import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
-import java.util.HashSet;
 import java.util.HashMap;
 import java.util.stream.Collectors;
 import java.util.UUID;
@@ -147,6 +145,7 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
         long plannedMinutesTotal = 0;
         long actualMinutesTotal = 0;
         List<MonthlyWorkforcePlanResponse.DailyWorkforcePlan> dailyPlans = new ArrayList<>();
+        LocalDate today = LocalDate.now();
         long standardMinutesPerDay = Math.max(0, Duration.between(
                 settings.getWorkingHoursStart(), settings.getWorkingHoursEnd()
         ).toMinutes());
@@ -190,12 +189,15 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
                             - (a.getBreakMinutes() == null ? 0 : a.getBreakMinutes())))
                     .sum();
             long plannedMinutes = shiftMinutes + standardEmployees * standardMinutesPerDay;
-            long absent = Math.max(0, expected - present);
-            long gap = Math.max(0, expected - present);
+            boolean dayClosed = date.isBefore(today);
+            long absent = dayClosed ? Math.max(0, expected - present) : 0;
+            long gap = absent;
             long onLeave = leaveEmployeeIds.size();
 
             expectedEmployeeDays += expected;
-            presentEmployeeDays += Math.min(present, expected);
+            if (dayClosed) {
+                presentEmployeeDays += Math.min(present, expected);
+            }
             absentEmployeeDays += absent;
             leaveEmployeeDays += onLeave;
             plannedMinutesTotal += plannedMinutes;
@@ -213,10 +215,11 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
             ));
         }
 
-        BigDecimal attendanceRate = expectedEmployeeDays == 0
+        long completedEmployeeDays = presentEmployeeDays + absentEmployeeDays;
+        BigDecimal attendanceRate = completedEmployeeDays == 0
                 ? BigDecimal.ZERO
                 : BigDecimal.valueOf(presentEmployeeDays).multiply(BigDecimal.valueOf(100))
-                        .divide(BigDecimal.valueOf(expectedEmployeeDays), 2, RoundingMode.HALF_UP);
+                        .divide(BigDecimal.valueOf(completedEmployeeDays), 2, RoundingMode.HALF_UP);
 
         return new MonthlyWorkforcePlanResponse(
                 month,
