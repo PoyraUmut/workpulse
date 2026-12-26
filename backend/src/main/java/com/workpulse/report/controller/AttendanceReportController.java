@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.YearMonth;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/reports/attendance")
@@ -25,9 +26,11 @@ public class AttendanceReportController {
     @GetMapping("/monthly-plan")
     public MonthlyWorkforcePlanResponse getMonthlyWorkforcePlan(
             @RequestParam int year,
-            @RequestParam int month
+            @RequestParam int month,
+            @RequestParam(required = false) UUID branchId,
+            @RequestParam(required = false) UUID departmentId
     ) {
-        return attendanceReportService.getMonthlyWorkforcePlan(YearMonth.of(year, month));
+        return attendanceReportService.getMonthlyWorkforcePlan(YearMonth.of(year, month), branchId, departmentId);
     }
 
 }
