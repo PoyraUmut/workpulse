@@ -9,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalTime;
+import java.time.DayOfWeek;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +33,7 @@ public class OrganizationSettingsInitializationServiceImpl
 
         settings.setWorkingHoursStart(LocalTime.of(9, 0));
         settings.setWorkingHoursEnd(LocalTime.of(18, 0));
+        settings.setWorkingDays(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY));
 
         settings.setAnnualLeaveDays(14);
         settings.setProbationPeriodMonths(2);
