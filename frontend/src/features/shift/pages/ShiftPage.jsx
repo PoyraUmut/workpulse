@@ -10,6 +10,9 @@ import {
   useEmployeeShiftAssignments,
   useMyShiftAssignments,
   useShiftAssignments,
+  useShiftCalendar,
+  useMyShiftCalendar,
+  useEmployeeShiftCalendar,
   useShiftTemplates,
   useUpdateShiftAssignment,
   useCancelShiftAssignment,
@@ -49,10 +52,10 @@ export default function ShiftPage() {
   const employeesQuery = useEmployees(isAdmin);
   const teamQuery = useMyTeam(isManager);
   const templatesQuery = useShiftTemplates();
-  const allAssignmentsQuery = useShiftAssignments(isAdmin);
+  const allAssignmentsQuery = useShiftCalendar(calendarRange.startDate, calendarRange.endDate, isAdmin && !historyMode);
   const historyQuery = useShiftAssignmentHistory(isAdmin && historyMode);
   const shiftSummaryQuery = useShiftReportSummary(isAdmin);
-  const ownAssignmentsQuery = useMyShiftAssignments(!canAssign);
+  const ownAssignmentsQuery = useMyShiftCalendar(calendarRange.startDate, calendarRange.endDate, !canAssign);
 
   const [employeeId, setEmployeeId] = useState("");
   const [shiftId, setShiftId] = useState("");
@@ -61,6 +64,16 @@ export default function ShiftPage() {
   const [repeatMode, setRepeatMode] = useState("NONE");
   const [repeatDayOfMonth, setRepeatDayOfMonth] = useState("1");
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const calendarRange = useMemo(() => {
+    const [year, month] = calendarMonth.split("-").map(Number);
+    const firstDay = new Date(year, month - 1, 1);
+    const offset = (firstDay.getDay() + 6) % 7;
+    const startDate = new Date(year, month - 1, 1 - offset);
+    const endDate = new Date(startDate);
+    endDate.setDate(startDate.getDate() + 41);
+    const toDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    return { startDate: toDateKey(startDate), endDate: toDateKey(endDate) };
+  }, [calendarMonth]);
   const [bulkAssignment, setBulkAssignment] = useState(false);
   const [bulkEmployeeIds, setBulkEmployeeIds] = useState([]);
   const [templateName, setTemplateName] = useState("");
@@ -82,12 +95,12 @@ export default function ShiftPage() {
   const employeeOptions = isAdmin
     ? employeesQuery.data?.content ?? []
     : teamQuery.data?.content ?? [];
-  const selectedEmployeeQuery = useEmployeeShiftAssignments(employeeId, canAssign && Boolean(employeeId));
+  const selectedEmployeeQuery = useEmployeeShiftCalendar(employeeId, calendarRange.startDate, calendarRange.endDate, isManager && Boolean(employeeId));
   const assignments = !canAssign
-    ? ownAssignmentsQuery.data?.content ?? []
+    ? ownAssignmentsQuery.data ?? []
     : isAdmin
-      ? historyMode ? historyQuery.data?.content ?? [] : allAssignmentsQuery.data?.content ?? []
-      : selectedEmployeeQuery.data?.content ?? [];
+      ? historyMode ? historyQuery.data?.content ?? [] : allAssignmentsQuery.data ?? []
+      : selectedEmployeeQuery.data ?? [];
 
   const handleRepeatDay = (day) => {
     setRepeatDays((current) =>
@@ -229,7 +242,7 @@ export default function ShiftPage() {
 
   const loading = templatesQuery.isLoading || (!canAssign && ownAssignmentsQuery.isLoading)
     || (isAdmin && employeesQuery.isLoading) || (isManager && teamQuery.isLoading)
-    || (isAdmin && (historyMode ? historyQuery.isLoading : allAssignmentsQuery.isLoading)) || (isManager && selectedEmployeeQuery.isLoading);
+    || (isAdmin && (historyMode ? historyQuery.isLoading : allAssignmentsQuery.isLoading)) || (isManager && Boolean(employeeId) && selectedEmployeeQuery.isLoading);
 
   return (
     <div className="space-y-6">
