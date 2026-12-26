@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Snapshot:** `main` after PR #2 squash merge (2026-12-26). PRs #1, #2 and #11 are merged into `main`; the main head is `cfdc9cf`. The PR #2 head `c29383c` passed backend and frontend CI, including PostgreSQL, LocalStack S3, Mailpit and Playwright jobs. CI has also started on the resulting main merge commit; its final result is pending. Flyway migrations are V1–V48. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
+**Snapshot:** `main` at `16b2dd6` (2026-12-26). PRs #1, #2 and #11 are merged into `main`. The latest main commit passed Backend CI (315 tests, zero failures) and Frontend CI, including PostgreSQL, LocalStack S3, Mailpit and Playwright checks. Flyway migrations are V1–V48. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
 
 ## Overall status
 
@@ -82,7 +82,7 @@
 - Email outbox now recovers a concurrent duplicate enqueue race through the database unique constraint and returns the existing message ID; a regression test covers the constraint-conflict path. Delivery is at-least-once: a crash after SMTP acceptance but before marking the row SENT can cause a retry and duplicate delivery. Exactly-once SMTP delivery is not guaranteed; provider-side monitoring and permanent-failure alerting remain operational tasks. SMTP delivery semantics, retry/backoff under real provider failures, stale-claim recovery and duplicate-delivery monitoring still need operational verification.
 - Production secrets, SMTP credential rotation, CORS, monitoring, backup/restore and deployment runbooks require release review.
 - Frontend CI runs Node-based regression tests for role-specific navigation, JWT role decoding, authentication-session persistence/cleanup and API error normalization, then builds, smoke-tests direct production-preview routes, runs Playwright Chromium browser checks for required/native email validation, protected-route redirection, mocked login/dashboard navigation, employee leave submission and manager leave approval, and lints. These API-mocked browser tests do not validate backend persistence or server-side authorization. Separate backend HTTP/PostgreSQL integration tests cover leave, shift/attendance, payroll, documents and subscription payment activation; browser-to-backend E2E, onboarding and offboarding API journeys remain outstanding.
-- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. PR #9 CI passed 314 backend tests with zero failures, including `DocumentSubscriptionApiIntegrationTest` for document authorization and subscription payment activation, plus leave, shift/attendance, payroll, LocalStack S3 and Mailpit SMTP integration tests. Frontend CI also passed.
+- Backend tests include JUnit/Mockito and PostgreSQL-backed Flyway/constraint tests. latest main CI passed 315 backend tests with zero failures, including `DocumentSubscriptionApiIntegrationTest` for document authorization and subscription payment activation, plus leave, shift/attendance, payroll, LocalStack S3 and Mailpit SMTP integration tests. Frontend CI also passed.
 
 ## Release blockers
 
@@ -105,7 +105,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 
 - Active development branch: `development/workpulse-mvp`.
 - PR #7 (LocalStack S3/Mailpit integration and subscription billing-period employee-count snapshots), PR #8 (shift/attendance and payroll API integration journeys plus statutory snapshot audit timestamp fix), PR #9 (document/subscription API journeys plus consistent 403 handling) and PR #10 (midnight-safe shift test fixture) are merged into `development/workpulse-mvp`. Older documentation/main-branch PR relationships must be reviewed separately before any release to `main`.
-- Latest CI-verified branch head: `66bebd7987d9c6227ac3d5e2866f34a6ad4ccea5` (2026-12-25). Backend CI passed 314 tests with zero failures, including midnight-safe shift assignment tests and document/subscription HTTP/PostgreSQL workflows; Frontend CI passed. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed. These checks do not prove browser-to-backend E2E, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
+- Latest CI-verified main head: `16b2dd68bc19bca7c964c169f2f85dd299f46963` (2026-12-26). Backend CI passed 315 tests with zero failures, including midnight-safe shift assignment tests and document/subscription HTTP/PostgreSQL workflows; Frontend CI passed. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed. These checks do not prove browser-to-backend E2E, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
