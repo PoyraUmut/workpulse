@@ -3,7 +3,7 @@
 **Status:** go-live execution only; scope frozen  
 **Binding remaining-work list:** [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md)  
 **Rule:** the eight weighted items in that document are the only permitted remaining work. Do not reopen completed security, payroll or workforce-planning implementation; do not add unrelated features.  
-**Baseline:** `main` at code-bearing verification commit `9a4607c`  
+**Baseline:** `main` at code-bearing verification commit `fc8408d`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -20,7 +20,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 ## Current verified baseline
 
 - All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
-- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `9a4607c` passed Backend CI (317 tests, zero failures), the backend-connected registration/MFA/dashboard Playwright test, and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing verification commit `fc8408d` passed Backend CI (319 tests, zero failures), the backend-connected registration/MFA/dashboard Playwright test, and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
 - Flyway schema: V1–V51. V48 adds shift notification support; V49 persists the workspace owner's full name.
 - Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
@@ -40,7 +40,7 @@ The former approximate 75% estimate is superseded by the weighted 25% go-live ch
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- Current verification baseline is consolidated on `main`; the latest code-bearing verification commit is `b892640`. Flyway migrations are V1–V49.
+- Current verification baseline is consolidated on `main`; the latest code-bearing verification commit is `fc8408d`. Flyway migrations are V1–V51.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
