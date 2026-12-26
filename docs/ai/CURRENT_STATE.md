@@ -6,6 +6,10 @@
 
 **Pre-MVP / active development. Not production-ready.** Estimated MVP delivery progress: **approximately 75% complete / 25% remaining**. This is a scope-based estimate, not a line-of-code metric: core HR workflows and most user-facing modules are implemented, while broader backend-connected browser journeys, live provider integrations and production recovery/operations still account for substantial unfinished work. The representative V40-to-V49 migration upgrade is now verified in CI; this does not replace production rehearsal and backup/restore validation. The estimate should move only when roadmap exit criteria are verified.
 
+## Active workforce-planning workstream
+
+The assessment in `docs/ai/WORKFORCE_PLANNING.md` records the confirmed gaps between existing shift scheduling and the mixed office/shift monthly workforce-planning requirement. Existing shift recurrence, overnight assignment, overlap protection and leave-conflict checks are implemented. Employee work mode, configurable standard working weekdays, office attendance expectations, a reliable date-range calendar query and a unified monthly staffing view remain to be implemented and verified. Do not mark this workstream complete based on the existing shift module alone.
+
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
