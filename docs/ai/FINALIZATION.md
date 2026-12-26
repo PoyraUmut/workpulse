@@ -106,7 +106,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 **Status:** partially implemented in code; live scheduling, off-site replication and restore rehearsal deferred. Backup now stops the backend during snapshot creation, archives PostgreSQL and R2 document objects, encrypts the archive with GnuPG AES-256, records SHA-256 manifests and removes plaintext contents. Restore decrypts to a temporary directory, verifies checksums/manifests and requires explicit confirmation; older unencrypted backup folders remain supported.
 
 - Install AWS CLI v2 and GnuPG on the host used for backups; configure a high-entropy `BACKUP_ENCRYPTION_PASSPHRASE` in the ignored `.env` and store an offline copy separately.
-- Schedule daily database and document-object backups.
+- Install and enable the example systemd service/timer in `docker/workpulse-backup.service.example` and `docker/workpulse-backup.timer.example`; adjust the deployment path first, then verify timer execution and journal logs.
 - Replicate completed encrypted backups to a separate/off-site destination.
 - Define and configure approved retention/lifecycle rules.
 - Restore a selected backup to an isolated PostgreSQL database and isolated bucket.
