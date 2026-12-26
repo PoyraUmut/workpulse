@@ -281,7 +281,8 @@ class DocumentSubscriptionApiIntegrationTest {
         assertThat(objectMapper.readTree(cancelledSubscription.getBody()).get("status").asText()).isEqualTo("CANCELLED");
 
         jdbcTemplate.update(
-                "update subscriptions set status = 'TRIALING', cancel_at_period_end = false, trial_ends_at = ?, updated_at = ? where organization_id = ?",
+                "update subscriptions set status = 'TRIALING', cancel_at_period_end = false, trial_started_at = ?, trial_ends_at = ?, updated_at = ? where organization_id = ?",
+                Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusDays(2)),
                 Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusDays(1)),
                 Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC)),
                 users.organizationId()
