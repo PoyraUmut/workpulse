@@ -1,10 +1,10 @@
 # Current Repository State
 
-**Code baseline:** `main` at `d4d75e7` (2026-12-26). Backend CI and Frontend CI passed on verification commit `dbdc825`. Backend CI reports 319 tests with zero failures, PostgreSQL 17 integration coverage, LocalStack S3, Mailpit SMTP, shell syntax validation for encrypted backup/restore scripts and one backend-connected Playwright registration/MFA/dashboard journey. Frontend CI passed unit tests, production build, preview smoke checks, Playwright browser tests and lint. Docker Compose configuration validation passed. A local GnuPG AES-256 encrypt/decrypt round-trip was also verified. The Docker image itself has not yet been built and exercised in CI, and the Nginx example has not been linted or deployed; non-root runtime, read-only filesystem, in-image health check, forwarded HTTPS handling and public TLS still require a real image build/run check on the deployment host. Flyway migrations are V1–V51. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
+**Code baseline:** `main` at `fc8408d` (2026-12-26). Backend CI and Frontend CI both passed on this exact commit. Backend CI: 319 tests, zero failures, PostgreSQL-backed integration coverage and backend-connected Playwright registration/MFA/dashboard journey. Frontend CI: tests, production build, preview smoke checks, Playwright and lint. Docker Compose configuration and backup/restore shell syntax validation passed. Flyway migrations are V1–V51. No live provider, real production deployment or isolated restore drill has been verified.
 
 ## Overall status
 
-**Pre-MVP / active development. Not production-ready.** Estimated MVP delivery progress: **approximately 75% complete / 25% remaining**. This is a scope-based estimate, not a line-of-code metric: core HR workflows and most user-facing modules are implemented, while broader backend-connected browser journeys, live provider integrations and production recovery/operations still account for substantial unfinished work. The representative V40-to-V49 migration upgrade is now verified in CI; this does not replace production rehearsal and backup/restore validation. The estimate should move only when roadmap exit criteria are verified.
+**Core MVP implementation substantially complete; go-live not yet verified.** The previous approximate 75% estimate is replaced by the fixed, weighted **remaining 25% go-live plan** in [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md). Its eight work items total exactly 25 percentage points and are the exclusive scope for further work. Do not start new modules, broad security hardening, payroll expansion, workforce-planning feature work or unrelated refactoring. Increase progress only when an item's stated acceptance evidence exists.
 
 ## Latest workforce-planning implementation
 
@@ -14,7 +14,7 @@ Known reporting limitation: branch and department filters use each employee's cu
 
 ## Active workforce-planning workstream
 
-The code-level workstream is implemented and CI-verified. Do not confuse this with production acceptance: live customer data, a standard-hours office pilot, a shift-based pilot, month-end close and historical transfer attribution remain to be verified.
+The code-level workstream is implemented and CI-verified. Only the standard-hours/shift-based pilot acceptance and month-end operational verification listed in [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md) remain. Do not reopen feature development unless the pilot reveals a reproducible P0/P1 defect.
 
 ## Technology and structure
 
