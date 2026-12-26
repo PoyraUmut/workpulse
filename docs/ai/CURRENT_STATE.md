@@ -132,7 +132,7 @@ The assessment in `docs/ai/WORKFORCE_PLANNING.md` records the confirmed gaps bet
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V49 on `main`.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V51 on `main`.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
