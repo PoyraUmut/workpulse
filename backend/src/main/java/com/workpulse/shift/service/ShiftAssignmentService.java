@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.time.LocalDate;
 import java.util.UUID;
 
 public interface ShiftAssignmentService {
@@ -27,4 +28,10 @@ public interface ShiftAssignmentService {
     Page<ShiftAssignmentResponse> findAll(Pageable pageable);
 
     Page<ShiftAssignmentResponse> findHistory(Pageable pageable);
+
+    List<ShiftAssignmentResponse> findCalendar(LocalDate startDate, LocalDate endDate);
+
+    List<ShiftAssignmentResponse> findCalendarForEmployee(UUID employeeId, LocalDate startDate, LocalDate endDate);
+
+    List<ShiftAssignmentResponse> findMyCalendar(LocalDate startDate, LocalDate endDate);
 }
