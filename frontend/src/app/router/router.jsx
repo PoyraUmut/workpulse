@@ -18,6 +18,7 @@ import EmployeePage from "../../features/employee/pages/EmployeePage";
 import ManagerTeamPage from "../../features/employee/pages/ManagerTeamPage";
 import DepartmentPage from "../../features/department/pages/DepartmentPage";
 import BranchPage from "../../features/branch/pages/BranchPage";
+import OrganizationSettingsPage from "../../features/settings/pages/OrganizationSettingsPage";
 import AppLayout from "../../layouts/AppLayout";
 import { ROUTES } from "../../lib/routes";
 import GuestRoute from "./GuestRoute";
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.SUBSCRIPTION, element: <SubscriptionPage /> },
           { path: ROUTES.PLATFORM_PAYMENTS, element: <PlatformPaymentReviewPage /> },
           { path: ROUTES.SUPPORT, element: <SupportPage /> },
+          { path: ROUTES.SETTINGS, element: <OrganizationSettingsPage /> },
         ],
       },
     ],
