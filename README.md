@@ -96,7 +96,18 @@ bash docker/backup.sh
 
 The script requires AWS CLI v2, GnuPG, the S3 settings and a high-entropy `BACKUP_ENCRYPTION_PASSPHRASE` in the ignored root `.env`. It temporarily stops the backend so the PostgreSQL dump and document-object snapshot are taken without concurrent application writes, then restarts it. The timestamped backup under the ignored root `backups/` directory contains an AES-256 encrypted archive and a SHA-256 checksum for that encrypted archive. Plaintext dump/object files are removed after encryption. Store the passphrase separately and offline; without it the archive cannot be restored. The restore script verifies the encrypted archive checksum, decrypts into a temporary directory, verifies database/document manifests, and only then asks for destructive restore confirmation. It also retains compatibility with older unencrypted backup folders.
 
-Schedule backups daily with the host's scheduler, replicate completed encrypted archives to a separate off-site destination, and define a retention policy. Scheduling, off-site replication, retention cleanup and a successful isolated restore drill are still operational tasks; a backup is not considered production-ready until restoration has been rehearsed on an isolated environment.
+Example systemd service/timer files are provided in `docker/workpulse-backup.service.example` and `docker/workpulse-backup.timer.example`. They assume the repository is installed at `/opt/workpulse`; adjust that path before installing:
+
+```bash
+sudo cp docker/workpulse-backup.service.example /etc/systemd/system/workpulse-backup.service
+sudo cp docker/workpulse-backup.timer.example /etc/systemd/system/workpulse-backup.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now workpulse-backup.timer
+systemctl list-timers workpulse-backup.timer
+journalctl -u workpulse-backup.service
+```
+
+The service runs as root because it controls Docker and reads the root-owned deployment environment file. The backup/restore scripts use a shared lock to prevent concurrent operations. Replicate completed encrypted archives to a separate off-site destination and define a retention policy. Off-site replication, retention cleanup and a successful isolated restore drill are still operational tasks; a backup is not considered production-ready until restoration has been rehearsed on an isolated environment.
 
 To restore a selected backup, stop writes to the system and run:
 
