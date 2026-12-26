@@ -48,7 +48,7 @@ Security review, tenant tests, clean migration/recovery plan, backup restore (RP
 
 ## Verified delivery status — 2026-12-26
 
-The execution checklist in [FINALIZATION.md](FINALIZATION.md) is authoritative for remaining work and release acceptance. All implementation is consolidated on `main`; latest verified head is `398f0ff` (documentation-only after code-bearing commit `16b2dd6`). Backend CI (315 tests on the code-bearing commit) and Frontend CI pass, and both workflows also pass on `398f0ff`. Flyway migrations are V1–V48. This roadmap remains the scope map.
+The execution checklist in [FINALIZATION.md](FINALIZATION.md) is authoritative for remaining work and release acceptance. All implementation is consolidated on `main`; the latest code-bearing verification commit is `16b2dd6` (315 backend tests, zero failures, and Frontend CI passed). Subsequent documentation-only reconciliation commits also passed both workflows. Flyway migrations are V1–V48. This roadmap remains the scope map.
 
 - **Phase 0 — Baseline:** core builds, clean-database migration validation and API documentation exist. Representative historical-data upgrade coverage remains outstanding.
 - **Phase 1 — Security: CLOSED for the bounded MVP baseline.** JWT/database identity reconciliation, request-scoped tenant context, reviewed service authorization, scoped data access, V41–V46 ownership constraints and targeted cross-tenant regression tests are in place. Do not repeat the same audit without a reproducible defect or changed access path.
