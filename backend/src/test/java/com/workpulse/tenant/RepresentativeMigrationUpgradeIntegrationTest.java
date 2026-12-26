@@ -75,6 +75,11 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 "+900000000000", "Europe/Istanbul", "TRY", "ACTIVE", now, now
         );
         upgradeJdbcTemplate.update(
+                "insert into organization_settings (id, organization_id, working_hours_start, working_hours_end, annual_leave_days, probation_period_months, payroll_day, carry_over_leave, max_carry_over_days, automatic_payroll, company_language, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                UUID.randomUUID(), organizationId, java.time.LocalTime.of(9, 0), java.time.LocalTime.of(18, 0),
+                14, 2, 1, false, 0, false, "tr", now, now
+        );
+        upgradeJdbcTemplate.update(
                 "insert into branches (id, organization_id, name, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?)",
                 branchId, organizationId, "Legacy Branch", "ACTIVE", now, now
         );
