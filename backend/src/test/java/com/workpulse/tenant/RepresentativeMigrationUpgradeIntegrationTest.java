@@ -44,7 +44,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
     }
 
     @Test
-    void shouldUpgradeRepresentativeLegacyOrganizationAndEmployeeDataFromV40ToV49() {
+    void shouldUpgradeRepresentativeLegacyOrganizationAndEmployeeDataFromV40ToV51() {
         databaseName = "wp_upgrade_" + UUID.randomUUID().toString().replace("-", "");
         jdbcTemplate.execute("create database " + databaseName);
         DataSource upgradeDataSource = upgradeDataSource();
@@ -156,7 +156,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 "select version from flyway_schema_history where success = true order by installed_rank desc limit 1",
                 String.class
         );
-        assertThat(latestVersion).isEqualTo("50");
+        assertThat(latestVersion).isEqualTo("51");
 
         Integer employeeCount = upgradeJdbcTemplate.queryForObject(
                 "select count(*) from employees where organization_id = ?",
@@ -171,6 +171,13 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 organizationId
         );
         assertThat(legacyWorkModeCount).isEqualTo(2);
+
+        String defaultWorkingDays = upgradeJdbcTemplate.queryForObject(
+                "select working_days from organization_settings where organization_id = ?",
+                String.class,
+                organizationId
+        );
+        assertThat(defaultWorkingDays).isEqualTo("MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY");
 
         Integer activeEmploymentPeriod = upgradeJdbcTemplate.queryForObject(
                 "select count(*) from employee_employment_periods where employee_id = ? and start_date = ? and end_date is null and end_date_estimated = false and is_current = true",
