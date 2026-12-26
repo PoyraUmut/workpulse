@@ -23,6 +23,9 @@ public class User extends AuditableEntity {
     @Column(nullable = false)
     private String password;
 
+    @Column(name = "full_name", length = 120)
+    private String fullName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserRole role;
