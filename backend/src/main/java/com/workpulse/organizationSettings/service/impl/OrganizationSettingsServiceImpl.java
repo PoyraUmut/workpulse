@@ -14,6 +14,8 @@ import com.workpulse.organizationSettings.repository.OrganizationSettingsReposit
 import com.workpulse.organizationSettings.service.OrganizationSettingsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +52,14 @@ public class OrganizationSettingsServiceImpl implements OrganizationSettingsServ
             );
         }
 
+        if (request.workingDays() == null || request.workingDays().isEmpty()) {
+            throw new BusinessException("At least one working day must be selected.");
+        }
+
+        if (request.workingDays().stream().distinct().count() != request.workingDays().size()) {
+            throw new BusinessException("Working days cannot contain duplicates.");
+        }
+
         if (!request.carryOverLeave() && request.maxCarryOverDays() > 0) {
 
             throw new BusinessException(
@@ -61,6 +71,7 @@ public class OrganizationSettingsServiceImpl implements OrganizationSettingsServ
 
         settings.setWorkingHoursStart(request.workingHoursStart());
         settings.setWorkingHoursEnd(request.workingHoursEnd());
+        settings.setWorkingDays(request.workingDays().stream().sorted().toList());
         settings.setAnnualLeaveDays(request.annualLeaveDays());
         settings.setProbationPeriodMonths(request.probationPeriodMonths());
 
