@@ -113,6 +113,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
               and e.workMode in :workModes
               and (:branchId is null or e.branch.id = :branchId)
               and (:departmentId is null or e.department.id = :departmentId)
+              and (:employeeId is null or e.id = :employeeId)
               and exists (
                   select period.id
                   from EmployeeEmploymentPeriod period
@@ -155,7 +156,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             @Param("dayStart") java.time.LocalDateTime dayStart,
             @Param("dayEnd") java.time.LocalDateTime dayEnd,
             @Param("branchId") UUID branchId,
-            @Param("departmentId") UUID departmentId
+            @Param("departmentId") UUID departmentId,
+            @Param("employeeId") UUID employeeId
     );
 
     long countByOrganizationIdAndHireDateBetween(
