@@ -77,6 +77,15 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
                     )
               )
               and not exists (
+                  select assignment.id
+                  from ShiftAssignment assignment
+                  where assignment.employee.id = e.id
+                    and assignment.organization.id = :organizationId
+                    and assignment.active = true
+                    and assignment.startAt < :dayEnd
+                    and assignment.endAt >= :dayStart
+              )
+              and not exists (
                   select leaveRequest.id
                   from LeaveRequest leaveRequest
                   where leaveRequest.employee.id = e.id
@@ -90,7 +99,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             @Param("employeeStatus") EmployeeStatus employeeStatus,
             @Param("workModes") Collection<EmployeeWorkMode> workModes,
             @Param("leaveStatus") LeaveStatus leaveStatus,
-            @Param("workDate") LocalDate workDate
+            @Param("workDate") LocalDate workDate,
+            @Param("dayStart") java.time.LocalDateTime dayStart,
+            @Param("dayEnd") java.time.LocalDateTime dayEnd
     );
 
     long countByOrganizationIdAndHireDateBetween(
