@@ -1,10 +1,10 @@
 # Current Repository State
 
-**Code baseline:** `main` at `9a4607c` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. Backend CI passed 317 tests with zero failures, the backend-connected registration/MFA/dashboard Playwright test passed, and Frontend CI passed on this code-bearing commit. CI includes PostgreSQL, LocalStack S3, Mailpit and Playwright checks. Flyway migrations are V1–V49. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
+**Code baseline:** `main` at `683a714` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. Backend CI and Frontend CI passed on this code-bearing commit; CI includes PostgreSQL 17, LocalStack S3, Mailpit and the backend-connected Playwright journey. Flyway migrations are V1–V49. The representative V40-to-V49 legacy database upgrade test passes in Backend CI. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
 
 ## Overall status
 
-**Pre-MVP / active development. Not production-ready.** Estimated MVP delivery progress: **approximately 75% complete / 25% remaining**. This is a scope-based estimate, not a line-of-code metric: core HR workflows and most user-facing modules are implemented, while backend-connected browser journeys, representative migration upgrades, live provider integrations and production recovery/operations still account for substantial unfinished work. The estimate should move only when roadmap exit criteria are verified.
+**Pre-MVP / active development. Not production-ready.** Estimated MVP delivery progress: **approximately 75% complete / 25% remaining**. This is a scope-based estimate, not a line-of-code metric: core HR workflows and most user-facing modules are implemented, while broader backend-connected browser journeys, live provider integrations and production recovery/operations still account for substantial unfinished work. The representative V40-to-V49 migration upgrade is now verified in CI; this does not replace production rehearsal and backup/restore validation. The estimate should move only when roadmap exit criteria are verified.
 
 ## Technology and structure
 
@@ -91,7 +91,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 | Priority | Gap | Required exit |
 |---|---|---|
 | P1 | Core journeys lack complete backend-connected browser E2E coverage | Backend HTTP/PostgreSQL vertical slices now cover workspace onboarding through employee activation, leave approval, shift/attendance, payroll creation/approval/payment/period close, documents, subscription activation/cancellation/expiry and employee offboarding/rehire. Broaden browser-to-backend coverage beyond the now-verified registration/MFA/first-dashboard journey and exercise complete monthly office/shift workflows |
-| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V49 |
+
 | P1 | Live R2 account and recovery are not verified | Private R2 bucket, scoped token, anonymous-access denial, real upload/download/delete, wrong-bucket denial and isolated restore pass; LocalStack S3 CRUD compatibility is already covered in CI |
 | P1 | Backup/restore and production operations are not verified | Daily encrypted/off-site backup, isolated restore drill, measured RPO <= 24h / RTO <= 8h, monitoring and runbooks |
 | P1 | Real SMTP delivery is not verified | Invitation and workflow notifications pass through the selected provider; retries and permanent failures are observable |
@@ -104,7 +104,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 ## Branch and verification notes
 
 - All implementation work is consolidated on `main`; PRs #1, #2 and #11 are merged. Do not create feature branches or PRs for routine development.
-- Latest code-bearing verification commit: `9a4607caf2965a399e0fef88c6e943b6577daa05` (2026-12-26), with 316 backend tests passing and Frontend CI passing. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed in CI. The registration/MFA/first-dashboard browser-to-backend journey passes. These checks do not prove all business browser journeys, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
+- Latest code-bearing verification commit: `683a714b013cba4e64724aba54af7a84120aabce` (2026-12-26). Backend CI and Frontend CI passed; the backend run includes PostgreSQL-backed migration upgrade coverage from representative V40 data through V49, LocalStack S3, Mailpit SMTP and the registration/MFA/first-dashboard browser-to-backend journey. Docker Compose and backup/restore script validation also passed. These checks do not prove all business browser journeys, live R2/production SMTP, arbitrary customer-specific historical schemas, production deployment or a real recovery drill.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
