@@ -1,65 +1,56 @@
 # Workforce Planning — Implementation Assessment
 
-## Scope
+**Status:** implementation complete for the current MVP scope; production/pilot verification remains open.
+**Verified code baseline:** `main` commit `e3c5a1b` (2026-12-26).
 
-This workstream completes monthly workforce planning for the MVP's mixed customer base: standard-hours office teams and shift-based operations. It does not reopen database-upgrade work, payroll scope, or production deployment work.
+## Implemented capabilities
 
-## Existing capabilities verified on main
+### Work modes and standard schedules
+- Employee work modes: `STANDARD`, `SHIFT`, `FLEXIBLE`, and `REMOTE`, exposed by employee create/update/read APIs and the employee workspace.
+- V50 adds `employees.work_mode`; existing employees are backfilled to `SHIFT` to preserve their prior scheduling behavior.
+- V51 adds configurable organization working weekdays, defaulting to Monday–Friday. Standard daily start/end times are stored in organization settings.
+- Organization settings have GET/PUT APIs and an Admin-facing settings page.
+- STANDARD and REMOTE employees are expected on configured weekdays. Approved leave, employment-period boundaries and an active shift assignment prevent duplicate or invalid expectations.
+- FLEXIBLE employees are not automatically marked absent without an explicit fixed schedule.
 
-- Shift templates and assignments are implemented.
-- Assignment creation supports one-off, weekly weekday recurrence, monthly day-of-month recurrence, and bulk employee assignment.
-- Overnight shifts are represented by an end timestamp on the following day when the template end time is not after its start time.
-- Active assignment overlaps are rejected in the service and protected by a PostgreSQL exclusion constraint.
+### Shift calendar and assignment behavior
+- Shift templates and assignments support one-off, weekly weekday recurrence, monthly day-of-month recurrence and bulk employee assignment.
+- Overnight shifts use an end timestamp on the following day.
+- Active assignment overlaps are rejected in the service and by a PostgreSQL exclusion constraint.
 - Approved leave conflicts block shift assignment.
-- Future assignment edits preserve history by deactivating the prior row and creating a replacement; cancellation deactivates rather than deletes.
+- Future edits preserve history by deactivating the previous assignment and creating a replacement; cancellation deactivates rather than deletes.
 - Shift assignments snapshot start/end and break duration.
-- Attendance derives late, early-departure and overtime metrics from a matching shift.
-- Existing PostgreSQL-backed integration coverage verifies recurring shift assignment and attendance integration.
+- Bounded date-range calendar endpoints support organization, employee and Manager direct-report scopes. The query includes overnight assignments overlapping the selected range and is bounded to 62 days.
+- The frontend calendar requests the visible date range instead of relying on a fixed first page of assignments.
 
-## Confirmed gaps
+### Unified monthly workforce plan
+- Admin dashboard has a month-selectable monthly workforce report.
+- The report combines standard-hours expectations, active shift assignments, approved leave, actual attendance, planned/actual hours, staffing gaps and attendance rate.
+- Future dates contribute planned employee-days and hours but are not counted as absences or included in the attendance-rate denominator.
+- Filters are available for branch, department, work mode and individual employee. They are applied to the report calculations, not only to the displayed rows.
+- Branch, department and employee filter IDs are checked against the active organization before report generation. The report endpoint remains Admin-only; branch/department filters do not grant additional authorization.
+- Work mode semantics are explicit: STANDARD/REMOTE use configured weekdays and standard hours; SHIFT uses active assignments; FLEXIBLE does not infer absence without a fixed schedule.
+- The monthly report endpoint is `GET /api/v1/reports/attendance/monthly-plan` with required `year` and `month`, and optional `branchId`, `departmentId`, `workMode`, and `employeeId`.
 
-1. Employee work mode foundation is now implemented in V50 and employee create/update/read APIs: STANDARD, SHIFT, FLEXIBLE and REMOTE. Existing employees are backfilled to SHIFT. The employee admin form can now select and display the work mode. Work mode does not change authorization scope.
-2. Organization settings now persist configurable working weekdays in V51, defaulting existing and new organizations to Monday–Friday. Existing start/end times remain the standard daily hours and the settings API returns and updates the selected weekdays. A dedicated settings UI is not present in the current frontend tree.
-3. The daily attendance summary now includes STANDARD and REMOTE employees on configured working weekdays, excluding approved leave, non-employment dates and employees with an active shift assignment that day. FLEXIBLE employees are not inferred absent. The full monthly view still needs to unify these expectations with actual attendance and coverage.
-4. The shift page fetches a fixed first page of assignments (200 for organization view, 100 for employee view) and groups only those records into a month calendar. It is not a reliable date-range calendar query for larger organizations or long histories.
-5. There is no unified monthly staffing view combining standard-hours expected work, shift assignments, approved leave, actual attendance, and unfilled/planned coverage.
-6. Existing monthly recurrence creates repeated individual assignments, but there is no month-level coverage/shortage summary or staffing target per branch/department.
+## Validation status
 
-## Required implementation sequence
+- Backend CI passed on `e3c5a1b`: 319 tests, zero failures; PostgreSQL migration/constraint integration tests, LocalStack S3 compatibility tests, Mailpit SMTP test and backend-connected Playwright registration/MFA/dashboard test passed.
+- Frontend CI passed on the same commit: frontend tests, production build, preview smoke checks, Playwright browser tests and lint passed.
+- The representative historical migration upgrade fixture currently exercises V40 through the latest schema version in CI; see `docs/ai/TESTING.md` for the exact fixture coverage and remaining legacy-data cases.
+- Live pilot verification with a standard-hours office organization and a shift-based organization is still required. CI does not prove that customer working policies, real attendance data or month-close operations are correct in production.
 
-### WF-1 — Work mode and standard schedule foundation
-- [x] Add an employee work mode enum: STANDARD, SHIFT, FLEXIBLE, REMOTE.
-- [x] Preserve existing behavior for historical employees by migrating existing rows to SHIFT; do not silently reinterpret existing shift-based records as office schedules.
-- [x] Allow Admin to set and update work mode through employee APIs and the employee workspace.
-- [x] Add organization standard working weekdays and retain existing organization working-hours start/end as the default standard schedule.
-- [x] Keep remote employees on their primary branch/department; remote status does not grant a different authorization scope.
-- [x] Define FLEXIBLE as attendance tracked without automatic fixed-hours absence inference until an explicit flexible schedule is configured.
+## Remaining limitations and operational checks
 
-### WF-2 — Date-range scheduling API and calendar
-- Add bounded date-range queries for shift assignments; include overnight assignments that overlap the requested range even if they began on the preceding date.
-- Replace fixed-size calendar fetching with a query keyed by visible calendar range.
-- Preserve manager direct-report-only access and tenant scoping.
-- Keep historical assignments read-only and future changes history-preserving.
-
-### WF-3 — Unified monthly workforce plan
-- Provide a month query that returns per-day expected headcount/hours, shift coverage, approved leave, attendance, and gaps.
-- For STANDARD and REMOTE employees, derive expected working days from the configured organization weekdays and standard hours, excluding approved leave and non-employment dates.
-- For SHIFT employees, derive expected work from active shift assignments, excluding approved leave.
-- For FLEXIBLE employees, show planned/recorded data without labeling a day absent when no explicit schedule exists.
-- Support branch, department, work mode and employee filters.
-- Distinguish "no planned work" from absence; never infer absence from missing schedule.
-- Keep tenant filters in every repository query and apply existing role scope: Manager only sees explicitly assigned direct reports; Admin sees the organization.
-
-### WF-4 — Validation and exit criteria
-- PostgreSQL integration tests for standard-hours office attendance expectations, shift workers, remote workers, flexible workers, approved leave, overnight shifts, employment start/end boundaries, and mixed organizations.
-- Negative tenant-isolation and Manager direct-report tests for every new endpoint.
-- Frontend tests for month navigation, range cache keys, empty schedules, mixed work modes and large result sets.
-- CI passes before the workstream is marked complete.
+- FLEXIBLE employees require an explicitly configured schedule before absence can be inferred; this MVP does not invent one.
+- Monthly reporting uses each employee's primary branch and department for the selected report. It does not yet reconstruct historical branch/department membership for each day from effective-dated assignment history.
+- No staffing target/required headcount per role or AI-based schedule optimization is included.
+- The 62-day calendar range limit is intentional; larger requests must be split into smaller ranges.
+- Run office and shift-company pilot scenarios, including overnight shifts, approved leave, employee transfers, offboarding, month-end close and corrections, before a public release.
 
 ## Non-goals
 
-- Do not introduce a microservice, separate database, Redis or message broker.
+- Do not introduce microservices, a separate database, Redis or a message broker.
 - Do not add automated AI scheduling or optimization in this MVP slice.
 - Do not treat a branch or department filter as an authorization grant.
-- Do not modify payroll/statutory calculations as part of this workstream.
+- Do not modify statutory payroll calculations as part of this workstream.
 - Do not claim production readiness from CI-only verification.
