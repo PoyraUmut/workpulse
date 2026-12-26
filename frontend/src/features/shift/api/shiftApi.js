@@ -14,6 +14,27 @@ export async function getShiftAssignments() {
   return response.data;
 }
 
+export async function getShiftCalendar(startDate, endDate) {
+  const response = await api.get("/api/v1/shift-assignments/calendar", {
+    params: { startDate, endDate },
+  });
+  return response.data;
+}
+
+export async function getMyShiftCalendar(startDate, endDate) {
+  const response = await api.get("/api/v1/shift-assignments/calendar/mine", {
+    params: { startDate, endDate },
+  });
+  return response.data;
+}
+
+export async function getEmployeeShiftCalendar(employeeId, startDate, endDate) {
+  const response = await api.get(`/api/v1/shift-assignments/calendar/employee/${employeeId}`, {
+    params: { startDate, endDate },
+  });
+  return response.data;
+}
+
 export async function getMyShiftAssignments() {
   const response = await api.get("/api/v1/shift-assignments/mine", {
     params: { page: 0, size: 100, sort: "startAt,asc" },
