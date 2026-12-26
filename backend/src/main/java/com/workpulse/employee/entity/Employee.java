@@ -4,6 +4,7 @@ import com.workpulse.common.entity.AuditableEntity;
 import com.workpulse.branch.entity.Branch;
 import com.workpulse.department.entity.Department;
 import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.enums.EmployeeWorkMode;
 import com.workpulse.organization.entity.Organization;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -51,6 +52,10 @@ public class Employee extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EmployeeStatus status;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "work_mode", nullable = false, length = 20)
+    private EmployeeWorkMode workMode = EmployeeWorkMode.SHIFT;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organization_id", nullable = false)
