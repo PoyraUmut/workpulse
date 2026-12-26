@@ -3,6 +3,9 @@ package com.workpulse.onboarding.service.impl;
 import com.workpulse.audit.enums.AuditAction;
 import com.workpulse.audit.enums.AuditModule;
 import com.workpulse.audit.service.AuditLogService;
+import com.workpulse.branch.entity.Branch;
+import com.workpulse.branch.enums.BranchStatus;
+import com.workpulse.branch.repository.BranchRepository;
 import com.workpulse.auth.entity.User;
 import com.workpulse.auth.enums.UserRole;
 import com.workpulse.auth.repository.UserRepository;
@@ -33,6 +36,7 @@ public class OnboardingServiceImpl implements OnboardingService {
     private final OrganizationSettingsInitializationService organizationSettingsInitializationService;
     private final RoleInitializationService roleInitializationService;
     private final DepartmentRepository departmentRepository;
+    private final BranchRepository branchRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
@@ -56,8 +60,8 @@ public class OnboardingServiceImpl implements OnboardingService {
         organization.setName(request.companyName());
         organization.setEmail(request.email());
         organization.setPhone("N/A");
-        organization.setTimezone("UTC");
-        organization.setCurrency("USD");
+        organization.setTimezone("Europe/Istanbul");
+        organization.setCurrency("TRY");
         organization.setStatus(OrganizationStatus.ACTIVE);
 
         Organization savedOrg = organizationRepository.save(organization);
@@ -66,9 +70,15 @@ public class OnboardingServiceImpl implements OnboardingService {
         organizationSettingsInitializationService.initializeDefaultSettings(savedOrg);
         roleInitializationService.initializeDefaultRoles(savedOrg);
 
+        Branch defaultBranch = new Branch();
+        defaultBranch.setName("Merkez");
+        defaultBranch.setStatus(BranchStatus.ACTIVE);
+        defaultBranch.setOrganization(savedOrg);
+        branchRepository.save(defaultBranch);
+
         Department defaultDepartment = new Department();
-        defaultDepartment.setName("General");
-        defaultDepartment.setDescription("Default department");
+        defaultDepartment.setName("Genel");
+        defaultDepartment.setDescription("Varsayılan departman");
         defaultDepartment.setStatus(com.workpulse.department.enums.DepartmentStatus.ACTIVE);
         defaultDepartment.setOrganization(savedOrg);
 
@@ -76,6 +86,7 @@ public class OnboardingServiceImpl implements OnboardingService {
 
         User ownerUser = new User();
         ownerUser.setEmail(request.email());
+        ownerUser.setFullName(request.ownerFullName().trim());
         ownerUser.setPassword(passwordEncoder.encode(request.password()));
         ownerUser.setRole(UserRole.ADMIN);
         ownerUser.setEnabled(true);
@@ -88,7 +99,7 @@ public class OnboardingServiceImpl implements OnboardingService {
                 savedOrg,
                 savedUser,
                 AuditModule.AUTH,
-                AuditAction.LOGIN,
+                AuditAction.CREATE,
                 savedUser.getId(),
                 "Workspace created. Owner account activated: " + savedUser.getEmail()
         );
