@@ -83,7 +83,6 @@ class EmployeeLifecycleApiIntegrationTest {
                         "salary", 35000,
                         "departmentId", organization.departmentId(),
                         "branchId", organization.branchId(),
-                        "isManager", false,
                         "workMode", "STANDARD"
                 )), bearerHeaders(adminToken)),
                 String.class
