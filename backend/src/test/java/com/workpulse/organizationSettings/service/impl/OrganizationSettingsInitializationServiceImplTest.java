@@ -11,6 +11,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalTime;
+import java.time.DayOfWeek;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,6 +43,7 @@ class OrganizationSettingsInitializationServiceImplTest {
         assertEquals(organization, settings.getOrganization());
         assertEquals(LocalTime.of(9, 0), settings.getWorkingHoursStart());
         assertEquals(LocalTime.of(18, 0), settings.getWorkingHoursEnd());
+        assertEquals(List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY), settings.getWorkingDays());
         assertEquals(14, settings.getAnnualLeaveDays());
         assertEquals(2, settings.getProbationPeriodMonths());
         assertEquals(false, settings.getCarryOverLeave());
