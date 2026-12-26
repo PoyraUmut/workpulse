@@ -5,6 +5,7 @@ import com.workpulse.branch.entity.Branch;
 import com.workpulse.employee.dto.response.EmployeeResponse;
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.enums.EmployeeWorkMode;
 import com.workpulse.department.entity.Department;
 import com.workpulse.organization.entity.Organization;
 
@@ -29,6 +30,7 @@ public class EmployeeMapper {
         employee.setJobTitle(request.jobTitle());
         employee.setHireDate(request.hireDate());
         employee.setSalary(request.salary());
+        employee.setWorkMode(request.workMode() == null ? EmployeeWorkMode.SHIFT : request.workMode());
 
         employee.setStatus(EmployeeStatus.ACTIVE);
 
@@ -57,7 +59,8 @@ public class EmployeeMapper {
                 employee.getManager() == null ? null : employee.getManager().getId(),
                 employee.getIsManager(),
                 employee.getCreatedAt(),
-                employee.getUpdatedAt()
+                employee.getUpdatedAt(),
+                employee.getWorkMode()
         );
     }
 
