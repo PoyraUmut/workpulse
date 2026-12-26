@@ -10,10 +10,10 @@ export function useDashboard() {
   });
 }
 
-export function useMonthlyWorkforcePlan(year, month, enabled = true) {
+export function useMonthlyWorkforcePlan(year, month, branchId, departmentId, enabled = true) {
   return useQuery({
-    queryKey: ["monthly-workforce-plan", year, month],
-    queryFn: () => getMonthlyWorkforcePlan(year, month),
+    queryKey: ["monthly-workforce-plan", year, month, branchId ?? null, departmentId ?? null],
+    queryFn: () => getMonthlyWorkforcePlan(year, month, branchId, departmentId),
     enabled: enabled && Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12,
   });
 }
