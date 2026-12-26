@@ -73,7 +73,7 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
                 ? employeeRepository.countExpectedStandardEmployees(
                         organizationId,
                         EmployeeStatus.ACTIVE,
-                        standardWorkModes,
+                        List.of(EmployeeWorkMode.STANDARD, EmployeeWorkMode.REMOTE),
                         LeaveStatus.APPROVED,
                         today,
                         today.atStartOfDay(),
