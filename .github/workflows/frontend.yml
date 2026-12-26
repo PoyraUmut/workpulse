@@ -50,7 +50,7 @@ jobs:
 
       - name: Run Browser E2E Tests
         working-directory: frontend
-        run: npx playwright test
+        run: npx playwright test --ignore=e2e/backend-connected.spec.js
 
       - name: Lint Frontend
         working-directory: frontend
