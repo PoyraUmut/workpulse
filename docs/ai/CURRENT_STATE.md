@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Code baseline:** `main` at `683a714` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. Backend CI and Frontend CI passed on this code-bearing commit; CI includes PostgreSQL 17, LocalStack S3, Mailpit and the backend-connected Playwright journey. Flyway migrations are V1–V49. The representative V40-to-V49 legacy database upgrade test passes in Backend CI. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
+**Code baseline:** `main` at `683a714` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. Backend CI and Frontend CI passed on this code-bearing commit; CI includes PostgreSQL 17, LocalStack S3, Mailpit and the backend-connected Playwright journey. Flyway migrations are V1–V51. The representative V40-to-V49 legacy database upgrade test passes in Backend CI. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
 
 ## Overall status
 
@@ -8,7 +8,7 @@
 
 ## Latest workforce-planning implementation
 
-Employee work mode foundation is implemented on `main`: Flyway V50 adds `employees.work_mode` with a `SHIFT` default/backfill; employee create/update/read APIs expose `STANDARD`, `SHIFT`, `FLEXIBLE`, and `REMOTE`; the employee management form can select and display the mode. The representative V40-to-current migration test now expects V50 and verifies legacy employees are preserved as `SHIFT`. An API integration test covers creating a `STANDARD` employee. CI verification is pending for the latest commits. Standard work weekdays/hours, office attendance expectations, date-range shift calendar and unified monthly workforce plan remain open.
+Employee work mode foundation is implemented on `main`: Flyway V50 adds `employees.work_mode` with a `SHIFT` default/backfill; employee create/update/read APIs expose `STANDARD`, `SHIFT`, `FLEXIBLE`, and `REMOTE`; the employee management form can select and display the mode. Flyway V51 adds configurable organization working weekdays, defaulting existing organizations to Monday–Friday; existing working-hours start/end remain the standard daily hours. Organization settings GET/PUT APIs expose and validate working days. The representative V40-to-current migration test now expects V51 and verifies legacy defaults. Office attendance expectations, date-range shift calendar and unified monthly workforce plan remain open. CI verification is pending for the latest commits.
 
 ## Active workforce-planning workstream
 
@@ -17,7 +17,7 @@ The assessment in `docs/ai/WORKFORCE_PLANNING.md` records the confirmed gaps bet
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V49 on `main`.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V51 on `main`.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
