@@ -113,6 +113,21 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
             @Param("rangeEnd") LocalDateTime rangeEnd
     );
 
+    @Query("""
+            select a
+            from ShiftAssignment a
+            join fetch a.employee
+            where a.organization.id = :organizationId
+              and a.active = true
+              and a.startAt < :rangeEnd
+              and a.endAt > :rangeStart
+            """)
+    java.util.List<ShiftAssignment> findActiveAssignmentsInRange(
+            @Param("organizationId") UUID organizationId,
+            @Param("rangeStart") LocalDateTime rangeStart,
+            @Param("rangeEnd") LocalDateTime rangeEnd
+    );
+
     @EntityGraph(attributePaths = {"employee", "shift"})
     Page<ShiftAssignment> findAllByOrganization_Id(UUID organizationId, Pageable pageable);
 
