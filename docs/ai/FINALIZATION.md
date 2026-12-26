@@ -1,6 +1,8 @@
 # MVP Finalization and Release Checklist
 
-**Status:** active finalization plan  
+**Status:** go-live execution only; scope frozen  
+**Binding remaining-work list:** [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md)  
+**Rule:** the eight weighted items in that document are the only permitted remaining work. Do not reopen completed security, payroll or workforce-planning implementation; do not add unrelated features.  
 **Baseline:** `main` at code-bearing verification commit `9a4607c`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
@@ -27,7 +29,7 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 - The S3 adapter now passes a LocalStack-backed S3 compatibility test in CI, including upload/download/delete and missing-object handling. CI also sends a real SMTP message through Mailpit. No live R2 account, production SMTP provider, production deployment or isolated restore drill has been verified.
 - The repository is pre-MVP and must not be described as production-ready.
 
-The overall MVP progress estimate remains approximately 75%. The workforce-planning implementation milestone is now code-complete and CI-verified, but this alone does not close live provider, pilot, migration rehearsal, recovery or legal/privacy release gates. Do not increase the overall estimate for documentation edits, isolated unit tests or CI green alone.
+The former approximate 75% estimate is superseded by the weighted 25% go-live checklist in [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md). That checklist is authoritative and sums to exactly 25 percentage points. No work outside it is authorized unless a reproducible P0/P1 defect is found or the user explicitly approves new scope.
 
 ## Execution order
 
