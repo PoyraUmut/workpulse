@@ -9,6 +9,7 @@ import { useDashboard, useMonthlyWorkforcePlan } from "../hooks/useDashboard";
 import { readRoleFromAccessToken } from "../../../lib/jwt";
 import { useBranches } from "../../branch/hooks/useBranches";
 import { useDepartments } from "../../department/hooks/useDepartments";
+import { useEmployees } from "../../employee/hooks/useEmployees";
 
 function formatActivityValue(value) {
   return value
@@ -50,11 +51,15 @@ function formatPlanDate(value) {
 function MonthlyWorkforcePlan({ year, month, onMonthChange }) {
   const [branchId, setBranchId] = useState("");
   const [departmentId, setDepartmentId] = useState("");
+  const [workMode, setWorkMode] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const { data: branchResponse } = useBranches();
   const { data: departmentResponse } = useDepartments();
+  const { data: employeeResponse } = useEmployees();
   const branches = branchResponse?.content ?? branchResponse?.data?.content ?? branchResponse ?? [];
   const departments = departmentResponse?.content ?? departmentResponse?.data?.content ?? departmentResponse ?? [];
-  const { data, error, isLoading, refetch } = useMonthlyWorkforcePlan(year, month, branchId || undefined, departmentId || undefined);
+  const employees = employeeResponse?.content ?? employeeResponse?.data?.content ?? employeeResponse ?? [];
+  const { data, error, isLoading, refetch } = useMonthlyWorkforcePlan(year, month, branchId || undefined, departmentId || undefined, workMode || undefined, employeeId || undefined);
   const monthLabel = new Intl.DateTimeFormat("tr-TR", {
     month: "long",
     year: "numeric",
@@ -72,7 +77,7 @@ function MonthlyWorkforcePlan({ year, month, onMonthChange }) {
           <h2 className="text-lg font-semibold text-slate-800">Aylık iş gücü planı</h2>
           <p className="mt-1 text-sm text-slate-500">Ofis, uzaktan ve vardiyalı çalışanların planlanan ve gerçekleşen çalışma özeti.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" aria-label="Önceki ay" onClick={() => changeMonth(-1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
             <ChevronLeft size={18} />
           </button>
@@ -88,6 +93,17 @@ function MonthlyWorkforcePlan({ year, month, onMonthChange }) {
           <select aria-label="Departman filtresi" value={departmentId} onChange={(event) => setDepartmentId(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700">
             <option value="">Tüm departmanlar</option>
             {Array.isArray(departments) ? departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>) : null}
+          </select>
+          <select aria-label="Çalışma modeli filtresi" value={workMode} onChange={(event) => setWorkMode(event.target.value)} className="rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700">
+            <option value="">Tüm çalışma modelleri</option>
+            <option value="STANDARD">Ofis</option>
+            <option value="SHIFT">Vardiyalı</option>
+            <option value="FLEXIBLE">Esnek</option>
+            <option value="REMOTE">Uzaktan</option>
+          </select>
+          <select aria-label="Çalışan filtresi" value={employeeId} onChange={(event) => setEmployeeId(event.target.value)} className="max-w-48 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700">
+            <option value="">Tüm çalışanlar</option>
+            {Array.isArray(employees) ? employees.filter((employee) => employee.status === "ACTIVE").map((employee) => <option key={employee.id} value={employee.id}>{employee.firstName} {employee.lastName}</option>) : null}
           </select>
         </div>
       </div>
