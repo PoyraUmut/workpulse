@@ -36,7 +36,7 @@ MVP uses one PostgreSQL DB and shared tables with `organization_id`; RLS is not 
 - Every find-by-id constrains entity ID and organization ID.
 - Validate same-tenant ownership of linked entities.
 - Add negative cross-tenant tests for reads, writes, exports, downloads and reports.
-- Branch/department scopes further restrict Manager/HR.
+- In the MVP, Manager access is direct-report-only; branch/department membership is an employee attribute/filter and does not independently grant authorization. Any branch/department-scoped manager model is a future scope change.
 - Platform operations are separate from tenant operations.
 
 ## Persistence and transactions
