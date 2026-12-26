@@ -1,0 +1,71 @@
+# WorkPulse — Go-Live için Kalan İşler
+
+**Karar tarihi:** 2026-12-26  
+**Kod tabanı:** `main` — `fc8408da0ee94a7313d9fc77fb42d88741e13b6c`  
+**CI:** Backend CI ve Frontend CI bu commit'te başarılı. Backend: 319 test, sıfır hata; backend-connected Playwright kaydı/MFA/giriş/pano yolculuğu başarılı. Frontend testleri, build, preview smoke, Playwright ve lint başarılı.  
+**Ürün durumu:** Ana MVP geliştirmesi tamamlanma aşamasında; kontrollü pilot ve canlıya geçiş henüz doğrulanmadı.
+
+## Kapsam kilidi — bundan sonraki tek çalışma listesi
+
+Bu belge WorkPulse'un hayata geçmesi için kalan işlerin tek ve bağlayıcı listesidir. Bundan sonraki geliştirme çalışmaları yalnızca aşağıdaki maddelerden biriyle doğrudan ilgili olabilir.
+
+**Kapsam dışı / tekrar açılmayacak işler:**
+- Yeni HR modülü veya yeni ürün özelliği geliştirmek.
+- Yeni mimari, mikroservis, kuyruk, veritabanı veya altyapı teknolojisi eklemek.
+- Genel güvenlik sertleştirmesini tekrar başlatmak. Mevcut MVP kimlik doğrulama, MFA ve tenant izolasyonu kapsamı kapalıdır.
+- 2026 bordro kapsamını yeniden tasarlamak veya yeni bordro özellikleri eklemek. Yalnızca tekrarlanabilir hesaplama/iş akışı hatası düzeltilir. 2027 bordrosu tam resmi parametreler ve uzman incelemesi olmadan açılmaz.
+- Aylık iş gücü planlamayı yeniden geliştirmek. Kod ve CI kapsamı tamamlanmıştır; yalnızca aşağıdaki pilot kabul testlerinde bulunan gerçek kusurlar düzeltilir.
+- Sırf test sayısını artırmak, dokümantasyon biçimlendirmek veya yüzdeyi yükseltmek için çalışma yapmak.
+- Aşağıdaki go-live maddeleriyle ilgisi olmayan refactor, performans cilası veya arayüz değişikliği.
+
+Bir P0/P1 kusur bulunursa yalnızca kusuru giderecek en küçük değişiklik yapılır. Yeni kapsam eklemek için kullanıcının açık onayı gerekir.
+
+## Kalan %25 — ağırlıklı iş planı
+
+Bu yüzdeler satır sayısı veya harcanan zaman değil, kalan MVP teslimat kapsamının planlama ağırlıklarıdır. Toplamı tam olarak %25'tir. Bir madde ancak kabul ölçütleri kanıtlandığında tamamlanmış sayılır.
+
+| Ağırlık | Kalan iş | Tamamlanma / kabul ölçütü |
+|---:|---|---|
+| **%3** | **Eski veritabanından yeni sürüme geçiş provası** | CI'daki temsilî V40 yükseltme senaryosu V51'e kadar güncellenir; mevcut shift, attendance, leave, payroll ve document metadata kayıtları da fixture'a eklenir. Gerçek eski veritabanının güvenli kopyasında migration denenir; satır sayıları, ilişkiler ve bordro geçmişi karşılaştırılır. Orijinal veri üzerinde ilk deneme yapılmaz. |
+| **%5** | **Canlı uygulama kurulumu** | Backend Docker imajı CI'da build edilir ve çalıştırılır; health check doğrulanır. Gerçek sunucuda backend, frontend, PostgreSQL, domain, DNS, TLS/Nginx, CORS ve gerekli ortam değişkenleri yapılandırılır. Backend ve veritabanı portları internete doğrudan açılmaz. Uygulamaya HTTPS üzerinden giriş yapılır. |
+| **%3** | **Gerçek servis bağlantıları** | Gerçek Cloudflare R2 bucket ve sınırlı erişimli token ile yükleme/indirme/silme ve erişim reddi doğrulanır. Gerçek SMTP sağlayıcısıyla davet, bildirim ve hata/yeniden deneme akışı kontrol edilir. Sağlayıcı parolaları Git'e veya sohbete konmaz. |
+| **%4** | **Yedekleme ve geri yükleme operasyonu** | Günlük şifreli yedek zamanlayıcısı etkinleştirilir; çevrimdışı şifreleme parolası ve ayrı konumda kopya güvenceye alınır. Off-site kopya ve saklama politikası yapılandırılır. Veritabanı ve dosyalar izole ortama geri yüklenir; bütünlük ve kayıt sayıları doğrulanır. Ölçülen RPO en fazla 24 saat, RTO en fazla 8 saat olmalıdır. |
+| **%2** | **Üretim izleme ve işletim hazırlığı** | Uygulama/DB sağlık kontrolleri, disk ve yedekleme başarısızlığı uyarıları, SMTP kalıcı hata takibi, loglarda hassas veri kontrolü, erişim/secret rotasyonu ve olay müdahale adımları doğrulanır. |
+| **%4** | **Kritik kullanıcı yolculukları ve pilot kabulü** | Mevcut API testlerinin yerine geçmeyecek şekilde yalnızca kritik ekran akışları gerçek backend ile denenir: organizasyon kurulumu ve davet; çalışan izin talebi/onayı; vardiya ve devam; düz mesai ve vardiyalı aylık plan/puantaj/kapanış; bordro görüntüleme; belge erişimi. En az bir standart mesai ofisi ve bir vardiyalı işletme senaryosu yürütülür. Yalnızca bulunan P0/P1 kusurlar düzeltilir. |
+| **%3** | **Hukuki ve kişisel veri incelemesi** | Yetkili uzmanlarla KVKK rol/bilgilendirme/saklama-silme/çalışan belge erişimi, çalışma süresi/fazla mesai/izin ve desteklenen 2026 bordro profilleri incelenir. Sonuçlar yazılı kayda alınır. Bu inceleme yazılımın kendiliğinden hukuki sertifika aldığı anlamına gelmez. |
+| **%1** | **Son sürüm ve pilot teslim kararı** | P0/P1 açık kusur kalmaz; son CI yeşildir; kurulum, yedekleme, geri yükleme ve destek talimatları tamamdır. Pilot kısıtları ve kabul kararı yazılı kaydedilir. |
+
+**Toplam: %25.** Bu iş planı tamamlandığında kontrollü pilot için hedeflenen MVP kapsamı kapanır. Genel kullanıma açılma kararı, gerçek servis/operasyon ve uzman incelemelerinin sonucuna bağlıdır.
+
+## Sıralı yürütme
+
+1. Önce migration provası için CI fixture'ını V51'e tamamla; eski iş verilerinin korunmasını kanıtla.
+2. Ardından Docker imajı ve Nginx örneğinin otomatik doğrulamasını tamamla.
+3. Kullanıcının bilgisayar/sunucu ve sağlayıcı hesaplarına erişimi olduğunda canlı kurulum ve R2/SMTP bağlantılarını yap.
+4. Yedekleme zamanlayıcısını, off-site kopyayı ve izole geri yükleme provasını tamamla.
+5. İzleme ve operasyon talimatlarını doğrula.
+6. Standart mesai ve vardiyalı pilot kabul senaryolarını çalıştır.
+7. KVKK, çalışma süresi ve 2026 bordro incelemelerini yazılı kapat.
+8. Son CI ve pilot kararını kaydet.
+
+Bilgisayar, sunucu, domain veya sağlayıcı hesabı gerektiren işler erişim sağlanana kadar **beklemede** kalır. Bunlar tamamlandı diye varsayılmaz; kullanıcıdan erişim olmadan gerçek canlı doğrulama iddiasında bulunulmaz.
+
+## Tamamlanan ve yeniden açılmayacak temel kapsam
+
+- Ana HR modülleri ve temel kullanıcı ekranları mevcut.
+- Yedi kritik iş alanı için PostgreSQL üzerinde backend HTTP entegrasyon testleri mevcut.
+- Backend CI: 319 test, sıfır hata.
+- Frontend CI: test, build, preview smoke, Playwright ve lint başarılı.
+- Aylık iş gücü planlama kodu: tamamlandı; yalnızca gerçek ofis/vardiya pilot kabulü açık.
+- MVP kimlik doğrulama, MFA ve tenant izolasyonu: kapalı; yalnızca yeni, tekrarlanabilir kusurda açılır.
+- 2026 bordro MVP kapsamı: kapalı; yalnızca gerçek hesaplama/iş akışı hatasında açılır.
+- V40→V49 temsilî migration testi var; V50–V51 ve eski iş verilerinin eksiksiz geçiş provası bu listenin %3 maddesidir.
+- Şifreli yedekleme/geri yükleme betikleri ve günlük systemd örnekleri mevcut; gerçek sunucuda etkinleştirme ve geri yükleme kanıtı %4 maddesidir.
+
+## İlerleme raporlama kuralı
+
+- Bu listedeki sekiz madde dışında iş yapılmaz.
+- Bir aşama bitmeden yeni aşamaya atlanmaz.
+- Her anlamlı aşama sonunda yalnızca hangi kabul ölçütünün kanıtlandığı ve hangisinin kaldığı raporlanır.
+- Genel ilerleme oranı, yalnızca bu tablodaki ağırlıkların kanıtla tamamlanan kısmı kadar artırılır. Kod yazılmış olması, CI yeşil olması veya doküman güncellenmesi tek başına canlı kabul ölçütünü kapatmaz.
+- Kullanıcıya bilgisayarında yapması gereken adımlar açıkça bildirilir; erişim yokken canlı kurulum yapılmış gibi gösterilmez.
