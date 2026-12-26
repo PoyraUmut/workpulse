@@ -163,7 +163,7 @@ class EmployeeLifecycleApiIntegrationTest {
                 today
         );
         Integer reactivatedUserCount = jdbcTemplate.queryForObject(
-                "select count(*) from users where id = ? and employee_id = ? and enabled = true and token_version = 1",
+                "select count(*) from users where id = ? and employee_id = ? and enabled = true and token_version = 2",
                 Integer.class,
                 userId,
                 employeeId
