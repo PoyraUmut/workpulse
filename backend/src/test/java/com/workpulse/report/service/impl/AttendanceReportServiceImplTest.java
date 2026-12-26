@@ -10,6 +10,8 @@ import com.workpulse.organizationSettings.entity.OrganizationSettings;
 import com.workpulse.organizationSettings.repository.OrganizationSettingsRepository;
 import com.workpulse.shift.repository.ShiftAssignmentRepository;
 import com.workpulse.leave.enums.LeaveStatus;
+import com.workpulse.leave.repository.LeaveRepository;
+import com.workpulse.report.dto.response.MonthlyWorkforcePlanResponse;
 import com.workpulse.report.dto.response.AttendanceSummaryResponse;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +19,9 @@ import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.time.DayOfWeek;
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +31,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AttendanceReportServiceImplTest {
- @Mock AttendanceRepository attendanceRepository; @Mock ShiftAssignmentRepository shiftAssignmentRepository; @Mock EmployeeRepository employeeRepository; @Mock OrganizationSettingsRepository organizationSettingsRepository; @Mock TenantService tenantService; @InjectMocks AttendanceReportServiceImpl attendanceReportService;
+ @Mock AttendanceRepository attendanceRepository; @Mock ShiftAssignmentRepository shiftAssignmentRepository; @Mock EmployeeRepository employeeRepository; @Mock OrganizationSettingsRepository organizationSettingsRepository; @Mock LeaveRepository leaveRepository; @Mock TenantService tenantService; @InjectMocks AttendanceReportServiceImpl attendanceReportService;
  @Test void getAttendanceSummary_shouldCalculateRateAndClampAbsences() {
   // Arrange
   UUID id=UUID.randomUUID(); LocalDate today=LocalDate.now(); when(tenantService.getOrganizationId()).thenReturn(id); when(shiftAssignmentRepository.countExpectedEmployees(id,EmployeeStatus.ACTIVE,today.atStartOfDay(),today.plusDays(1).atStartOfDay(),LeaveStatus.APPROVED,today)).thenReturn(4L); OrganizationSettings settings=mock(OrganizationSettings.class); when(organizationSettingsRepository.findByOrganizationId(id)).thenReturn(Optional.of(settings)); when(settings.getWorkingDays()).thenReturn(List.of(DayOfWeek.values())); when(employeeRepository.countExpectedStandardEmployees(id,EmployeeStatus.ACTIVE,List.of(EmployeeWorkMode.STANDARD,EmployeeWorkMode.REMOTE),LeaveStatus.APPROVED,today,today.atStartOfDay(),today.plusDays(1).atStartOfDay())).thenReturn(2L); when(attendanceRepository.countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(id,EmployeeStatus.ACTIVE,today,AttendanceStatus.PRESENT)).thenReturn(3L);
@@ -43,4 +48,30 @@ class AttendanceReportServiceImplTest {
   // Assert
   assertEquals(BigDecimal.ZERO,r.attendanceRate()); verify(tenantService).getOrganizationId(); verify(shiftAssignmentRepository).countExpectedEmployees(id,EmployeeStatus.ACTIVE,today.atStartOfDay(),today.plusDays(1).atStartOfDay(),LeaveStatus.APPROVED,today); verify(organizationSettingsRepository).findByOrganizationId(id); verify(employeeRepository).countExpectedStandardEmployees(id,EmployeeStatus.ACTIVE,List.of(EmployeeWorkMode.STANDARD,EmployeeWorkMode.REMOTE),LeaveStatus.APPROVED,today,today.atStartOfDay(),today.plusDays(1).atStartOfDay()); verify(attendanceRepository).countByEmployeeOrganizationIdAndEmployeeStatusAndWorkDateAndStatus(id,EmployeeStatus.ACTIVE,today,AttendanceStatus.PRESENT); verifyNoMoreInteractions(tenantService,shiftAssignmentRepository,employeeRepository,organizationSettingsRepository,attendanceRepository);
  }
+ @Test void getMonthlyWorkforcePlan_shouldCombineStandardScheduleAndMonthlyTotals() {
+  UUID id=UUID.randomUUID();
+  YearMonth month=YearMonth.of(2026,2);
+  LocalDate start=month.atDay(1);
+  LocalDate end=month.atEndOfMonth();
+  when(tenantService.getOrganizationId()).thenReturn(id);
+  OrganizationSettings settings=mock(OrganizationSettings.class);
+  when(organizationSettingsRepository.findByOrganizationId(id)).thenReturn(Optional.of(settings));
+  when(settings.getWorkingDays()).thenReturn(List.of(DayOfWeek.MONDAY,DayOfWeek.TUESDAY,DayOfWeek.WEDNESDAY,DayOfWeek.THURSDAY,DayOfWeek.FRIDAY));
+  when(settings.getWorkingHoursStart()).thenReturn(LocalTime.of(9,0));
+  when(settings.getWorkingHoursEnd()).thenReturn(LocalTime.of(17,0));
+  when(shiftAssignmentRepository.findActiveAssignmentsInRange(id,start.atStartOfDay(),end.plusDays(1).atStartOfDay())).thenReturn(List.of());
+  when(attendanceRepository.findAllByEmployeeOrganizationIdAndWorkDateBetween(id,start,end)).thenReturn(List.of());
+  when(leaveRepository.findAllByEmployeeOrganizationIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(id,LeaveStatus.APPROVED,end,start)).thenReturn(List.of());
+  when(employeeRepository.countExpectedStandardEmployees(eq(id),eq(EmployeeStatus.ACTIVE),eq(List.of(EmployeeWorkMode.STANDARD,EmployeeWorkMode.REMOTE)),eq(LeaveStatus.APPROVED),any(LocalDate.class),any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(2L);
+
+  MonthlyWorkforcePlanResponse result=attendanceReportService.getMonthlyWorkforcePlan(month);
+
+  assertEquals(28,result.days().size());
+  assertEquals(40L,result.expectedEmployeeDays());
+  assertEquals(40L,result.absentEmployeeDays());
+  assertEquals(new BigDecimal("320.00"),result.plannedHours());
+  assertEquals(BigDecimal.ZERO,result.actualHours());
+  assertEquals(BigDecimal.ZERO,result.attendanceRate());
+ }
+
 }
