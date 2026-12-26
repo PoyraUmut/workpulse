@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `main` at code-bearing verification commit `b892640`  
+**Baseline:** `main` at code-bearing verification commit `86abd1c`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -18,12 +18,12 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 ## Current verified baseline
 
 - All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
-- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `b892640` passed Backend CI (316 tests, zero failures) and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `86abd1c` passed Backend CI (316 tests, zero failures), the backend-connected registration/MFA/dashboard Playwright test, and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
 - Flyway schema: V1–V49. V48 adds shift notification support; V49 persists the workspace owner's full name.
 - Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
 - Authenticated leave, shift/attendance and payroll workflows have PostgreSQL-backed HTTP vertical integration tests. The shift test persists manager-created assignments and employee check-in/out; the payroll test persists a statutory snapshot and verifies approval, payment and employee payslip access.
-- Existing Playwright leave/login scenarios mock API responses; they are not backend-connected browser E2E.
+- The existing Playwright leave/login scenarios still mock API responses. A separate backend-connected Playwright scenario now verifies workspace registration, MFA enrollment, MFA login and a successful authenticated dashboard API response against the running backend and PostgreSQL.
 - The S3 adapter now passes a LocalStack-backed S3 compatibility test in CI, including upload/download/delete and missing-object handling. CI also sends a real SMTP message through Mailpit. No live R2 account, production SMTP provider, production deployment or isolated restore drill has been verified.
 - The repository is pre-MVP and must not be described as production-ready.
 
@@ -45,7 +45,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-02 — Close remaining code-level MVP workflow gaps
 
-**Status:** partially complete; employee department editing, offboarding session revocation, employment-period/rehire workflow, effective-dated assignment history and workspace onboarding defaults are implemented. Onboarding now persists owner full name and provisions a 30-day trial, `Merkez` branch, `Genel` department, Turkish settings, `Europe/Istanbul` timezone and TRY currency. A PostgreSQL-backed HTTP test verifies workspace creation through employee creation, invitation and activation. Effective-dated branch/department/manager assignment history is recorded from V46 onward; pre-V46 transitions cannot be reconstructed. The first real browser login/dashboard and remaining monthly workforce handoffs are still open.
+**Status:** partially complete; employee department editing, offboarding session revocation, employment-period/rehire workflow, effective-dated assignment history and workspace onboarding defaults are implemented. Onboarding now persists owner full name and provisions a 30-day trial, `Merkez` branch, `Genel` department, Turkish settings, `Europe/Istanbul` timezone and TRY currency. A PostgreSQL-backed HTTP test verifies workspace creation through employee creation, invitation and activation. Effective-dated branch/department/manager assignment history is recorded from V46 onward; pre-V46 transitions cannot be reconstructed. The first real browser login/dashboard is verified in CI. Broader browser-driven business journeys and monthly workforce planning/close scenarios remain open.
 
 - Workspace registration through organization defaults, branch/department provisioning, employee creation, invitation and activation is covered by `OnboardingApiIntegrationTest`. Verify the first authenticated browser dashboard and complete organization setup UX in backend-connected browser E2E.
 - Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose both employment and assignment history. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked migration snapshot.
@@ -61,21 +61,21 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-03 — Backend-connected integration and E2E coverage
 
-**Status:** partially complete. All seven listed critical journeys now have at least one backend HTTP/PostgreSQL vertical slice. Workspace onboarding verifies organization, owner, trial, default branch/department/settings and employee creation/invitation/activation. Leave verifies employee submission, manager approval and notification. Shift/attendance verifies shift assignment and employee check-in/out. Payroll verifies approved-overtime minute snapshotting, statutory snapshot, approval, payment, employee payslip access and monthly period close. Documents verify upload, metadata persistence, authorized download, employee list access, cross-employee download denial and deletion. Subscription verifies payment submission/review/activation, cancellation scheduling, period-end cancellation, trial expiry and blocked workspace access. Employee lifecycle verifies offboarding, session invalidation, rehire, reactivation and two persisted employment periods. The remaining gaps are the complete correction/overtime approval handoff, first authenticated browser dashboard, full monthly business workflow and real browser-to-backend E2E. Backend CI passes 316 tests with zero failures; frontend CI passes.
+**Status:** partially complete. All seven critical journeys have PostgreSQL-backed HTTP vertical slices. Workspace onboarding verifies organization, owner, trial, defaults, employee creation/invitation/activation; leave verifies employee submission, manager approval and notification; shift/attendance verifies assignment and check-in/out; payroll verifies statutory snapshot, approval/payment, employee payslip and period close; documents verify upload/download/authorization/deletion; subscription verifies payment review/activation/cancellation/expiry; employee lifecycle verifies offboarding, session invalidation, rehire and reactivation. The payroll HTTP integration now also drives employee attendance correction submission, Admin approval, recalculation of overtime, separate overtime approval and verifies that the corrected approved minutes are snapshotted into payroll. A separate backend-connected Playwright test verifies workspace registration, MFA setup/login and the authenticated dashboard API. Remaining: broader browser-to-backend journeys, complete monthly workforce planning across office and shift teams, representative-data migration upgrade and live operational checks. Backend CI passes 316 tests with zero failures and the backend-connected browser test passes; Frontend CI passes.
 
 Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
 
 1. Organization registration/setup -> branch/department -> employee -> invitation/activation.
 2. Employee leave request -> direct manager approval -> balance ledger -> notification.
-3. Shift assignment -> employee schedule view -> attendance check-in/out -> correction/overtime review.
-4. Approved overtime -> payroll creation snapshot -> approval/payment -> employee own payslip.
+3. Shift assignment -> employee schedule view -> attendance check-in/out -> correction request -> manager approval -> recalculated overtime approval -> payroll snapshot is now covered by one PostgreSQL-backed HTTP integration test.
+4. Payroll creation -> statutory snapshot -> approval/payment -> employee own payslip and monthly period close remain covered by the existing payroll integration test.
 5. Document upload -> authorized list/download -> cross-employee and unauthorized-role denial.
 6. Trial -> payment request -> Super Admin review -> active subscription -> cancellation/expiry restrictions.
 7. Employee offboarding -> recorded employment period end -> rehire -> new employment period -> new activation invitation -> password reset/reactivation.
 
 Use isolated tenant fixtures. Assert both success and denial paths, not just HTTP status. Avoid brittle tests that depend on wall-clock dates; use a controlled clock where the current code supports it, otherwise make the time assumptions explicit.
 
-**Acceptance:** all seven critical journeys have PostgreSQL-backed HTTP vertical coverage. Do not call the suite fully end-to-end: Playwright currently mocks API responses. Remaining: attendance correction/overtime approval connected to payroll, first authenticated browser dashboard, complete monthly workforce workflow and browser-to-backend E2E.
+**Acceptance:** all seven critical journeys have PostgreSQL-backed HTTP vertical coverage; attendance correction/overtime approval is connected through to payroll. One real browser-to-backend journey now verifies registration through first authenticated dashboard. Do not call the entire suite fully end-to-end: most business Playwright scenarios still mock API responses. Remaining: broader browser-to-backend journeys and full monthly workforce workflows.
 
 ### F-04 — Migration upgrade safety
 
