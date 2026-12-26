@@ -71,7 +71,7 @@ Email delivery is intentionally at-least-once, not exactly-once: if the SMTP pro
 
 `DocumentSubscriptionApiIntegrationTest` starts the Spring Boot application on a random HTTP port and uses PostgreSQL-backed tenant fixtures. It uploads a PDF through the multipart endpoint, verifies persisted document metadata, downloads the bytes as an administrator, confirms an employee can access the document list but cannot download another employee's document, verifies the denied response has no attachment header, and deletes the document through the API. The test explicitly selects the local storage adapter; LocalStack separately verifies the S3-compatible storage adapter.
 
-The same class submits a manual subscription payment as an organization admin, verifies the organization's payment history, lists pending payments as a Super Admin, approves the exact amount, and verifies the subscription becomes active with period boundaries and the employee-count snapshot persisted. Cancellation/expiry restrictions remain outside this vertical slice.
+The same class submits a manual subscription payment as an organization admin, verifies the organization's payment history, lists pending payments as a Super Admin, approves the exact amount, and verifies the subscription becomes active with period boundaries and the employee-count snapshot persisted. It also schedules cancellation without cutting off access before period end, verifies cancellation at period end, transitions an expired trial to EXPIRED, and asserts the subscription filter blocks workspace dashboard access with HTTP 402.
 
 ## Critical E2E journeys
 The CI browser suite currently covers required login fields, native email-format validation, protected-route redirection, mocked successful login/dashboard navigation, employee leave submission and manager leave approval in Chromium. API responses are mocked, so these tests verify frontend workflows only, not backend persistence, business rules or server-side authorization.
@@ -82,7 +82,7 @@ Separate live HTTP/PostgreSQL integration tests cover leave, shift/attendance, p
 2. Employee leave request -> Manager approval -> balance/calendar -> notification. **Backend HTTP/PostgreSQL integration covered.**
 3. Publish shift -> employee views -> clock in/out -> correction review. **Shift assignment and check-in/out covered; correction review and browser flow remain.**
 4. Monthly attendance -> overtime approval -> compensation -> branch close -> Owner overview. **Payroll create/snapshot/approve/pay/own-payslip covered; complete overtime-to-close workflow remains.**
-5. Trial -> payment request -> Super Admin approval -> subscription active. **Payment submission/review/activation and employee-count snapshot covered; cancellation/expiry API journey remains.**
+5. Trial -> payment request -> Super Admin approval -> subscription active -> cancellation scheduled -> period end -> workspace access blocked. **Payment, activation, cancellation, expiry and access restriction verified through HTTP/PostgreSQL.**
 6. Document upload -> HR review -> unauthorized download denied. **Backend HTTP/PostgreSQL integration covers upload, metadata, authorized list/download, cross-employee denial and deletion.**
 7. Termination -> account disabled -> rehire -> new employment period -> fresh activation invitation -> password reset/reactivation. **Backend HTTP/PostgreSQL vertical integration verified by `EmployeeLifecycleApiIntegrationTest`; full browser-to-backend E2E and future-shift review remain outstanding.**
 
