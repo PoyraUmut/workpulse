@@ -95,6 +95,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
         UUID attendanceId = UUID.randomUUID();
         UUID leaveRequestId = UUID.randomUUID();
         UUID payrollId = UUID.randomUUID();
+        UUID payrollPeriodId = UUID.randomUUID();
         UUID documentId = UUID.randomUUID();
         LocalDate workDate = LocalDate.now().minusDays(3);
         LocalDateTime scheduledStart = workDate.atTime(9, 0);
@@ -129,6 +130,11 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 new BigDecimal("31000.00"), new BigDecimal("30750.00"),
                 new BigDecimal("0.00"), workDate.plusDays(10),
                 workDate.withDayOfMonth(1), "PAID", now, now
+        );
+        upgradeJdbcTemplate.update(
+                "insert into payroll_periods (id, organization_id, period_year, period_month, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?)",
+                payrollPeriodId, organizationId, workDate.getYear(), workDate.getMonthValue(),
+                "OPEN", now, now
         );
         upgradeJdbcTemplate.update(
                 "insert into documents (id, employee_id, organization_id, category, file_name, file_type, storage_path, stored_file_name, file_size, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
