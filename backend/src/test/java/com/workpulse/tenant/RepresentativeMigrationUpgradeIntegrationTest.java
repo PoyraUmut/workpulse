@@ -85,7 +85,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
         );
 
         Flyway currentFlyway = Flyway.configure()
-                .dataSource(dataSource)
+                .dataSource(upgradeDataSource())
                 .locations("classpath:db/migration")
                 .schemas(schemaName)
                 .defaultSchema(schemaName)
