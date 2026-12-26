@@ -18,6 +18,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalTime;
+import java.time.DayOfWeek;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,13 +49,22 @@ class OrganizationSettingsServiceImplTest {
     @Test void update_shouldSaveAuditAndReturnMappedSettings_whenRequestIsValid() {
         UUID organizationId=UUID.randomUUID(), settingsId=UUID.randomUUID(); Organization organization=mock(Organization.class); OrganizationSettings settings=settings(settingsId,organization); UpdateOrganizationSettingsRequest request=request(); when(organization.getId()).thenReturn(organizationId); when(tenantService.getOrganizationId()).thenReturn(organizationId); when(organizationSettingsRepository.findByOrganizationId(organizationId)).thenReturn(Optional.of(settings)); when(organizationSettingsRepository.save(settings)).thenReturn(settings);
         OrganizationSettingsResponse response=organizationSettingsService.update(request);
-        assertEquals(settingsId,response.id()); verify(settings).setWorkingHoursStart(request.workingHoursStart()); verify(settings).setWorkingHoursEnd(request.workingHoursEnd()); verify(settings).setAnnualLeaveDays(request.annualLeaveDays()); verify(settings).setProbationPeriodMonths(request.probationPeriodMonths()); verify(settings).setCarryOverLeave(request.carryOverLeave()); verify(settings).setMaxCarryOverDays(request.maxCarryOverDays()); verify(settings).setPayrollDay(request.payrollDay()); verify(settings).setAutomaticPayroll(request.automaticPayroll()); verify(settings).setCompanyLanguage(request.companyLanguage()); verify(organizationSettingsRepository).save(settings); verify(auditLogService).log(AuditModule.ORGANIZATION_SETTINGS,AuditAction.UPDATE,settingsId,"Organization settings updated.");
+        assertEquals(settingsId,response.id()); verify(settings).setWorkingHoursStart(request.workingHoursStart()); verify(settings).setWorkingHoursEnd(request.workingHoursEnd()); verify(settings).setWorkingDays(request.workingDays()); verify(settings).setAnnualLeaveDays(request.annualLeaveDays()); verify(settings).setProbationPeriodMonths(request.probationPeriodMonths()); verify(settings).setCarryOverLeave(request.carryOverLeave()); verify(settings).setMaxCarryOverDays(request.maxCarryOverDays()); verify(settings).setPayrollDay(request.payrollDay()); verify(settings).setAutomaticPayroll(request.automaticPayroll()); verify(settings).setCompanyLanguage(request.companyLanguage()); verify(organizationSettingsRepository).save(settings); verify(auditLogService).log(AuditModule.ORGANIZATION_SETTINGS,AuditAction.UPDATE,settingsId,"Organization settings updated.");
     }
 
     @Test void update_shouldThrowBusinessException_whenWorkingHoursAreInvalid() {
         UpdateOrganizationSettingsRequest request=new UpdateOrganizationSettingsRequest(LocalTime.of(18,0),LocalTime.of(9,0),20,3,true,5,25,true,"en");
         BusinessException exception=assertThrows(BusinessException.class,()->organizationSettingsService.update(request));
         assertEquals("Working hours start must be before working hours end.",exception.getMessage()); verifyNoInteractions(tenantService,organizationSettingsRepository,auditLogService);
+    }
+
+    @Test void update_shouldThrowBusinessException_whenNoWorkingDaysAreSelected() {
+        UpdateOrganizationSettingsRequest request = new UpdateOrganizationSettingsRequest(
+                LocalTime.of(9, 0), LocalTime.of(18, 0), 20, 3, true, 5, 25, true, "en", List.of()
+        );
+        BusinessException exception = assertThrows(BusinessException.class, () -> organizationSettingsService.update(request));
+        assertEquals("At least one working day must be selected.", exception.getMessage());
+        verifyNoInteractions(tenantService, organizationSettingsRepository, auditLogService);
     }
 
     @Test void update_shouldThrowBusinessException_whenCarryOverIsDisabledWithDays() {
