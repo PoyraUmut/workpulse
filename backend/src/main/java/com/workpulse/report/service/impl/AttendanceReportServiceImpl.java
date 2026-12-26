@@ -1,6 +1,8 @@
 package com.workpulse.report.service.impl;
 
 import com.workpulse.attendance.enums.AttendanceStatus;
+import com.workpulse.branch.repository.BranchRepository;
+import com.workpulse.department.repository.DepartmentRepository;
 import com.workpulse.attendance.entity.Attendance;
 import com.workpulse.attendance.repository.AttendanceRepository;
 import com.workpulse.common.security.TenantService;
@@ -45,6 +47,8 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
     private final OrganizationSettingsRepository organizationSettingsRepository;
     private final LeaveRepository leaveRepository;
     private final TenantService tenantService;
+    private final BranchRepository branchRepository;
+    private final DepartmentRepository departmentRepository;
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
@@ -103,8 +107,16 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
     }
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    public MonthlyWorkforcePlanResponse getMonthlyWorkforcePlan(YearMonth month) {
+    public MonthlyWorkforcePlanResponse getMonthlyWorkforcePlan(YearMonth month, UUID branchId, UUID departmentId) {
         UUID organizationId = tenantService.getOrganizationId();
+        if (branchId != null) {
+            branchRepository.findByIdAndOrganizationId(branchId, organizationId)
+                    .orElseThrow(() -> new IllegalArgumentException("Branch not found."));
+        }
+        if (departmentId != null) {
+            departmentRepository.findByIdAndOrganizationId(departmentId, organizationId)
+                    .orElseThrow(() -> new IllegalArgumentException("Department not found."));
+        }
         LocalDate startDate = month.atDay(1);
         LocalDate endDate = month.atEndOfMonth();
         LocalDateTime rangeStart = startDate.atStartOfDay();
@@ -126,11 +138,21 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
 
         Map<LocalDate, List<ShiftAssignment>> assignmentsByDate = assignments.stream()
                 .filter(a -> a.getEmployee().getStatus() == EmployeeStatus.ACTIVE)
+                .filter(a -> branchId == null || branchId.equals(a.getEmployee().getBranch().getId()))
+                .filter(a -> departmentId == null || departmentId.equals(a.getEmployee().getDepartment().getId()))
                 .collect(Collectors.groupingBy(a -> a.getStartAt().toLocalDate()));
         Map<LocalDate, List<Attendance>> attendanceByDate = attendances.stream()
+                .filter(a -> branchId == null || branchId.equals(a.getEmployee().getBranch().getId()))
+                .filter(a -> departmentId == null || departmentId.equals(a.getEmployee().getDepartment().getId()))
                 .collect(Collectors.groupingBy(Attendance::getWorkDate));
         Map<LocalDate, List<LeaveRequest>> leavesByDate = new HashMap<>();
         for (LeaveRequest leave : approvedLeaves) {
+            if (branchId != null && !branchId.equals(leave.getEmployee().getBranch().getId())) {
+                continue;
+            }
+            if (departmentId != null && !departmentId.equals(leave.getEmployee().getDepartment().getId())) {
+                continue;
+            }
             LocalDate from = leave.getStartDate().isBefore(startDate) ? startDate : leave.getStartDate();
             LocalDate to = leave.getEndDate().isAfter(endDate) ? endDate : leave.getEndDate();
             for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
@@ -161,14 +183,16 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
 
             long standardEmployees = 0;
             if (settings.getWorkingDays().contains(date.getDayOfWeek())) {
-                standardEmployees = employeeRepository.countExpectedStandardEmployees(
+                standardEmployees = employeeRepository.countExpectedStandardEmployeesInScope(
                         organizationId,
                         EmployeeStatus.ACTIVE,
                         List.of(EmployeeWorkMode.STANDARD, EmployeeWorkMode.REMOTE),
                         LeaveStatus.APPROVED,
                         date,
                         date.atStartOfDay(),
-                        date.plusDays(1).atStartOfDay()
+                        date.plusDays(1).atStartOfDay(),
+                        branchId,
+                        departmentId
                 );
             }
 
