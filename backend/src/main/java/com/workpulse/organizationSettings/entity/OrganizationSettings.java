@@ -2,12 +2,15 @@ package com.workpulse.organizationSettings.entity;
 
 import com.workpulse.common.entity.AuditableEntity;
 import com.workpulse.organization.entity.Organization;
+import com.workpulse.organizationSettings.converter.WorkingDaysConverter;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.List;
 
 @Entity
 @Table(name = "organization_settings")
@@ -25,6 +28,10 @@ public class OrganizationSettings extends AuditableEntity {
 
     @Column(nullable = false)
     private LocalTime workingHoursEnd;
+
+    @Convert(converter = WorkingDaysConverter.class)
+    @Column(name = "working_days", nullable = false, length = 50)
+    private List<DayOfWeek> workingDays = List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
 
     @Column(nullable = false)
     private Integer annualLeaveDays;
