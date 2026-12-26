@@ -28,7 +28,7 @@ The backend image runs as the unprivileged `workpulse` user (UID/GID 10001), not
 
 The Compose backend service uses a read-only root filesystem, a bounded temporary filesystem at `/tmp` for multipart/JVM temporary files, drops Linux capabilities, enables `no-new-privileges`, and bounds JSON-file logs to five 10 MB files. Both services use restart policies and graceful stop windows. The backend and PostgreSQL host ports bind to loopback only; they are not directly exposed to the public internet.
 
-For a single-host deployment, place a maintained TLS reverse proxy on the host and proxy HTTPS traffic to `127.0.0.1:8080`. Restrict the PostgreSQL port to local administration only. The React frontend remains a separate deployment; set its production API base URL to the public HTTPS backend origin and set `APP_CORS_ALLOWED_ORIGINS` to the exact frontend origin.
+For a single-host deployment, place a maintained TLS reverse proxy on the host and proxy HTTPS traffic to `127.0.0.1:8080`. A starter Nginx server block is provided in `docker/nginx-workpulse.conf.example`; replace the example API hostname, provision certificates, install the file in the host's Nginx sites configuration, and validate it with `nginx -t` before reload. The production Spring profile honors forwarded HTTPS headers; the backend port must remain loopback-only so clients cannot bypass the trusted proxy. Restrict the PostgreSQL port to local administration only. The React frontend remains a separate deployment; set its production API base URL to the public HTTPS backend origin and set `APP_CORS_ALLOWED_ORIGINS` to the exact frontend origin.
 
 After startup, verify the backend container reports `healthy` and that the health endpoint returns HTTP 200:
 
