@@ -104,6 +104,60 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
             @Param("dayEnd") java.time.LocalDateTime dayEnd
     );
 
+
+    @Query("""
+            select count(distinct e.id)
+            from Employee e
+            where e.organization.id = :organizationId
+              and e.status = :employeeStatus
+              and e.workMode in :workModes
+              and (:branchId is null or e.branch.id = :branchId)
+              and (:departmentId is null or e.department.id = :departmentId)
+              and exists (
+                  select period.id
+                  from EmployeeEmploymentPeriod period
+                  where period.employee.id = e.id
+                    and period.organization.id = :organizationId
+                    and period.startDate <= :workDate
+                    and (
+                        period.current = true
+                        or (
+                            period.endDate is not null
+                            and period.endDateEstimated = false
+                            and period.endDate >= :workDate
+                        )
+                    )
+              )
+              and not exists (
+                  select assignment.id
+                  from ShiftAssignment assignment
+                  where assignment.employee.id = e.id
+                    and assignment.organization.id = :organizationId
+                    and assignment.active = true
+                    and assignment.startAt < :dayEnd
+                    and assignment.endAt >= :dayStart
+              )
+              and not exists (
+                  select leaveRequest.id
+                  from LeaveRequest leaveRequest
+                  where leaveRequest.employee.id = e.id
+                    and leaveRequest.status = :leaveStatus
+                    and leaveRequest.startDate <= :workDate
+                    and leaveRequest.endDate >= :workDate
+              )
+            """)
+    long countExpectedStandardEmployeesInScope(
+            @Param("organizationId") UUID organizationId,
+            @Param("employeeStatus") EmployeeStatus employeeStatus,
+            @Param("workModes") Collection<EmployeeWorkMode> workModes,
+            @Param("leaveStatus") LeaveStatus leaveStatus,
+            @Param("workDate") LocalDate workDate,
+            @Param("dayStart") java.time.LocalDateTime dayStart,
+            @Param("dayEnd") java.time.LocalDateTime dayEnd,
+            @Param("branchId") UUID branchId,
+            @Param("departmentId") UUID departmentId
+    );
+
     long countByOrganizationIdAndHireDateBetween(
             UUID organizationId,
             LocalDate startDate,
