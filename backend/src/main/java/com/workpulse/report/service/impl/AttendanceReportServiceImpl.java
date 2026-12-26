@@ -122,7 +122,7 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
                     .orElseThrow(() -> new IllegalArgumentException("Employee not found."));
         }
         List<EmployeeWorkMode> standardWorkModes = workMode == null
-                ? List.of(EmployeeWorkMode.STANDARD, EmployeeWorkMode.REMOTE)
+                ? standardWorkModes
                 : List.of(workMode);
         LocalDate startDate = month.atDay(1);
         LocalDate endDate = month.atEndOfMonth();
