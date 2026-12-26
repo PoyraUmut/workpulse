@@ -64,7 +64,7 @@ class AttendanceReportServiceImplTest {
   when(shiftAssignmentRepository.findActiveAssignmentsInRange(id,start.atStartOfDay(),end.plusDays(1).atStartOfDay())).thenReturn(List.of());
   when(attendanceRepository.findAllByEmployeeOrganizationIdAndWorkDateBetween(id,start,end)).thenReturn(List.of());
   when(leaveRepository.findAllByEmployeeOrganizationIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(id,LeaveStatus.APPROVED,end,start)).thenReturn(List.of());
-  when(employeeRepository.countExpectedStandardEmployees(eq(id),eq(EmployeeStatus.ACTIVE),eq(List.of(EmployeeWorkMode.STANDARD,EmployeeWorkMode.REMOTE)),eq(LeaveStatus.APPROVED),any(LocalDate.class),any(LocalDateTime.class),any(LocalDateTime.class))).thenReturn(2L);
+  when(employeeRepository.countExpectedStandardEmployeesInScope(eq(id),eq(EmployeeStatus.ACTIVE),eq(List.of(EmployeeWorkMode.STANDARD,EmployeeWorkMode.REMOTE)),eq(LeaveStatus.APPROVED),any(LocalDate.class),any(LocalDateTime.class),any(LocalDateTime.class),isNull(),isNull())).thenReturn(2L);
 
   MonthlyWorkforcePlanResponse result=attendanceReportService.getMonthlyWorkforcePlan(month,null,null);
 
