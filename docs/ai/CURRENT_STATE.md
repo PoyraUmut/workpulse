@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Code baseline:** `main` at `86abd1c` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. Backend CI passed 316 tests with zero failures, the backend-connected registration/MFA/dashboard Playwright test passed, and Frontend CI passed on this code-bearing commit. CI includes PostgreSQL, LocalStack S3, Mailpit and Playwright checks. Flyway migrations are V1–V49. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
+**Code baseline:** `main` at `849966e` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. Backend CI passed 316 tests with zero failures, the backend-connected registration/MFA/dashboard Playwright test passed, and Frontend CI passed on this code-bearing commit. CI includes PostgreSQL, LocalStack S3, Mailpit and Playwright checks. Flyway migrations are V1–V49. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
 
 ## Overall status
 
@@ -104,7 +104,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 ## Branch and verification notes
 
 - All implementation work is consolidated on `main`; PRs #1, #2 and #11 are merged. Do not create feature branches or PRs for routine development.
-- Latest code-bearing verification commit: `86abd1c7587cdbff82ddf564b20f0937603dd0c4` (2026-12-26), with 316 backend tests passing and Frontend CI passing. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed in CI. The registration/MFA/first-dashboard browser-to-backend journey passes. These checks do not prove all business browser journeys, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
+- Latest code-bearing verification commit: `849966ef71101696e6632c874861157b79d26125` (2026-12-26), with 316 backend tests passing and Frontend CI passing. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed in CI. The registration/MFA/first-dashboard browser-to-backend journey passes. These checks do not prove all business browser journeys, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
