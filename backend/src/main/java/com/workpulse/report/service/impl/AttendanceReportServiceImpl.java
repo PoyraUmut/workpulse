@@ -57,7 +57,9 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
                         EmployeeStatus.ACTIVE,
                         List.of(EmployeeWorkMode.STANDARD, EmployeeWorkMode.REMOTE),
                         LeaveStatus.APPROVED,
-                        today
+                        today,
+                        today.atStartOfDay(),
+                        today.plusDays(1).atStartOfDay()
                 )
                 : 0L;
 
