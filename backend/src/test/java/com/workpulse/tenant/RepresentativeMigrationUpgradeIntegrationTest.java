@@ -90,6 +90,54 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 "not-a-real-login-hash", "EMPLOYEE", true, false, 0, false, now, now
         );
 
+        UUID shiftId = UUID.randomUUID();
+        UUID shiftAssignmentId = UUID.randomUUID();
+        UUID attendanceId = UUID.randomUUID();
+        UUID leaveRequestId = UUID.randomUUID();
+        UUID payrollId = UUID.randomUUID();
+        UUID documentId = UUID.randomUUID();
+        LocalDate workDate = LocalDate.now().minusDays(3);
+        LocalDateTime scheduledStart = workDate.atTime(9, 0);
+        LocalDateTime scheduledEnd = workDate.atTime(18, 0);
+
+        upgradeJdbcTemplate.update(
+                "insert into shifts (id, organization_id, name, description, start_time, end_time, break_minutes, active, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                shiftId, organizationId, "Legacy Day Shift", "Existing shift before upgrade",
+                java.time.LocalTime.of(9, 0), java.time.LocalTime.of(18, 0), 60, true, now, now
+        );
+        upgradeJdbcTemplate.update(
+                "insert into shift_assignments (id, employee_id, shift_id, organization_id, start_at, end_at, active, created_at, updated_at, break_minutes) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                shiftAssignmentId, activeEmployeeId, shiftId, organizationId,
+                scheduledStart, scheduledEnd, true, now, now, 60
+        );
+        upgradeJdbcTemplate.update(
+                "insert into attendances (id, employee_id, work_date, check_in, check_out, working_minutes, overtime_minutes, status, notes, created_at, updated_at, scheduled_start_at, scheduled_end_at, late_minutes, scheduled_break_minutes, actual_break_minutes, early_departure_minutes, overtime_approval_status) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                attendanceId, activeEmployeeId, workDate, scheduledStart.plusMinutes(5),
+                scheduledEnd, 475, 0, "PRESENT", "Legacy attendance record",
+                now, now, scheduledStart, scheduledEnd, 5, 60, 60, 0, "NOT_APPLICABLE"
+        );
+        upgradeJdbcTemplate.update(
+                "insert into leave_requests (id, employee_id, leave_type, start_date, end_date, total_days, status, reason, approved_by, approved_at, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                leaveRequestId, activeEmployeeId, "ANNUAL", workDate.plusDays(7),
+                workDate.plusDays(8), 2, "APPROVED", "Legacy approved annual leave",
+                userId, now, now, now
+        );
+        upgradeJdbcTemplate.update(
+                "insert into payrolls (id, employee_id, base_salary, bonus, deduction, gross_salary, net_salary, overtime_payment, payment_date, payroll_period, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                payrollId, activeEmployeeId, new BigDecimal("30000.00"),
+                new BigDecimal("1000.00"), new BigDecimal("250.00"),
+                new BigDecimal("31000.00"), new BigDecimal("30750.00"),
+                new BigDecimal("0.00"), workDate.plusDays(10),
+                workDate.withDayOfMonth(1), "PAID", now, now
+        );
+        upgradeJdbcTemplate.update(
+                "insert into documents (id, employee_id, organization_id, category, file_name, file_type, storage_path, stored_file_name, file_size, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                documentId, activeEmployeeId, organizationId, "CONTRACT",
+                "legacy-contract.pdf", "application/pdf",
+                "legacy/organization/" + organizationId + "/legacy-contract.pdf",
+                "legacy-contract-" + documentId + ".pdf", 4096L, now, now
+        );
+
         Flyway currentFlyway = Flyway.configure()
                 .dataSource(upgradeDataSource)
                 .locations("classpath:db/migration")
@@ -167,6 +215,54 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 userId
         );
         assertThat(persistedFullName).isEqualTo("Legacy Employee User");
+
+        assertThat(upgradeJdbcTemplate.queryForObject(
+                "select count(*) from shifts where id = ? and organization_id = ? and name = ? and break_minutes = ?",
+                Integer.class, shiftId, organizationId, "Legacy Day Shift", 60
+        )).isEqualTo(1);
+
+        assertThat(upgradeJdbcTemplate.queryForObject(
+                "select count(*) from shift_assignments where id = ? and employee_id = ? and shift_id = ? and organization_id = ? and start_at = ? and end_at = ? and break_minutes = ?",
+                Integer.class, shiftAssignmentId, activeEmployeeId, shiftId, organizationId,
+                scheduledStart, scheduledEnd, 60
+        )).isEqualTo(1);
+
+        assertThat(upgradeJdbcTemplate.queryForObject(
+                "select count(*) from attendances where id = ? and employee_id = ? and work_date = ? and working_minutes = ? and scheduled_start_at = ? and scheduled_end_at = ? and actual_break_minutes = ? and overtime_approval_status = ?",
+                Integer.class, attendanceId, activeEmployeeId, workDate, 475,
+                scheduledStart, scheduledEnd, 60, "NOT_APPLICABLE"
+        )).isEqualTo(1);
+
+        assertThat(upgradeJdbcTemplate.queryForObject(
+                "select count(*) from leave_requests where id = ? and employee_id = ? and leave_type = ? and status = ? and total_days = ? and approved_by = ?",
+                Integer.class, leaveRequestId, activeEmployeeId, "ANNUAL", "APPROVED", 2, userId
+        )).isEqualTo(1);
+
+        assertThat(upgradeJdbcTemplate.queryForObject(
+                "select count(*) from payrolls where id = ? and employee_id = ? and payroll_period = ? and status = ? and base_salary = ? and gross_salary = ? and net_salary = ?",
+                Integer.class, payrollId, activeEmployeeId, workDate.withDayOfMonth(1),
+                "PAID", new BigDecimal("30000.00"), new BigDecimal("31000.00"),
+                new BigDecimal("30750.00")
+        )).isEqualTo(1);
+
+        assertThat(upgradeJdbcTemplate.queryForObject(
+                "select count(*) from payroll_periods where organization_id = ? and period_year = ? and period_month = ? and status = 'OPEN'",
+                Integer.class, organizationId, workDate.getYear(), workDate.getMonthValue()
+        )).isEqualTo(1);
+
+        assertThat(upgradeJdbcTemplate.queryForObject(
+                "select count(*) from documents where id = ? and employee_id = ? and organization_id = ? and file_name = ? and storage_path = ? and stored_file_name = ? and file_size = ?",
+                Integer.class, documentId, activeEmployeeId, organizationId,
+                "legacy-contract.pdf",
+                "legacy/organization/" + organizationId + "/legacy-contract.pdf",
+                "legacy-contract-" + documentId + ".pdf", 4096L
+        )).isEqualTo(1);
+
+        Integer newTenantConstraints = upgradeJdbcTemplate.queryForObject(
+                "select count(*) from pg_catalog.pg_constraint where connamespace = 'public'::regnamespace and conname in ('fk_salary_history_employee_org', 'fk_employee_payroll_profile_employee_org', 'fk_payroll_adjustment_employee_org', 'fk_payroll_adjustment_original_payroll_employee', 'fk_payroll_adjustment_applied_payroll_employee', 'fk_shift_assignment_employee_org', 'fk_shift_assignment_shift_org', 'fk_attendance_correction_employee_org', 'fk_attendance_correction_attendance_employee', 'fk_leave_balance_employee_org', 'fk_leave_balance_request_employee', 'fk_documents_employee_org', 'fk_invitation_employee_org')",
+                Integer.class
+        );
+        assertThat(newTenantConstraints).isEqualTo(13);
 
         Integer tenantConstraints = upgradeJdbcTemplate.queryForObject(
                 "select count(*) from pg_catalog.pg_constraint where connamespace = 'public'::regnamespace and conname in ('fk_employees_department_org', 'fk_employees_branch_org', 'fk_employee_employment_period_employee_org', 'fk_employee_assignment_history_employee_org')",
