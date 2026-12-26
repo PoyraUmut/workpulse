@@ -4,7 +4,7 @@
 
 WorkPulse is a multi-tenant workforce and HR management platform for organizations with approximately 10–100 employees. The product is intended to support both standard-hours office teams and shift-based operations through one responsive web application.
 
-> **Project status:** Active development / pre-MVP; not production-ready. Core HR workflows have PostgreSQL-backed HTTP integration coverage for workspace onboarding through employee activation, leave approval, shift/attendance, payroll creation/approval/payment/period close, document access, subscription activation/cancellation/expiry and employee offboarding/rehire. Remaining release gates include real browser-to-backend journeys, complete attendance correction/overtime handoff, representative historical-data migration, live R2/SMTP verification, production configuration, backup/restore operations and legal/privacy review. The bounded MVP tenant-isolation baseline is closed; this does not replace ongoing defect-specific security testing. See [Current State](docs/ai/CURRENT_STATE.md).
+> **Project status:** Core MVP implementation is substantially complete; controlled pilot and production go-live are not yet verified. The remaining work is frozen to the eight weighted go-live items in [Go-Live Remaining 25%](docs/ai/GO_LIVE_REMAINING_25.md). No unrelated feature development or broad security expansion is in scope. Core HR workflows have PostgreSQL-backed HTTP integration coverage for workspace onboarding through employee activation, leave approval, shift/attendance, payroll creation/approval/payment/period close, document access, subscription activation/cancellation/expiry and employee offboarding/rehire. Remaining release gates include real browser-to-backend journeys, complete attendance correction/overtime handoff, representative historical-data migration, live R2/SMTP verification, production configuration, backup/restore operations and legal/privacy review. The bounded MVP tenant-isolation baseline is closed; this does not replace ongoing defect-specific security testing. See [Current State](docs/ai/CURRENT_STATE.md).
 
 ## Product scope
 
@@ -159,7 +159,7 @@ The canonical documentation for AI coding agents and contributors lives in [docs
 | [API](docs/ai/API.md) | Existing API surface versus proposed target API |
 | [Frontend](docs/ai/FRONTEND.md) | Frontend architecture, routes, UX rules, and missing screens |
 | [Roadmap](docs/ai/ROADMAP.md) | Sequenced delivery plan and release gates |
-| [MVP Finalization](docs/ai/FINALIZATION.md) | Canonical implementation checklist, deferred local tasks and pilot/production acceptance |
+| [Go-Live Remaining 25%](docs/ai/GO_LIVE_REMAINING_25.md) | Binding, scope-frozen list of all remaining work and acceptance criteria |\n| [MVP Finalization](docs/ai/FINALIZATION.md) | Supporting implementation checklist and deferred local tasks |
 | [Development Guide](docs/ai/DEVELOPMENT.md) | Rules for contributors and AI coding agents |
 | [Testing & Acceptance](docs/ai/TESTING.md) | Test strategy, acceptance criteria, and release checklist |
 
