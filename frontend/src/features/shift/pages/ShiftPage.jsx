@@ -7,10 +7,7 @@ import { useEmployees, useMyTeam } from "../../employee/hooks/useEmployees";
 import {
   useCreateShiftAssignments,
   useCreateBulkShiftAssignments,
-  useEmployeeShiftAssignments,
-  useMyShiftAssignments,
-  useShiftAssignments,
-  useShiftCalendar,
+    useShiftCalendar,
   useMyShiftCalendar,
   useEmployeeShiftCalendar,
   useShiftTemplates,
@@ -52,10 +49,8 @@ export default function ShiftPage() {
   const employeesQuery = useEmployees(isAdmin);
   const teamQuery = useMyTeam(isManager);
   const templatesQuery = useShiftTemplates();
-  const allAssignmentsQuery = useShiftCalendar(calendarRange.startDate, calendarRange.endDate, isAdmin && !historyMode);
   const historyQuery = useShiftAssignmentHistory(isAdmin && historyMode);
   const shiftSummaryQuery = useShiftReportSummary(isAdmin);
-  const ownAssignmentsQuery = useMyShiftCalendar(calendarRange.startDate, calendarRange.endDate, !canAssign);
 
   const [employeeId, setEmployeeId] = useState("");
   const [shiftId, setShiftId] = useState("");
@@ -74,6 +69,8 @@ export default function ShiftPage() {
     const toDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     return { startDate: toDateKey(startDate), endDate: toDateKey(endDate) };
   }, [calendarMonth]);
+  const allAssignmentsQuery = useShiftCalendar(calendarRange.startDate, calendarRange.endDate, isAdmin && !historyMode);
+  const ownAssignmentsQuery = useMyShiftCalendar(calendarRange.startDate, calendarRange.endDate, !canAssign);
   const [bulkAssignment, setBulkAssignment] = useState(false);
   const [bulkEmployeeIds, setBulkEmployeeIds] = useState([]);
   const [templateName, setTemplateName] = useState("");
