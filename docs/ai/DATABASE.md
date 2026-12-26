@@ -1,7 +1,7 @@
 # Database and Persistence
 
 ## Current schema
-PostgreSQL with Hibernate schema validation; Flyway applies migrations V1 through V49 on `main`. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
+PostgreSQL with Hibernate schema validation; Flyway applies migrations V1 through V51 on `main`. Never edit an applied migration; add the next sequential migration and validate both clean installation and upgrades from representative existing data.
 
 Key later migrations include:
 - V3–V5: branches and employee manager relationships.
@@ -17,6 +17,7 @@ Key later migrations include:
 - V48: shift notification support.
 - V49: nullable `users.full_name` for workspace owner registration details.
 - V50: employee `work_mode` (`STANDARD`, `SHIFT`, `FLEXIBLE`, `REMOTE`), with existing employees backfilled to `SHIFT` to preserve current scheduling behavior.
+- V51: organization standard working weekdays, defaulting existing and new organizations to Monday–Friday; existing working-hours start/end remain the standard daily time window.
 - V31–V40: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 adds/backfills monthly minimum-wage tax bases; V38 adds the effective-dated 2026 meal SGK exemption change; V39 sets the 2026 employer SGK-only rate to 21.75%, with employer unemployment calculated separately; V40 snapshots actual benefit-eligible workday counts.
 
 ## Current model cautions
@@ -34,12 +35,12 @@ UUID primary keys. Tenant-owned rows include organization ownership directly or 
 
 ## Representative legacy upgrade verification
 
-The backend integration test `RepresentativeMigrationUpgradeIntegrationTest` verifies an in-place Flyway upgrade from schema version V40 to the current V49 schema using an isolated PostgreSQL database:
+The backend integration test `RepresentativeMigrationUpgradeIntegrationTest` verifies an in-place Flyway upgrade from schema version V40 to the current V51 schema using an isolated PostgreSQL database:
 
 1. Create a temporary database and apply the real Flyway migrations only through V40.
 2. Insert representative pre-upgrade organization data: active and inactive employees, user account, branch, department, shift and assignment, attendance, approved leave, paid payroll and payroll period, and an employee document.
-3. Run the normal Flyway migration chain from V41 through V49 without dropping or recreating existing tables.
-4. Assert the schema reaches V49; existing business rows and their important values remain present; employment periods and active assignment-history snapshots are backfilled; nullable owner full-name support is added; and the new composite tenant foreign-key constraints exist.
+3. Run the normal Flyway migration chain from V41 through V51 without dropping or recreating existing tables.
+4. Assert the schema reaches V51; existing business rows and their important values remain present; employment periods and active assignment-history snapshots are backfilled; nullable owner full-name support is added; and the new composite tenant foreign-key constraints exist.
 5. Drop the temporary database after the test.
 
 Run it with the backend test suite:
@@ -51,4 +52,4 @@ cd backend
 
 The test requires PostgreSQL permissions to create and drop a temporary database. CI runs it against its PostgreSQL 17 service. The latest `main` Backend CI and Frontend CI runs on 2026-12-26 completed successfully after this test and its representative legacy fixtures were added.
 
-This proves the tested V40-to-V49 upgrade path and representative data preservation. It does not prove every possible customer-specific historical schema, upgrades from manually modified schemas, production backup/restore, or a live production database migration. Before a production rollout, take and verify a restorable backup, rehearse against a sanitized production copy, confirm the actual installed Flyway version, and execute the upgrade in a controlled maintenance/release window. Never manually mark migrations as applied or edit already-released migration files.
+This proves the tested V40-to-V51 upgrade path and representative data preservation. It does not prove every possible customer-specific historical schema, upgrades from manually modified schemas, production backup/restore, or a live production database migration. Before a production rollout, take and verify a restorable backup, rehearse against a sanitized production copy, confirm the actual installed Flyway version, and execute the upgrade in a controlled maintenance/release window. Never manually mark migrations as applied or edit already-released migration files.
