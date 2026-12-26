@@ -95,6 +95,14 @@ test("successful login stores the session and opens the dashboard", async ({ pag
     });
   });
 
+  await page.route("**/api/v1/employees**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ content: [] }),
+    });
+  });
+
   await page.route("**/api/v1/notifications/unread-count", async (route) => {
     await route.fulfill({
       status: 200,
