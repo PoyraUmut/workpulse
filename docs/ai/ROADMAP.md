@@ -1,6 +1,6 @@
 # Delivery Roadmap
 
-Build backend and frontend in vertical slices. This sequence is a plan, not a completion claim.
+Build backend and frontend in vertical slices. The phases below describe historical product scope; they are not permission to reopen completed phases. The only remaining execution scope is [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md).
 
 ## Phase 0 — Baseline
 Reconcile registration/onboarding; clean build and clean-DB Flyway validation; record controller/DTO contracts; decide environment/secrets; create tenant/security test matrix.
@@ -62,7 +62,7 @@ The execution checklist in [FINALIZATION.md](FINALIZATION.md) is authoritative f
 - **Phase 9 — SaaS and support: IMPLEMENTED CORE / COMMERCIAL CONFIGURATION GAP.** Trial, manual payment review, grace/cancellation, export and support-ticket foundations exist. Price catalog and automated payment provider remain open decisions.
 - **Phase 10 — Pilot/production: NOT COMPLETE.** Live provider checks, representative migration upgrade, encrypted/off-site backup scheduling, isolated restore drill, production configuration, legal/privacy review and office/shift pilot sign-off remain release gates.
 
-The overall MVP estimate remains approximately 75% complete pending a broader scope-level audit. All seven critical journeys have at least one backend HTTP/PostgreSQL vertical slice; the correction/overtime-to-payroll handoff and one registration-to-authenticated-dashboard browser journey are now verified. This does not mean the product is fully end-to-end: most browser business scenarios still use mocked APIs, complete monthly office/shift workforce lifecycles remain to be verified, and migration-upgrade/live operational gates remain open. Documentation edits, isolated regression tests and a green CI run alone do not increase the overall product percentage.
+The former 75% estimate is retired. The remaining work is now explicitly weighted as exactly 25 percentage points in [GO_LIVE_REMAINING_25.md](GO_LIVE_REMAINING_25.md). Do not add work outside that list except a reproducible P0/P1 defect or explicit user-approved scope change. All seven critical journeys have at least one backend HTTP/PostgreSQL vertical slice; the correction/overtime-to-payroll handoff and one registration-to-authenticated-dashboard browser journey are now verified. This does not mean the product is fully end-to-end: most browser business scenarios still use mocked APIs, complete monthly office/shift workforce lifecycles remain to be verified, and migration-upgrade/live operational gates remain open. Documentation edits, isolated regression tests and a green CI run alone do not increase the overall product percentage.
 
 ## Priority
 P0: data leak/loss, unauthorized access, tenant boundary, destructive integrity or statutory miscalculation; blocks release. P1: core workflow broken or not end-to-end verified; fix before pilot. P2: secondary issue with workaround. P3: polish.
