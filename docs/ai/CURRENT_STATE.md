@@ -1,6 +1,6 @@
 # Current Repository State
 
-**Code baseline:** `main` at `16b2dd6` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. The code-bearing commit passed Backend CI (315 tests, zero failures) and Frontend CI. Subsequent documentation-only updates have also passed both workflows. CI includes PostgreSQL, LocalStack S3, Mailpit and Playwright checks. Flyway migrations are V1–V48. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
+**Code baseline:** `main` at `b892640` (2026-12-26). PRs #1, #2 and #11 are merged into `main`; routine implementation is consolidated on `main`. Backend CI passed 316 tests with zero failures and Frontend CI passed on this code-bearing commit. CI includes PostgreSQL, LocalStack S3, Mailpit and Playwright checks. Flyway migrations are V1–V49. This is an active MVP finalization baseline, not a production release; no live provider or production deployment has been verified.
 
 ## Overall status
 
@@ -9,7 +9,7 @@
 ## Technology and structure
 
 - Java 21, Spring Boot 3.5.16, Maven; package-by-feature modular monolith.
-- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V48 on `main`.
+- PostgreSQL 17, Spring Data JPA, Flyway migrations V1–V49 on `main`.
 - React 19, Vite 8, React Router 7, Redux Toolkit, TanStack Query, Axios and Tailwind CSS.
 - Shared PostgreSQL database with organization-scoped tenant ownership.
 - OpenAPI/Swagger at `/swagger-ui` and `/api-docs`.
@@ -17,7 +17,7 @@
 
 ## Implemented product areas
 
-- Organization onboarding, organization settings, branches and departments.
+- Organization onboarding creates a 30-day trial workspace with Turkish defaults (`Europe/Istanbul`, `TRY`), owner full name, default `Merkez` branch, `Genel` department, organization settings and default roles. A PostgreSQL-backed HTTP integration test verifies workspace creation through employee creation, invitation and activation.
 - Employee management, invitations/activation/renewal, manager relationships and offboarding. Offboarding now disables the linked account, increments its token version and revokes all refresh sessions; disabled accounts cannot rotate refresh tokens. Employee profile edits update the primary department as well as branch/manager; inactive departments are rejected for new assignments. Employment periods are now persisted from hire through termination and a rehire creates a new period; the API and employee workspace expose the history. Branch/department/manager assignment changes are now recorded with effective dates from V46 onward; pre-V46 transitions cannot be reconstructed and active employees receive a clearly marked legacy snapshot.
 - Leave requests, manager/admin approval, cancellation, working-day and holiday calculations, annual leave ledger and balance adjustments. Regression tests enforce Manager direct-report-only leave listing and prevent employees from cancelling another employee's request.
 - The stateless API security chain returns HTTP 401 for unauthenticated requests through an explicit authentication entry point.
@@ -66,11 +66,11 @@
 
 ## Employee relationship tenant integrity
 
-- Flyway migrations run through V48. V45 creates employment-period history; V46 creates effective-dated assignment history; V47 snapshots subscription billing-period employee counts; V48 adds shift notification support. Composite PostgreSQL foreign keys enforce same-organization employee relationships to department, primary branch and optional direct manager. CI integration tests attempt and reject each cross-organization relationship.
+- Flyway migrations run through V49. V45 creates employment-period history; V46 creates effective-dated assignment history; V47 snapshots subscription billing-period employee counts; V48 adds shift notification support; V49 persists the workspace owner's full name. Composite PostgreSQL foreign keys enforce same-organization employee relationships to department, primary branch and optional direct manager. CI integration tests attempt and reject each cross-organization relationship.
 
 ## Tenant isolation baseline closure
 
-- The bounded MVP tenant-isolation checklist is complete and consolidated on `main`: JWT/database identity validation, request-scoped tenant context cleanup, reviewed employee/payroll/attendance/leave/shift/document/report/export/service access boundaries, database ownership constraints through V46, and targeted cross-organization regression coverage. The merged implementation passed Backend and Frontend CI; the latest code-bearing backend run executed 315 tests with zero failures. Do not repeat the same audit without a new defect or changed feature. Remaining browser-to-backend E2E, live-provider and operational recovery work is tracked separately.
+- The bounded MVP tenant-isolation checklist is complete and consolidated on `main`: JWT/database identity validation, request-scoped tenant context cleanup, reviewed employee/payroll/attendance/leave/shift/document/report/export/service access boundaries, database ownership constraints through V46, and targeted cross-organization regression coverage. The merged implementation passed Backend and Frontend CI; the latest code-bearing backend run executed 316 tests with zero failures. Do not repeat the same audit without a new defect or changed feature. Remaining browser-to-backend E2E, live-provider and operational recovery work is tracked separately.
 
 ## Tenant context lifecycle
 
@@ -90,8 +90,8 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 
 | Priority | Gap | Required exit |
 |---|---|---|
-| P1 | Core journeys lack complete backend-connected browser E2E coverage | Backend HTTP/PostgreSQL integration now covers leave, shift/attendance, payroll, documents and subscription activation. Add onboarding/invitation, offboarding/rehire, subscription cancellation/expiry, remaining monthly workforce workflows and browser-to-backend coverage |
-| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V48 |
+| P1 | Core journeys lack complete backend-connected browser E2E coverage | Backend HTTP/PostgreSQL vertical slices now cover workspace onboarding through employee activation, leave approval, shift/attendance, payroll creation/approval/payment/period close, documents, subscription activation/cancellation/expiry and employee offboarding/rehire. Complete the attendance correction/overtime approval handoff and add real browser-to-backend coverage |
+| P1 | Representative migration upgrade is not verified | Clean install and upgrade from representative existing data pass through V49 |
 | P1 | Live R2 account and recovery are not verified | Private R2 bucket, scoped token, anonymous-access denial, real upload/download/delete, wrong-bucket denial and isolated restore pass; LocalStack S3 CRUD compatibility is already covered in CI |
 | P1 | Backup/restore and production operations are not verified | Daily encrypted/off-site backup, isolated restore drill, measured RPO <= 24h / RTO <= 8h, monitoring and runbooks |
 | P1 | Real SMTP delivery is not verified | Invitation and workflow notifications pass through the selected provider; retries and permanent failures are observable |
@@ -104,7 +104,7 @@ The bounded MVP tenant-isolation baseline is **closed**; do not list it as an op
 ## Branch and verification notes
 
 - All implementation work is consolidated on `main`; PRs #1, #2 and #11 are merged. Do not create feature branches or PRs for routine development.
-- Latest code-bearing verification commit: `16b2dd68bc19bca7c964c169f2f85dd299f46963` (2026-12-26), with 315 backend tests passing and Frontend CI passing. Documentation-only reconciliation commits followed and both Backend CI and Frontend CI passed on the refreshed documentation baseline. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed in CI. These checks do not prove browser-to-backend E2E, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
+- Latest code-bearing verification commit: `b892640e085389aca5211418a2076d7d5ee542c2` (2026-12-26), with 316 backend tests passing and Frontend CI passing. Docker Compose validation, backup/restore script syntax, LocalStack S3 and Mailpit SMTP integration also passed in CI. These checks do not prove browser-to-backend E2E, live R2/production SMTP, representative historical-data migration, production deployment or a real recovery drill.
 - Do not describe WorkPulse as production-ready until all release blockers above are closed and the pilot/production gate in `ROADMAP.md` is met.
 
 
