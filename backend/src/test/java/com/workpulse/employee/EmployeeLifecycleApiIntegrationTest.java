@@ -83,13 +83,20 @@ class EmployeeLifecycleApiIntegrationTest {
                         "salary", 35000,
                         "departmentId", organization.departmentId(),
                         "branchId", organization.branchId(),
-                        "isManager", false
+                        "isManager", false,
+                        "workMode", "STANDARD"
                 )), bearerHeaders(adminToken)),
                 String.class
         );
 
         assertThat(createResponse.getStatusCode().value()).isEqualTo(201);
         UUID employeeId = UUID.fromString(objectMapper.readTree(createResponse.getBody()).get("id").asText());
+        assertThat(objectMapper.readTree(createResponse.getBody()).get("workMode").asText()).isEqualTo("STANDARD");
+        assertThat(jdbcTemplate.queryForObject(
+                "select work_mode from employees where id = ?",
+                String.class,
+                employeeId
+        )).isEqualTo("STANDARD");
 
         Integer persistedEmployment = jdbcTemplate.queryForObject(
                 "select count(*) from employee_employment_periods where employee_id = ? and organization_id = ? and start_date = ? and is_current = true",
