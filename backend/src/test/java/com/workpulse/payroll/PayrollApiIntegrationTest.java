@@ -67,20 +67,77 @@ class PayrollApiIntegrationTest {
         String employeeToken = login(users.employeeEmail());
         LocalDate overtimeWorkDate = PAYROLL_PERIOD.plusDays(5);
         LocalDateTime attendanceTimestamp = LocalDateTime.now();
+        UUID attendanceId = UUID.randomUUID();
         jdbcTemplate.update(
-                "insert into attendances (id, employee_id, work_date, check_in, check_out, working_minutes, overtime_minutes, status, overtime_approval_status, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                UUID.randomUUID(),
+                "insert into attendances (id, employee_id, work_date, check_in, check_out, scheduled_start_at, scheduled_end_at, scheduled_break_minutes, working_minutes, overtime_minutes, status, overtime_approval_status, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                attendanceId,
                 users.employeeId(),
                 overtimeWorkDate,
                 overtimeWorkDate.atTime(9, 0),
                 overtimeWorkDate.atTime(18, 0),
+                overtimeWorkDate.atTime(9, 0),
+                overtimeWorkDate.atTime(17, 0),
+                0,
                 540,
-                90,
+                60,
                 "PRESENT",
-                "APPROVED",
+                "PENDING",
                 attendanceTimestamp,
                 attendanceTimestamp
         );
+
+        ResponseEntity<String> correctionSubmission = restTemplate.exchange(
+                url("/api/v1/attendance-corrections"),
+                HttpMethod.POST,
+                new HttpEntity<>(objectMapper.writeValueAsString(java.util.Map.of(
+                        "attendanceId", attendanceId,
+                        "requestedCheckIn", overtimeWorkDate.atTime(9, 0).toString(),
+                        "requestedCheckOut", overtimeWorkDate.atTime(19, 30).toString(),
+                        "reason", "Integration test correction for missed checkout"
+                )), bearerHeaders(employeeToken)),
+                String.class
+        );
+        assertThat(correctionSubmission.getStatusCode().value()).isEqualTo(200);
+        JsonNode correctionRequest = objectMapper.readTree(correctionSubmission.getBody());
+        String correctionId = correctionRequest.get("id").asText();
+        assertThat(correctionRequest.get("status").asText()).isEqualTo("PENDING");
+
+        ResponseEntity<String> correctionApproval = restTemplate.exchange(
+                url("/api/v1/attendance-corrections/" + correctionId + "/approve"),
+                HttpMethod.POST,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(correctionApproval.getStatusCode().value()).isEqualTo(200);
+        assertThat(objectMapper.readTree(correctionApproval.getBody()).get("status").asText()).isEqualTo("APPROVED");
+
+        Integer correctedWorkingMinutes = jdbcTemplate.queryForObject(
+                "select working_minutes from attendances where id = ?",
+                Integer.class,
+                attendanceId
+        );
+        Integer correctedOvertimeMinutes = jdbcTemplate.queryForObject(
+                "select overtime_minutes from attendances where id = ?",
+                Integer.class,
+                attendanceId
+        );
+        String correctionOvertimeStatus = jdbcTemplate.queryForObject(
+                "select overtime_approval_status from attendances where id = ?",
+                String.class,
+                attendanceId
+        );
+        assertThat(correctedWorkingMinutes).isEqualTo(630);
+        assertThat(correctedOvertimeMinutes).isEqualTo(150);
+        assertThat(correctionOvertimeStatus).isEqualTo("PENDING");
+
+        ResponseEntity<String> overtimeApproval = restTemplate.exchange(
+                url("/api/v1/attendance/" + attendanceId + "/overtime/approve"),
+                HttpMethod.POST,
+                new HttpEntity<>(bearerHeaders(adminToken)),
+                String.class
+        );
+        assertThat(overtimeApproval.getStatusCode().value()).isEqualTo(200);
+        assertThat(objectMapper.readTree(overtimeApproval.getBody()).get("overtimeApprovalStatus").asText()).isEqualTo("APPROVED");
 
         ResponseEntity<String> creation = restTemplate.exchange(
                 url("/api/v1/payrolls"),
@@ -118,7 +175,7 @@ class PayrollApiIntegrationTest {
                 Integer.class,
                 UUID.fromString(payrollId)
         );
-        assertThat(approvedOvertimeMinutes).isEqualTo(90);
+        assertThat(approvedOvertimeMinutes).isEqualTo(150);
 
         ResponseEntity<String> approval = restTemplate.exchange(
                 url("/api/v1/payrolls/" + payrollId + "/approve"),
