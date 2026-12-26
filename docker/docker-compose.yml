@@ -16,6 +16,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
 
   app:
     build:
@@ -23,6 +29,20 @@ services:
       dockerfile: Dockerfile
     container_name: workpulse-backend
     restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
     depends_on:
       postgres:
         condition: service_healthy
