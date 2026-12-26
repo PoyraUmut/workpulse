@@ -39,15 +39,32 @@ printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$PASSPHRASE_FILE"
 chmod 600 "$PASSPHRASE_FILE"
 
 APP_STOPPED=false
+APP_WAS_RUNNING=false
+BACKUP_COMPLETE=false
 
 cleanup() {
   rm -f "$PASSPHRASE_FILE"
-  if [[ "$APP_STOPPED" == true ]]; then
+  if [[ "$BACKUP_COMPLETE" != true ]]; then
+    rm -f "$BACKUP_DIR/workpulse.dump" "$BACKUP_DIR/workpulse.dump.sha256" \
+      "$BACKUP_DIR/documents.sha256" "$BACKUP_DIR/workpulse-backup.tar.gz" \
+      "$BACKUP_DIR/workpulse-backup.tar.gz.gpg" "$BACKUP_DIR/workpulse-backup.tar.gz.gpg.sha256"
+    rm -rf "$BACKUP_DIR/documents"
+  fi
+  if [[ "$APP_STOPPED" == true && "$APP_WAS_RUNNING" == true ]]; then
     "${COMPOSE[@]}" up -d app >/dev/null || true
   fi
 }
 
 trap cleanup EXIT
+
+if "${COMPOSE[@]}" ps --status running --services | grep -qx "app"; then
+  APP_WAS_RUNNING=true
+fi
+
+if [[ -e "$BACKUP_DIR" ]]; then
+  printf 'Backup destination already exists: %s\\n' "$BACKUP_DIR" >&2
+  exit 1
+fi
 
 "${COMPOSE[@]}" stop app
 APP_STOPPED=true
