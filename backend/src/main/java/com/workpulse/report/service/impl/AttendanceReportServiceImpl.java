@@ -73,7 +73,7 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
                 ? employeeRepository.countExpectedStandardEmployees(
                         organizationId,
                         EmployeeStatus.ACTIVE,
-                        List.of(EmployeeWorkMode.STANDARD, EmployeeWorkMode.REMOTE),
+                        standardWorkModes,
                         LeaveStatus.APPROVED,
                         today,
                         today.atStartOfDay(),
@@ -107,7 +107,7 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
     }
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    public MonthlyWorkforcePlanResponse getMonthlyWorkforcePlan(YearMonth month, UUID branchId, UUID departmentId) {
+    public MonthlyWorkforcePlanResponse getMonthlyWorkforcePlan(YearMonth month, UUID branchId, UUID departmentId, EmployeeWorkMode workMode, UUID employeeId) {
         UUID organizationId = tenantService.getOrganizationId();
         if (branchId != null) {
             branchRepository.findByIdAndOrganizationId(branchId, organizationId)
@@ -117,6 +117,13 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
             departmentRepository.findByIdAndOrganizationId(departmentId, organizationId)
                     .orElseThrow(() -> new IllegalArgumentException("Department not found."));
         }
+        if (employeeId != null) {
+            employeeRepository.findByIdAndOrganizationId(employeeId, organizationId)
+                    .orElseThrow(() -> new IllegalArgumentException("Employee not found."));
+        }
+        List<EmployeeWorkMode> standardWorkModes = workMode == null
+                ? List.of(EmployeeWorkMode.STANDARD, EmployeeWorkMode.REMOTE)
+                : List.of(workMode);
         LocalDate startDate = month.atDay(1);
         LocalDate endDate = month.atEndOfMonth();
         LocalDateTime rangeStart = startDate.atStartOfDay();
@@ -138,15 +145,25 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
 
         Map<LocalDate, List<ShiftAssignment>> assignmentsByDate = assignments.stream()
                 .filter(a -> a.getEmployee().getStatus() == EmployeeStatus.ACTIVE)
+                .filter(a -> workMode == null || workMode == EmployeeWorkMode.SHIFT)
+                .filter(a -> employeeId == null || employeeId.equals(a.getEmployee().getId()))
                 .filter(a -> branchId == null || branchId.equals(a.getEmployee().getBranch().getId()))
                 .filter(a -> departmentId == null || departmentId.equals(a.getEmployee().getDepartment().getId()))
                 .collect(Collectors.groupingBy(a -> a.getStartAt().toLocalDate()));
         Map<LocalDate, List<Attendance>> attendanceByDate = attendances.stream()
+                .filter(a -> workMode == null || workMode == a.getEmployee().getWorkMode())
+                .filter(a -> employeeId == null || employeeId.equals(a.getEmployee().getId()))
                 .filter(a -> branchId == null || branchId.equals(a.getEmployee().getBranch().getId()))
                 .filter(a -> departmentId == null || departmentId.equals(a.getEmployee().getDepartment().getId()))
                 .collect(Collectors.groupingBy(Attendance::getWorkDate));
         Map<LocalDate, List<LeaveRequest>> leavesByDate = new HashMap<>();
         for (LeaveRequest leave : approvedLeaves) {
+            if (workMode != null && workMode != leave.getEmployee().getWorkMode()) {
+                continue;
+            }
+            if (employeeId != null && !employeeId.equals(leave.getEmployee().getId())) {
+                continue;
+            }
             if (branchId != null && !branchId.equals(leave.getEmployee().getBranch().getId())) {
                 continue;
             }
@@ -182,7 +199,8 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
                     .collect(Collectors.toSet());
 
             long standardEmployees = 0;
-            if (settings.getWorkingDays().contains(date.getDayOfWeek())) {
+            if ((workMode == null || workMode == EmployeeWorkMode.STANDARD || workMode == EmployeeWorkMode.REMOTE)
+                    && settings.getWorkingDays().contains(date.getDayOfWeek())) {
                 standardEmployees = employeeRepository.countExpectedStandardEmployeesInScope(
                         organizationId,
                         EmployeeStatus.ACTIVE,
@@ -192,7 +210,8 @@ public class AttendanceReportServiceImpl implements AttendanceReportService {
                         date.atStartOfDay(),
                         date.plusDays(1).atStartOfDay(),
                         branchId,
-                        departmentId
+                        departmentId,
+                        employeeId
                 );
             }
 
