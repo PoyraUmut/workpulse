@@ -61,6 +61,24 @@ test("successful login stores the session and opens the dashboard", async ({ pag
     });
   });
 
+  await page.route("**/api/v1/reports/attendance/monthly-plan**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        month: "2026-12",
+        expectedEmployeeDays: 0,
+        presentEmployeeDays: 0,
+        absentEmployeeDays: 0,
+        leaveEmployeeDays: 0,
+        attendanceRate: 0,
+        plannedHours: 0,
+        actualHours: 0,
+        days: [],
+      }),
+    });
+  });
+
   await page.route("**/api/v1/notifications/unread-count", async (route) => {
     await route.fulfill({
       status: 200,
