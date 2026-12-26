@@ -6,9 +6,9 @@ export async function getDashboard() {
   return response.data;
 }
 
-export async function getMonthlyWorkforcePlan(year, month) {
+export async function getMonthlyWorkforcePlan(year, month, branchId, departmentId) {
   const response = await api.get("/api/v1/reports/attendance/monthly-plan", {
-    params: { year, month },
+    params: { year, month, ...(branchId ? { branchId } : {}), ...(departmentId ? { departmentId } : {}) },
   });
 
   return response.data;
