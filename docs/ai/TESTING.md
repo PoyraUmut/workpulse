@@ -40,7 +40,7 @@ Use PostgreSQL for DB-specific integration behavior; H2 is not an equivalent sub
 
 ## Workforce HTTP integration: shift and attendance
 
-`AttendanceApiIntegrationTest` starts the Spring Boot application on a random HTTP port and uses PostgreSQL-backed test data. A manager creates a shift and assigns it to an employee through the API. The employee authenticates and checks in and out through the self-service endpoints. The test verifies the persisted shift assignment and attendance record. This verifies the backend HTTP-to-database path; it does not yet drive the browser UI.
+`AttendanceApiIntegrationTest` starts the Spring Boot application on a random HTTP port and uses PostgreSQL-backed test data. A manager creates a shift and assigns it to an employee through the API with weekly recurrence across five occurrences. The employee retrieves the five persisted assignments through the own-schedule endpoint, then checks in before the upcoming shift and checks out through self-service endpoints. The test verifies the persisted recurring assignments, employee schedule visibility, scheduled start/end copied onto the attendance record and completed attendance persistence. This verifies the backend HTTP-to-database path; it does not yet drive the workforce UI.
 
 ## Payroll HTTP integration
 
