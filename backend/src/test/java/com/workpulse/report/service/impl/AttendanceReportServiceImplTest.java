@@ -64,9 +64,9 @@ class AttendanceReportServiceImplTest {
   when(shiftAssignmentRepository.findActiveAssignmentsInRange(id,start.atStartOfDay(),end.plusDays(1).atStartOfDay())).thenReturn(List.of());
   when(attendanceRepository.findAllByEmployeeOrganizationIdAndWorkDateBetween(id,start,end)).thenReturn(List.of());
   when(leaveRepository.findAllByEmployeeOrganizationIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(id,LeaveStatus.APPROVED,end,start)).thenReturn(List.of());
-  when(employeeRepository.countExpectedStandardEmployeesInScope(eq(id),eq(EmployeeStatus.ACTIVE),eq(List.of(EmployeeWorkMode.STANDARD,EmployeeWorkMode.REMOTE)),eq(LeaveStatus.APPROVED),any(LocalDate.class),any(LocalDateTime.class),any(LocalDateTime.class),isNull(),isNull())).thenReturn(2L);
+  when(employeeRepository.countExpectedStandardEmployeesInScope(eq(id),eq(EmployeeStatus.ACTIVE),eq(List.of(EmployeeWorkMode.STANDARD,EmployeeWorkMode.REMOTE)),eq(LeaveStatus.APPROVED),any(LocalDate.class),any(LocalDateTime.class),any(LocalDateTime.class),isNull(),isNull(),isNull())).thenReturn(2L);
 
-  MonthlyWorkforcePlanResponse result=attendanceReportService.getMonthlyWorkforcePlan(month,null,null);
+  MonthlyWorkforcePlanResponse result=attendanceReportService.getMonthlyWorkforcePlan(month,null,null,null,null);
 
   assertEquals(28,result.days().size());
   assertEquals(40L,result.expectedEmployeeDays());
