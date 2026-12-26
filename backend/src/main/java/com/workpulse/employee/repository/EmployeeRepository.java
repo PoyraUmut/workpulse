@@ -2,6 +2,8 @@ package com.workpulse.employee.repository;
 
 import com.workpulse.employee.entity.Employee;
 import com.workpulse.employee.enums.EmployeeStatus;
+import com.workpulse.employee.enums.EmployeeWorkMode;
+import com.workpulse.leave.enums.LeaveStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -12,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,6 +53,44 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     long countByOrganizationIdAndStatus(
             UUID organizationId,
             EmployeeStatus status
+    );
+
+    @Query("""
+            select count(distinct e.id)
+            from Employee e
+            where e.organization.id = :organizationId
+              and e.status = :employeeStatus
+              and e.workMode in :workModes
+              and exists (
+                  select period.id
+                  from EmployeeEmploymentPeriod period
+                  where period.employee.id = e.id
+                    and period.organization.id = :organizationId
+                    and period.startDate <= :workDate
+                    and (
+                        period.current = true
+                        or (
+                            period.endDate is not null
+                            and period.endDateEstimated = false
+                            and period.endDate >= :workDate
+                        )
+                    )
+              )
+              and not exists (
+                  select leaveRequest.id
+                  from LeaveRequest leaveRequest
+                  where leaveRequest.employee.id = e.id
+                    and leaveRequest.status = :leaveStatus
+                    and leaveRequest.startDate <= :workDate
+                    and leaveRequest.endDate >= :workDate
+              )
+            """)
+    long countExpectedStandardEmployees(
+            @Param("organizationId") UUID organizationId,
+            @Param("employeeStatus") EmployeeStatus employeeStatus,
+            @Param("workModes") Collection<EmployeeWorkMode> workModes,
+            @Param("leaveStatus") LeaveStatus leaveStatus,
+            @Param("workDate") LocalDate workDate
     );
 
     long countByOrganizationIdAndHireDateBetween(
