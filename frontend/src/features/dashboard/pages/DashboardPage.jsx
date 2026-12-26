@@ -72,7 +72,7 @@ function MonthlyWorkforcePlan({ year, month, onMonthChange }) {
           <button type="button" aria-label="Sonraki ay" onClick={() => changeMonth(1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50">
             <ChevronRight size={18} />
           </button>
-          <input aria-label="Ay seç" type="month" value={`${year}-${String(month).padStart(2, "0")}`} onChange={(event) => onMonthChange(event.target.value)} className="w-36 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700" />
+          <input aria-label="Ay seç" type="month" value={`${year}-${String(month).padStart(2, "0")}`} onChange={(event) => event.target.value && onMonthChange(event.target.value)} className="w-36 rounded-lg border border-slate-200 px-2 py-2 text-sm text-slate-700" />
         </div>
       </div>
 
