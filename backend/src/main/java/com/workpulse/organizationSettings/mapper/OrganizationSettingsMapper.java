@@ -8,10 +8,7 @@ public final class OrganizationSettingsMapper {
     private OrganizationSettingsMapper() {
     }
 
-    public static OrganizationSettingsResponse toResponse(
-            OrganizationSettings settings
-    ) {
-
+    public static OrganizationSettingsResponse toResponse(OrganizationSettings settings) {
         return new OrganizationSettingsResponse(
                 settings.getId(),
                 settings.getOrganization().getId(),
@@ -25,8 +22,8 @@ public final class OrganizationSettingsMapper {
                 settings.getAutomaticPayroll(),
                 settings.getCompanyLanguage(),
                 settings.getCreatedAt(),
-                settings.getUpdatedAt()
+                settings.getUpdatedAt(),
+                settings.getWorkingDays()
         );
     }
-
 }
