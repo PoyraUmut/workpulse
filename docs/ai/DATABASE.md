@@ -16,6 +16,7 @@ Key later migrations include:
 - V47: subscription payment period start/end, billed employee-count snapshot and capture timestamp. Employee counts are derived from employment periods as of the billing period's organization-local start date; unknown legacy termination dates are excluded rather than guessed. Previously approved payments are retained without fabricated historical snapshots.
 - V48: shift notification support.
 - V49: nullable `users.full_name` for workspace owner registration details.
+- V50: employee `work_mode` (`STANDARD`, `SHIFT`, `FLEXIBLE`, `REMOTE`), with existing employees backfilled to `SHIFT` to preserve current scheduling behavior.
 - V31–V40: statutory payroll legal parameters, progressive tax brackets, employee payroll profiles, immutable calculation snapshots, prior-employer withholding, employer incentive rates, minimum-wage exemption settings, non-cash benefits, legal-profile snapshots and monthly minimum-wage tax-base snapshots. V37 adds/backfills monthly minimum-wage tax bases; V38 adds the effective-dated 2026 meal SGK exemption change; V39 sets the 2026 employer SGK-only rate to 21.75%, with employer unemployment calculated separately; V40 snapshots actual benefit-eligible workday counts.
 
 ## Current model cautions
