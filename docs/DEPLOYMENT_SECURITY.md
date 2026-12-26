@@ -22,6 +22,23 @@ The backend waits for the PostgreSQL health check before starting. PostgreSQL da
 
 For local development without the full stack, the `dev` profile uses local PostgreSQL defaults. Mail settings can be supplied through `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, and `MAIL_PASSWORD`. The fallback mail host is localhost and does not represent a production SMTP service.
 
+## Container runtime controls
+
+The backend image runs as the unprivileged `workpulse` user (UID/GID 10001), not root. Its Docker health check calls `/actuator/health`; the production profile exposes health/info and enables liveness/readiness probes. Application logs go to standard output so the container runtime can collect them; do not depend on a writable in-container log file.
+
+The Compose backend service uses a read-only root filesystem, a bounded temporary filesystem at `/tmp` for multipart/JVM temporary files, drops Linux capabilities, enables `no-new-privileges`, and bounds JSON-file logs to five 10 MB files. Both services use restart policies and graceful stop windows. The backend and PostgreSQL host ports bind to loopback only; they are not directly exposed to the public internet.
+
+For a single-host deployment, place a maintained TLS reverse proxy on the host and proxy HTTPS traffic to `127.0.0.1:8080`. Restrict the PostgreSQL port to local administration only. The React frontend remains a separate deployment; set its production API base URL to the public HTTPS backend origin and set `APP_CORS_ALLOWED_ORIGINS` to the exact frontend origin.
+
+After startup, verify the backend container reports `healthy` and that the health endpoint returns HTTP 200:
+
+```bash
+docker compose --env-file .env -f docker/docker-compose.yml ps
+curl --fail --silent --show-error http://127.0.0.1:8080/actuator/health
+```
+
+A healthy container only proves that the process and configured health contributors respond. It does not prove public TLS, browser CORS, R2 bucket policy, SMTP delivery, backup scheduling or successful restore.
+
 ## Credential exposure response
 
 Credentials were previously present in tracked development configuration. Removing a credential from the latest file does not remove it from Git history or invalidate it.
