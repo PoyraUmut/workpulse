@@ -32,6 +32,10 @@ export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
 umask 077
 BACKUP_TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 BACKUP_DIR="$ROOT_DIR/backups/$BACKUP_TIMESTAMP"
+if [[ -e "$BACKUP_DIR" ]]; then
+  printf 'Backup destination already exists: %s\\n' "$BACKUP_DIR" >&2
+  exit 1
+fi
 COMPOSE=(docker compose --env-file .env -f docker/docker-compose.yml)
 PASSPHRASE_FILE="$(mktemp)"
 
@@ -40,15 +44,13 @@ chmod 600 "$PASSPHRASE_FILE"
 
 APP_STOPPED=false
 APP_WAS_RUNNING=false
+BACKUP_DIR_CREATED=false
 BACKUP_COMPLETE=false
 
 cleanup() {
   rm -f "$PASSPHRASE_FILE"
-  if [[ "$BACKUP_COMPLETE" != true ]]; then
-    rm -f "$BACKUP_DIR/workpulse.dump" "$BACKUP_DIR/workpulse.dump.sha256" \
-      "$BACKUP_DIR/documents.sha256" "$BACKUP_DIR/workpulse-backup.tar.gz" \
-      "$BACKUP_DIR/workpulse-backup.tar.gz.gpg" "$BACKUP_DIR/workpulse-backup.tar.gz.gpg.sha256"
-    rm -rf "$BACKUP_DIR/documents"
+  if [[ "$BACKUP_COMPLETE" != true && "$BACKUP_DIR_CREATED" == true ]]; then
+    rm -rf "$BACKUP_DIR"
   fi
   if [[ "$APP_STOPPED" == true && "$APP_WAS_RUNNING" == true ]]; then
     "${COMPOSE[@]}" up -d app >/dev/null || true
@@ -61,15 +63,11 @@ if "${COMPOSE[@]}" ps --status running --services | grep -qx "app"; then
   APP_WAS_RUNNING=true
 fi
 
-if [[ -e "$BACKUP_DIR" ]]; then
-  printf 'Backup destination already exists: %s\\n' "$BACKUP_DIR" >&2
-  exit 1
-fi
-
 "${COMPOSE[@]}" stop app
 APP_STOPPED=true
 
 mkdir -p "$BACKUP_DIR/documents"
+BACKUP_DIR_CREATED=true
 
 "${COMPOSE[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$BACKUP_DIR/workpulse.dump"
 aws s3 sync "s3://$S3_BUCKET" "$BACKUP_DIR/documents" --endpoint-url "$S3_ENDPOINT" --only-show-errors
@@ -98,5 +96,6 @@ gpg --batch --yes --pinentry-mode loopback --passphrase-file "$PASSPHRASE_FILE" 
 rm -f "$BACKUP_DIR/workpulse.dump" "$BACKUP_DIR/workpulse.dump.sha256" \
   "$BACKUP_DIR/documents.sha256" "$BACKUP_DIR/workpulse-backup.tar.gz"
 rm -rf "$BACKUP_DIR/documents"
+BACKUP_COMPLETE=true
 
 printf 'Encrypted backup completed: %s\n' "$BACKUP_DIR/workpulse-backup.tar.gz.gpg"
