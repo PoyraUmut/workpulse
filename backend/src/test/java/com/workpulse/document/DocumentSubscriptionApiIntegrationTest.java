@@ -265,7 +265,8 @@ class DocumentSubscriptionApiIntegrationTest {
         assertThat(cancellationScheduled).isEqualTo(1);
 
         jdbcTemplate.update(
-                "update subscriptions set current_period_end = ?, updated_at = ? where organization_id = ?",
+                "update subscriptions set current_period_start = ?, current_period_end = ?, updated_at = ? where organization_id = ?",
+                Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusDays(2)),
                 Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC).minusDays(1)),
                 Timestamp.valueOf(LocalDateTime.now(ZoneOffset.UTC)),
                 users.organizationId()
