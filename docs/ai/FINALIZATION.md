@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `main` (code-bearing verification commit `16b2dd6`; documentation reconciled on `main`)  
+**Baseline:** `main` at code-bearing verification commit `b892640`  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -18,8 +18,8 @@ The bounded MVP authentication and tenant-isolation baseline is closed. Do not r
 ## Current verified baseline
 
 - All implementation work is consolidated on `main`; PR #2 (`development/workpulse-mvp` → `main`) was squash-merged on 2026-12-26 at `cfdc9cf`. PRs #1 and #11 were also merged into `main`.
-- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `16b2dd6` passed Backend CI (315 tests, zero failures) and Frontend CI. The subsequent documentation-only main head `398f0ff` also passed both workflows. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
-- Flyway schema: V1–V48. V48 adds shift notification support.
+- The PR #2 head `c29383c` passed both Backend CI and Frontend CI. The latest code-bearing main commit `b892640` passed Backend CI (316 tests, zero failures) and Frontend CI. CI includes Docker Compose validation, PostgreSQL-backed backend tests, LocalStack S3 and Mailpit integration checks, frontend build/lint and Playwright browser tests.
+- Flyway schema: V1–V49. V48 adds shift notification support; V49 persists the workspace owner's full name.
 - Development should continue directly on `main`; do not create feature branches or PRs for routine work.
 - Existing automated coverage includes backend service tests, selected PostgreSQL migration/constraint tests, frontend Node regression tests, production build/lint, route smoke checks and Playwright browser checks.
 - Authenticated leave, shift/attendance and payroll workflows have PostgreSQL-backed HTTP vertical integration tests. The shift test persists manager-created assignments and employee check-in/out; the payroll test persists a statutory snapshot and verifies approval, payment and employee payslip access.
@@ -38,16 +38,16 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- Current verification baseline is consolidated on `main`; the latest code-bearing verification commit is `16b2dd6`. Documentation has since been reconciled on `main`. Flyway migrations are V1–V48.
+- Current verification baseline is consolidated on `main`; the latest code-bearing verification commit is `b892640`. Flyway migrations are V1–V49.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
 
 ### F-02 — Close remaining code-level MVP workflow gaps
 
-**Status:** implemented; employee department editing, offboarding session revocation, employment-period/rehire workflow and effective-dated assignment history are implemented. Effective-dated branch/department/manager assignment history is now recorded from V46 onward and exposed in the employee workspace. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked legacy snapshot.
+**Status:** partially complete; employee department editing, offboarding session revocation, employment-period/rehire workflow, effective-dated assignment history and workspace onboarding defaults are implemented. Onboarding now persists owner full name and provisions a 30-day trial, `Merkez` branch, `Genel` department, Turkish settings, `Europe/Istanbul` timezone and TRY currency. A PostgreSQL-backed HTTP test verifies workspace creation through employee creation, invitation and activation. Effective-dated branch/department/manager assignment history is recorded from V46 onward; pre-V46 transitions cannot be reconstructed. The first real browser login/dashboard and remaining monthly workforce handoffs are still open.
 
-- Review the complete onboarding path from organization registration through setup, branch/department configuration, employee creation, invitation, activation and first dashboard.
+- Workspace registration through organization defaults, branch/department provisioning, employee creation, invitation and activation is covered by `OnboardingApiIntegrationTest`. Verify the first authenticated browser dashboard and complete organization setup UX in backend-connected browser E2E.
 - Employee profile editing includes primary department, branch and manager selection; inactive departments are rejected. Offboarding records an end date/reason, disables the linked user, increments token version and revokes refresh sessions. Employment periods are persisted from initial hire; rehire closes the previous period, creates a new period and issues a fresh invitation. Invitation activation re-enables only the same disabled employee account after the employee sets a new password. API and UI expose both employment and assignment history. Pre-V46 assignment transitions cannot be reconstructed; active employees receive a clearly marked migration snapshot.
 - Review manager direct-report authorization consistently across team, leave, shift, attendance and documents. Employees must never be able to submit actions for another employee; managers must never act outside their direct reports.
 - Review shift publication/visibility and the monthly planning workflow for both office and shift-based organizations. A standard-hours customer must not be forced to create shift assignments.
@@ -61,7 +61,7 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-03 — Backend-connected integration and E2E coverage
 
-**Status:** partially complete. Six of the seven listed critical journeys now have at least one backend HTTP/PostgreSQL vertical slice: leave, shift/attendance, payroll, document management, subscription payment activation and employee create/invite/activate/offboard/rehire. The employee lifecycle test verifies two persisted employment periods and account reactivation after rehire. The document test verifies upload, persisted metadata, authorized download, employee list access, cross-employee download denial and deletion. The subscription test verifies admin payment submission/history, Super Admin review/approval, activation, period dates and employee-count snapshot. Coverage is therefore 6/7 (86%) for at least one API vertical slice. Three of seven listed API journeys currently meet their defined API-level flow: leave, documents and employee offboarding/rehire. Shift/attendance, payroll and subscription remain partial business lifecycles; organization registration/setup and browser-to-backend coverage remain outstanding. Backend CI passes 315 tests with zero failures; frontend CI passes.
+**Status:** partially complete. All seven listed critical journeys now have at least one backend HTTP/PostgreSQL vertical slice. Workspace onboarding verifies organization, owner, trial, default branch/department/settings and employee creation/invitation/activation. Leave verifies employee submission, manager approval and notification. Shift/attendance verifies shift assignment and employee check-in/out. Payroll verifies approved-overtime minute snapshotting, statutory snapshot, approval, payment, employee payslip access and monthly period close. Documents verify upload, metadata persistence, authorized download, employee list access, cross-employee download denial and deletion. Subscription verifies payment submission/review/activation, cancellation scheduling, period-end cancellation, trial expiry and blocked workspace access. Employee lifecycle verifies offboarding, session invalidation, rehire, reactivation and two persisted employment periods. The remaining gaps are the complete correction/overtime approval handoff, first authenticated browser dashboard, full monthly business workflow and real browser-to-backend E2E. Backend CI passes 316 tests with zero failures; frontend CI passes.
 
 Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer vertical slices that verify persisted state and notifications. Remaining order:
 
@@ -75,7 +75,7 @@ Add repeatable CI tests using PostgreSQL and a running Spring Boot API. Prefer v
 
 Use isolated tenant fixtures. Assert both success and denial paths, not just HTTP status. Avoid brittle tests that depend on wall-clock dates; use a controlled clock where the current code supports it, otherwise make the time assumptions explicit.
 
-**Acceptance:** all critical journeys above pass against PostgreSQL in CI; UI-to-API tests are distinguished from service-only and mocked-browser tests. Current API coverage: leave, shift/attendance, payroll, documents and subscription payment activation. Remaining: onboarding/invitation, subscription cancellation/expiry, offboarding/rehire, complete monthly attendance-to-payroll flow and browser-to-backend E2E.
+**Acceptance:** all seven critical journeys have PostgreSQL-backed HTTP vertical coverage. Do not call the suite fully end-to-end: Playwright currently mocks API responses. Remaining: attendance correction/overtime approval connected to payroll, first authenticated browser dashboard, complete monthly workforce workflow and browser-to-backend E2E.
 
 ### F-04 — Migration upgrade safety
 
@@ -83,7 +83,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 - Keep clean-database migration installation in CI.
 - Add a representative upgrade fixture from an earlier schema/data snapshot, including existing organizations, employees, branches, departments, shifts, attendance, leave, payroll and documents metadata where feasible.
-- Run all migrations through V48 against the fixture.
+- Run all migrations through V49 against the fixture.
 - Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
 - Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
 
