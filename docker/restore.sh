@@ -121,9 +121,17 @@ if [[ "$CONFIRMATION" != "RESTORE" ]]; then
 fi
 
 COMPOSE=(docker compose --env-file .env -f docker/docker-compose.yml)
+APP_WAS_RUNNING=false
+if "${COMPOSE[@]}" ps --status running --services | grep -qx "app"; then
+  APP_WAS_RUNNING=true
+fi
 "${COMPOSE[@]}" stop app
 "${COMPOSE[@]}" exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < "$RESTORE_DIR/workpulse.dump"
 aws s3 sync "$RESTORE_DIR/documents" "s3://$S3_BUCKET" --endpoint-url "$S3_ENDPOINT" --delete --only-show-errors
-"${COMPOSE[@]}" up -d app
+if [[ "$APP_WAS_RUNNING" == true ]]; then
+  "${COMPOSE[@]}" up -d app
+else
+  printf '%s\n' "Restore completed; backend remains stopped because it was stopped before restore."
+fi
 
 printf 'Restore completed from: %s\n' "$BACKUP_TIMESTAMP"
