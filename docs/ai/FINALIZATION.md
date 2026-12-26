@@ -1,7 +1,7 @@
 # MVP Finalization and Release Checklist
 
 **Status:** active finalization plan  
-**Baseline:** `main` at `398f0ff`  
+**Baseline:** `main` (code-bearing verification commit `16b2dd6`; documentation reconciled on `main`)  
 **Working branch:** `main`  
 **Last reviewed:** 2026-12-26
 
@@ -33,12 +33,12 @@ The existing approximately 75% MVP progress figure remains a scope-based estimat
 
 ### F-01 — Reconcile product contract and release documentation
 
-**Status:** completed on `main` at `398f0ff`. The canonical branch, migration baseline, security boundary, completed employee lifecycle integration coverage and remaining release gates have been reconciled across CURRENT_STATE, ROADMAP, TESTING, DATABASE, ARCHITECTURE and README. Reopen only when code or product scope changes.
+**Status:** completed on `main`. The canonical branch, migration baseline, security boundary, completed employee lifecycle integration coverage and remaining release gates have been reconciled across CURRENT_STATE, ROADMAP, TESTING, DATABASE, ARCHITECTURE and README. Reopen only when code or product scope changes.
 
 - Keep one canonical release checklist and make CURRENT_STATE, ROADMAP, PRODUCT, DOMAIN, DATABASE and TESTING agree.
 - Record Manager MVP access as direct-report-only. Branch and department are employee attributes and filters, not additional authorization grants in this release. A branch/department-scoped manager model is a future product change requiring explicit implementation and tests.
 - Distinguish the closed tenant-isolation baseline from remaining backend-connected E2E coverage.
-- Current verification baseline is consolidated on `main`; the latest code-bearing commit is `16b2dd6`, and the documentation reconciliation commit is `398f0ff`. Flyway migrations are V1–V48.
+- Current verification baseline is consolidated on `main`; the latest code-bearing verification commit is `16b2dd6`. Documentation has since been reconciled on `main`. Flyway migrations are V1–V48.
 - Keep the 2026 payroll scope frozen and 2027 calculation fail-closed.
 
 **Acceptance:** documentation has one consistent description of the actual branch behavior, schema and release blockers.
