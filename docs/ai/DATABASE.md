@@ -29,3 +29,25 @@ Key later migrations include:
 
 ## General rules
 UUID primary keys. Tenant-owned rows include organization ownership directly or through a verified parent. Natural-key uniqueness is tenant-scoped. Avoid cascade delete for historical data. Effective-date policies, compensation, schedules and assignments. Use optimistic/transactional locking for balance and period close. Index tenant + common filters. Audit destructive/sensitive changes.
+
+
+## Representative legacy upgrade verification
+
+The backend integration test `RepresentativeMigrationUpgradeIntegrationTest` verifies an in-place Flyway upgrade from schema version V40 to the current V49 schema using an isolated PostgreSQL database:
+
+1. Create a temporary database and apply the real Flyway migrations only through V40.
+2. Insert representative pre-upgrade organization data: active and inactive employees, user account, branch, department, shift and assignment, attendance, approved leave, paid payroll and payroll period, and an employee document.
+3. Run the normal Flyway migration chain from V41 through V49 without dropping or recreating existing tables.
+4. Assert the schema reaches V49; existing business rows and their important values remain present; employment periods and active assignment-history snapshots are backfilled; nullable owner full-name support is added; and the new composite tenant foreign-key constraints exist.
+5. Drop the temporary database after the test.
+
+Run it with the backend test suite:
+
+```bash
+cd backend
+./mvnw -Dtest=RepresentativeMigrationUpgradeIntegrationTest test
+```
+
+The test requires PostgreSQL permissions to create and drop a temporary database. CI runs it against its PostgreSQL 17 service. The latest `main` Backend CI and Frontend CI runs on 2026-12-26 completed successfully after this test and its representative legacy fixtures were added.
+
+This proves the tested V40-to-V49 upgrade path and representative data preservation. It does not prove every possible customer-specific historical schema, upgrades from manually modified schemas, production backup/restore, or a live production database migration. Before a production rollout, take and verify a restorable backup, rehearse against a sanitized production copy, confirm the actual installed Flyway version, and execute the upgrade in a controlled maintenance/release window. Never manually mark migrations as applied or edit already-released migration files.
