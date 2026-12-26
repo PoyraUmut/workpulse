@@ -120,7 +120,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
                 "insert into leave_requests (id, employee_id, leave_type, start_date, end_date, total_days, status, reason, approved_by, approved_at, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 leaveRequestId, activeEmployeeId, "ANNUAL", workDate.plusDays(7),
                 workDate.plusDays(8), 2, "APPROVED", "Legacy approved annual leave",
-                userId, now, now, now
+                inactiveEmployeeId, now, now, now
         );
         upgradeJdbcTemplate.update(
                 "insert into payrolls (id, employee_id, base_salary, bonus, deduction, gross_salary, net_salary, overtime_payment, payment_date, payroll_period, status, created_at, updated_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -235,7 +235,7 @@ class RepresentativeMigrationUpgradeIntegrationTest {
 
         assertThat(upgradeJdbcTemplate.queryForObject(
                 "select count(*) from leave_requests where id = ? and employee_id = ? and leave_type = ? and status = ? and total_days = ? and approved_by = ?",
-                Integer.class, leaveRequestId, activeEmployeeId, "ANNUAL", "APPROVED", 2, userId
+                Integer.class, leaveRequestId, activeEmployeeId, "ANNUAL", "APPROVED", 2, inactiveEmployeeId
         )).isEqualTo(1);
 
         assertThat(upgradeJdbcTemplate.queryForObject(
