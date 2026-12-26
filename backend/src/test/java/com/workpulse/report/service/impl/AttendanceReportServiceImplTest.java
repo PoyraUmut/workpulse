@@ -70,7 +70,7 @@ class AttendanceReportServiceImplTest {
   assertEquals(40L,result.expectedEmployeeDays());
   assertEquals(40L,result.absentEmployeeDays());
   assertEquals(new BigDecimal("320.00"),result.plannedHours());
-  assertEquals(BigDecimal.ZERO,result.actualHours());
+  assertEquals(new BigDecimal("0.00"),result.actualHours());
   assertEquals(BigDecimal.ZERO,result.attendanceRate());
  }
 
