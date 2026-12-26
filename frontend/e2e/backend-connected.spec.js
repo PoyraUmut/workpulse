@@ -48,7 +48,7 @@ test("owner registers a workspace, enables MFA, signs in and loads the live dash
   await page.getByLabel("Company Name").fill(`Browser E2E ${unique}`);
   await page.getByLabel("Full Name").fill("Browser E2E Owner");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm Password").fill(password);
   await page.getByRole("button", { name: "Create Account" }).click();
 
@@ -56,7 +56,7 @@ test("owner registers a workspace, enables MFA, signs in and loads the live dash
   await expect(page.getByRole("status")).toContainText("Workspace created");
 
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
 
   await expect(page).toHaveURL(/\/mfa-setup$/);
@@ -69,7 +69,7 @@ test("owner registers a workspace, enables MFA, signs in and loads the live dash
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
 
   await expect(page.getByLabel("Authentication code")).toBeVisible();
