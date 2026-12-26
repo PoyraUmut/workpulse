@@ -36,6 +36,14 @@ public interface LeaveRepository extends JpaRepository<LeaveRequest, UUID> {
             UUID organizationId
     );
 
+    @EntityGraph(attributePaths = "employee")
+    java.util.List<LeaveRequest> findAllByEmployeeOrganizationIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
+            UUID organizationId,
+            LeaveStatus status,
+            LocalDate endDate,
+            LocalDate startDate
+    );
+
     boolean existsByEmployeeIdAndStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(
             UUID employeeId,
             Collection<LeaveStatus> statuses,
