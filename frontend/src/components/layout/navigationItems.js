@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell, CreditCard, LifeBuoy } from "lucide-react";
+import { Building2, CalendarDays, LayoutDashboard, MapPin, UsersRound, UserRoundCog, Clock3, CalendarClock, Wallet, Files, Bell, CreditCard, LifeBuoy, Settings2 } from "lucide-react";
 import { ROUTES } from "../../lib/routes.js";
 
 const adminNavigationItems = [
@@ -14,6 +14,7 @@ const adminNavigationItems = [
   { to: ROUTES.PAYROLL, label: "Bordro Yönetimi", icon: Wallet },
   { to: ROUTES.SUBSCRIPTION, label: "Abonelik", icon: CreditCard },
   { to: ROUTES.SUPPORT, label: "Destek", icon: LifeBuoy },
+  { to: ROUTES.SETTINGS, label: "Organizasyon Ayarları", icon: Settings2 },
 ];
 
 const managerNavigationItems = [
