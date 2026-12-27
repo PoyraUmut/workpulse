@@ -2,7 +2,7 @@
 
 **Karar tarihi:** 2026-12-26  
 **Kod tabanı:** `main` — `fc8408da0ee94a7313d9fc77fb42d88741e13b6c` (migration CI kanıtı)  
-**CI kanıtı:** `fc8408d` üzerinde Backend CI ve Frontend CI başarılıydı (Backend: 319 test, sıfır hata; backend-connected Playwright kayıt/MFA/giriş/pano yolculuğu başarılı). `de3350b` üzerinde Frontend CI ve yeni Deployment Validation başarılı; Backend CI çalışması henüz tamamlanmış olarak doğrulanmadı.  
+**CI kanıtı:** `0f6ccef2ea79cc1684895c086441912383e7f1c9` üzerinde Backend CI (`52033330359`), Frontend CI (`52033330342`), Deployment Validation (`52033330337`) ve Backup Restore Validation (`52033330327`) başarılıdır. Güncel Backend CI'da Docker Compose ve backup/restore betiği doğrulamaları, Maven build, LocalStack S3, Mailpit SMTP, birim testleri, frontend build ve backend-connected Playwright E2E adımlarının tamamı başarılıdır.  
 **Ürün durumu:** Ana MVP geliştirmesi tamamlanma aşamasında; kontrollü pilot ve canlıya geçiş henüz doğrulanmadı.
 
 ## Kapsam kilidi — bundan sonraki tek çalışma listesi
@@ -54,8 +54,8 @@ Bilgisayar, sunucu, domain veya sağlayıcı hesabı gerektiren işler erişim s
 
 - Ana HR modülleri ve temel kullanıcı ekranları mevcut.
 - Yedi kritik iş alanı için PostgreSQL üzerinde backend HTTP entegrasyon testleri mevcut.
-- Backend CI: 319 test, sıfır hata.
-- Frontend CI: test, build, preview smoke, Playwright ve lint başarılı.
+- Backend CI: `0f6ccef` / run `52033330359` başarılı; LocalStack, Mailpit, Maven build, birim testleri ve backend-connected Playwright E2E adımlarının tamamı yeşil.
+- Frontend CI: aynı commit / run `52033330342` başarılı; test, build, preview smoke, Playwright ve lint yeşil.
 - Aylık iş gücü planlama kodu: tamamlandı; yalnızca gerçek ofis/vardiya pilot kabulü açık.
 - MVP kimlik doğrulama, MFA ve tenant izolasyonu: kapalı; yalnızca yeni, tekrarlanabilir kusurda açılır.
 - 2026 bordro MVP kapsamı: kapalı; yalnızca gerçek hesaplama/iş akışı hatasında açılır.
