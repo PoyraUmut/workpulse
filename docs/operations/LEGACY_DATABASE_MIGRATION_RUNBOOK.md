@@ -128,9 +128,11 @@ Bordro verisinde dönem bazında kayıt sayısı ve mümkün olan tutar toplamla
 
 Temsilî testin kapsadığı değişiklikler gerçek klonda ayrıca kontrol edilir:
 - V41–V44: eklenen tenant ilişkileri/foreign key kısıtları mevcut veride ihlal üretmemeli; her ilişkili kayıt doğru organizasyona ait olmalı.
-- V45: mevcut çalışanlar için istihdam dönemi backfill'i beklenen tarih ve durumlarla tutarlı olmalı.
-- V46: çalışan atama geçmişi mevcut şube/departman bilgisiyle tutarlı olmalı.
+- V45: her çalışan için `hire_date` üzerinden istihdam dönemi oluşturulur. INACTIVE çalışanlarda kesin çıkış tarihi bilinmediğinden `end_date` NULL, `end_date_estimated` true ve açıklama alanı legacy notu olur; bu kayıtlar manuel personel/özlük kaydıyla doğrulanmalıdır.
+- V46: yalnızca `status <> 'INACTIVE'` çalışanlar için tek bir legacy snapshot oluşturulur. `effective_from` migration anındaki `CURRENT_DATE`, `legacy_snapshot` true olur; bu tarih gerçek geçmiş atama başlangıcı olarak yorumlanmamalıdır. Şube/departman/yönetici değerleri çalışan tablosundaki mevcut değerlerden alınır.
 - V49: `users.full_name` kolonu mevcut olmalı. Eski kullanıcı adlarının otomatik doldurulduğu varsayılmamalı; test fixture'ı bu alanın null olabildiğini ve sonradan yazılabildiğini doğrular.
+- V47: eski abonelik ödeme kayıtlarında dönem ve çalışan sayısı snapshot kolonları NULL kalabilir; eski ödeme kayıtlarına sonradan bugünkü çalışan sayısını yazıp tarihsel gerçekmiş gibi göstermeyin.
+- V48: bildirim türü CHECK kısıtına SHIFT eklenir; mevcut bildirim türleri ve constraint adı migration öncesi doğrulanmalıdır.
 - V50: legacy çalışanlar için çalışma modu varsayılanı SHIFT olarak tanımlanmıştır. Bu varsayılanın gerçek işyeri verisiyle uygunluğu örnek kayıtlar üzerinden kontrol edilir; yanlış varsayılanı topluca kabul etme.
 - V51: çalışma günleri varsayılanı pazartesi–cuma olarak tanımlanmıştır. Şirketin gerçek çalışma takvimiyle uyumu doğrulanır; vardiyalı işletmelerde hafta sonu çalışması ayrıca örneklenir.
 
