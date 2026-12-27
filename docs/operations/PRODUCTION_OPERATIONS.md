@@ -61,7 +61,21 @@ A successful health response proves only that the application health endpoint re
 
 ## 3. Backup schedule and freshness
 
-The sample systemd timer runs daily around 02:30 with up to 15 minutes of randomized delay. After installing and enabling it, verify:
+The sample systemd timer runs daily around 02:30 with up to 15 minutes of randomized delay. Install it on the Linux host after the repository is deployed at `/opt/workpulse` and the root `.env` is configured:
+
+```bash
+sudo install -m 0644 /opt/workpulse/docker/workpulse-backup.service.example /etc/systemd/system/workpulse-backup.service
+sudo install -m 0644 /opt/workpulse/docker/workpulse-backup.timer.example /etc/systemd/system/workpulse-backup.timer
+sudo systemctl daemon-reload
+sudo systemctl enable --now workpulse-backup.timer
+sudo systemctl list-timers workpulse-backup.timer
+```
+
+The service runs as root with `WorkingDirectory=/opt/workpulse`; keep `.env` owner-readable only. The backup script deliberately stops the backend container while it captures PostgreSQL and the R2 document bucket so the two data sets are consistent, then restarts the backend if it was running. **This causes a short service interruption during every backup.** Schedule the timer during the quietest agreed window and measure the actual interruption during the pilot. Do not claim zero-downtime backups.
+
+The script writes an encrypted archive under `/opt/workpulse/backups/<UTC timestamp>/`. It does not upload that encrypted archive to a second off-site destination: the S3/R2 sync is from the document bucket to the host as part of building the archive. Configure a separate restricted off-site backup copy/replication policy and verify it independently before pilot.
+
+After installing and enabling it, verify:
 
 \`\`\`bash
 systemctl status workpulse-backup.timer
