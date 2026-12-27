@@ -1,7 +1,7 @@
 # WorkPulse — Go-Live için Kalan İşler
 
 **Karar tarihi:** 2026-12-26  
-**Kod tabanı:** `main` — `fc8408da0ee94a7313d9fc77fb42d88741e13b6c`  
+**Kod tabanı:** `main` — `fc8408da0ee94a7313d9fc77fb42d88741e13b6c` (migration CI kanıtı)  
 **CI:** Backend CI ve Frontend CI bu commit'te başarılı. Backend: 319 test, sıfır hata; backend-connected Playwright kaydı/MFA/giriş/pano yolculuğu başarılı. Frontend testleri, build, preview smoke, Playwright ve lint başarılı.  
 **Ürün durumu:** Ana MVP geliştirmesi tamamlanma aşamasında; kontrollü pilot ve canlıya geçiş henüz doğrulanmadı.
 
@@ -39,7 +39,7 @@ Bu yüzdeler satır sayısı veya harcanan zaman değil, kalan MVP teslimat kaps
 
 ## Sıralı yürütme
 
-1. Önce migration provası için CI fixture'ını V51'e tamamla; eski iş verilerinin korunmasını kanıtla.
+1. Migration CI fixture'ı V40→V51 olarak tamamlandı ve `fc8408d` üzerinde başarılı. Bu aşamada ek kod işi yok; bilgisayar/sunucu erişimi geldiğinde yalnızca yedeklenmiş-maskelenmiş gerçek veritabanı kopyasında manuel prova yapılacak.
 2. Ardından Docker imajı ve Nginx örneğinin otomatik doğrulamasını tamamla.
 3. Kullanıcının bilgisayar/sunucu ve sağlayıcı hesaplarına erişimi olduğunda canlı kurulum ve R2/SMTP bağlantılarını yap.
 4. Yedekleme zamanlayıcısını, off-site kopyayı ve izole geri yükleme provasını tamamla.
@@ -59,7 +59,7 @@ Bilgisayar, sunucu, domain veya sağlayıcı hesabı gerektiren işler erişim s
 - Aylık iş gücü planlama kodu: tamamlandı; yalnızca gerçek ofis/vardiya pilot kabulü açık.
 - MVP kimlik doğrulama, MFA ve tenant izolasyonu: kapalı; yalnızca yeni, tekrarlanabilir kusurda açılır.
 - 2026 bordro MVP kapsamı: kapalı; yalnızca gerçek hesaplama/iş akışı hatasında açılır.
-- V40→V49 temsilî migration testi var; V50–V51 ve eski iş verilerinin eksiksiz geçiş provası bu listenin %3 maddesidir.
+- V40→V51 temsilî migration testi CI'da başarılıdır; vardiya, puantaj, izin, bordro ve belge metadata kayıtlarının korunması doğrulanır. Gerçek müşteri veritabanının yedeklenmiş/maskelenmiş kopyasında prova henüz yapılmamıştır ve bilgisayar/sunucu erişimine kadar beklemededir.
 - Şifreli yedekleme/geri yükleme betikleri ve günlük systemd örnekleri mevcut; gerçek sunucuda etkinleştirme ve geri yükleme kanıtı %4 maddesidir.
 
 ## İlerleme raporlama kuralı
