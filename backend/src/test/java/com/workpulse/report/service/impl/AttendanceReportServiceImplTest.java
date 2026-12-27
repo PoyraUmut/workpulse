@@ -76,4 +76,34 @@ class AttendanceReportServiceImplTest {
   assertEquals(new BigDecimal("0.00"),result.attendanceRate());
  }
 
+
+ @Test void getMonthlyWorkforcePlan_shouldCountShiftAssignmentsForShiftEmployees() {
+  UUID organizationId=UUID.randomUUID();
+  UUID employeeId=UUID.randomUUID();
+  YearMonth month=YearMonth.of(2026,2);
+  LocalDate start=month.atDay(1);
+  LocalDate end=month.atEndOfMonth();
+  LocalDate shiftDate=LocalDate.of(2026,2,2);
+  com.workpulse.employee.entity.Employee employee=mock(com.workpulse.employee.entity.Employee.class);
+  com.workpulse.shift.entity.ShiftAssignment assignment=mock(com.workpulse.shift.entity.ShiftAssignment.class);
+  when(tenantService.getOrganizationId()).thenReturn(organizationId);
+  when(organizationSettingsRepository.findByOrganizationId(organizationId)).thenReturn(Optional.of(mock(OrganizationSettings.class)));
+  when(shiftAssignmentRepository.findActiveAssignmentsInRange(organizationId,start.atStartOfDay(),end.plusDays(1).atStartOfDay())).thenReturn(List.of(assignment));
+  when(attendanceRepository.findAllByEmployeeOrganizationIdAndWorkDateBetween(organizationId,start,end)).thenReturn(List.of());
+  when(leaveRepository.findAllByEmployeeOrganizationIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(organizationId,LeaveStatus.APPROVED,end,start)).thenReturn(List.of());
+  when(employee.getId()).thenReturn(employeeId);
+  when(employee.getStatus()).thenReturn(EmployeeStatus.ACTIVE);
+  when(assignment.getEmployee()).thenReturn(employee);
+  when(assignment.getStartAt()).thenReturn(shiftDate.atTime(9,0));
+  when(assignment.getEndAt()).thenReturn(shiftDate.atTime(17,0));
+  when(assignment.getBreakMinutes()).thenReturn(60);
+
+  MonthlyWorkforcePlanResponse result=attendanceReportService.getMonthlyWorkforcePlan(month,null,null,EmployeeWorkMode.SHIFT,null);
+
+  assertEquals(1L,result.expectedEmployeeDays());
+  assertEquals(1L,result.absentEmployeeDays());
+  assertEquals(new BigDecimal("7.00"),result.plannedHours());
+  assertEquals(1L,result.days().get(1).expectedEmployees());
+  assertEquals(1L,result.days().get(1).staffingGap());
+ }
 }
