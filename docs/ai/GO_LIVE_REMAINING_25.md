@@ -37,6 +37,10 @@ Bu yüzdeler satır sayısı veya harcanan zaman değil, kalan MVP teslimat kaps
 
 **Toplam: %25.** Bu iş planı tamamlandığında kontrollü pilot için hedeflenen MVP kapsamı kapanır. Genel kullanıma açılma kararı, gerçek servis/operasyon ve uzman incelemelerinin sonucuna bağlıdır.
 
+## Migration prova talimatı
+
+Gerçek eski veritabanının sürümünü tespit etme, yedek alma, maskelenmiş klonda prova, kayıt/bordro/tenant karşılaştırması, smoke test, kabul ve geri dönüş adımları için [Legacy Database Migration Runbook](../operations/LEGACY_DATABASE_MIGRATION_RUNBOOK.md) uygulanır. V40 yalnızca temsilî CI fixture başlangıcıdır; gerçek DB sürümü ön incelemede tespit edilir. Runbook'un yazılması migration'ın %3'lük gerçek DB kabulünü tamamlamaz.
+
 ## Sıralı yürütme
 
 1. Migration CI fixture'ı V40→V51 olarak tamamlandı ve `fc8408d` üzerinde başarılı. Bu aşamada ek kod işi yok; bilgisayar/sunucu erişimi geldiğinde yalnızca yedeklenmiş-maskelenmiş gerçek veritabanı kopyasında manuel prova yapılacak.
