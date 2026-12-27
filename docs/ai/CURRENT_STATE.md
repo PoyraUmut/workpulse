@@ -1,4 +1,4 @@
-# Current Repository State
+**Code baseline:** main at c3e13d73f369cd5d957cb65ff2a161aeeae5c8f8 (2026-12-27). Backend CI (52163280122), Frontend CI (52163280055), Deployment Validation (52163280150), and Backup Restore Validation (52163280113) all passed on this exact commit. The CI results verify repository automation only; no live provider, real production deployment, real legacy-database rehearsal, or production restore drill has been verified.
 
 **Code baseline:** `main` at `fc8408d` (2026-12-26). Backend CI and Frontend CI both passed on this exact commit. Backend CI: 319 tests, zero failures, PostgreSQL-backed integration coverage and backend-connected Playwright registration/MFA/dashboard journey. Frontend CI: tests, production build, preview smoke checks, Playwright and lint. Docker Compose configuration and backup/restore shell syntax validation passed. Flyway migrations are V1–V51. No live provider, real production deployment or isolated restore drill has been verified.
 
