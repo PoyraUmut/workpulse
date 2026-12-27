@@ -81,15 +81,15 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 ### F-04 — Migration upgrade safety
 
-**Status:** partially complete. CI now upgrades a separate PostgreSQL database from V40 through V49 with representative organization, branch, department, active/inactive employee and linked-user data. It verifies preserved employee rows, current and estimated employment-period backfills, legacy assignment snapshots, V49 owner-name column and tenant constraints. Existing shift/attendance/leave/payroll/document records are not yet included in this historical-data fixture.
+**Status:** CI fixture completed and verified; real historical-database rehearsal remains deferred. `RepresentativeMigrationUpgradeIntegrationTest` creates a separate PostgreSQL database, migrates it to V40, seeds representative organization, branch, department, active/inactive employee, linked-user, shift, shift assignment, attendance, approved leave, paid payroll, payroll period and document metadata records, then runs the real Flyway chain through V51. It asserts the V51 schema, preservation of each seeded business record and key values, V50 legacy employee work-mode defaults, V51 working-week defaults, employment-period and assignment-history backfills, owner full-name support and the V41–V46 tenant constraints. The exact test passed in Backend CI on `fc8408d` (1 test, 0 failures/errors). This does not prove a customer's actual historical database, a sanitized production copy, or backup/restore.
 
 - Keep clean-database migration installation in CI.
-- Extend the V40→V49 upgrade fixture with valid pre-existing shift, attendance, leave, payroll and document metadata records where feasible; assert those rows remain intact and satisfy the new V41–V43 ownership constraints.
-- Run all migrations through V49 against the fixture.
+- Keep the V40→V51 CI fixture and its representative legacy business records green; do not weaken or replace its preservation assertions.
+- When the user has computer/server access, take a verified backup, restore a sanitized copy into an isolated PostgreSQL environment, run the production upgrade procedure from its actual Flyway version to V51, and compare row counts, relationships, historical payroll snapshots and application-level reads. Never test on the only copy of production data.
 - Assert row counts, key relationships, historical payroll snapshots, tenant constraints and indexes after upgrade.
 - Never edit an already-applied migration; add a new sequential migration only when code requires a schema change.
 
-**Acceptance:** clean install and representative upgrade both pass on PostgreSQL 17.
+**Acceptance:** clean install and the representative V40→V51 CI upgrade pass on PostgreSQL 17. The separate customer-data rehearsal and isolated backup/restore remain a manual release gate and must not be reported as complete until executed.
 
 ### F-05 — Real provider and production environment verification
 
