@@ -38,6 +38,10 @@ Bu yüzdeler satır sayısı veya harcanan zaman değil, kalan MVP teslimat kaps
 
 **Toplam: %25.** Bu iş planı tamamlandığında kontrollü pilot için hedeflenen MVP kapsamı kapanır. Genel kullanıma açılma kararı, gerçek servis/operasyon ve uzman incelemelerinin sonucuna bağlıdır.
 
+## Canlı ortam hazırlık runbook'u
+
+Sunucu dağıtımı, frontend'in ayrı yayınlanması, gerçek R2/SMTP kabul testleri, systemd yedek zamanlayıcısının kurulumu, yedek sırasında backend kesintisi, off-site kopya ihtiyacı, izleme ve alarm kontrolleri için [Production Operations Runbook](../operations/PRODUCTION_OPERATIONS.md) uygulanır. Bu adımların belgelenmiş olması gerçek sunucu/sağlayıcı kabulünü tamamlamaz.
+
 ## Migration prova talimatı
 
 Gerçek eski veritabanının sürümünü tespit etme, yedek alma, maskelenmiş klonda prova, kayıt/bordro/tenant karşılaştırması, smoke test, kabul ve geri dönüş adımları için [Legacy Database Migration Runbook](../operations/LEGACY_DATABASE_MIGRATION_RUNBOOK.md) uygulanır. V40 yalnızca temsilî CI fixture başlangıcıdır; gerçek DB sürümü ön incelemede tespit edilir. Runbook'un yazılması migration'ın %3'lük gerçek DB kabulünü tamamlamaz.
