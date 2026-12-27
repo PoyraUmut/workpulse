@@ -2,7 +2,7 @@
 
 **Karar tarihi:** 2026-12-26  
 **Kod tabanı:** `main` — `fc8408da0ee94a7313d9fc77fb42d88741e13b6c` (migration CI kanıtı)  
-**CI:** Backend CI ve Frontend CI bu commit'te başarılı. Backend: 319 test, sıfır hata; backend-connected Playwright kaydı/MFA/giriş/pano yolculuğu başarılı. Frontend testleri, build, preview smoke, Playwright ve lint başarılı.  
+**CI kanıtı:** `fc8408d` üzerinde Backend CI ve Frontend CI başarılıydı (Backend: 319 test, sıfır hata; backend-connected Playwright kayıt/MFA/giriş/pano yolculuğu başarılı). `de3350b` üzerinde Frontend CI ve yeni Deployment Validation başarılı; Backend CI çalışması henüz tamamlanmış olarak doğrulanmadı.  
 **Ürün durumu:** Ana MVP geliştirmesi tamamlanma aşamasında; kontrollü pilot ve canlıya geçiş henüz doğrulanmadı.
 
 ## Kapsam kilidi — bundan sonraki tek çalışma listesi
@@ -28,7 +28,7 @@ Bu yüzdeler satır sayısı veya harcanan zaman değil, kalan MVP teslimat kaps
 |---:|---|---|
 | **%3** | **Eski veritabanından yeni sürüme geçiş provası** | **CI kısmı tamamlandı.** Temsilî V40→V51 PostgreSQL fixture'ı mevcut shift, attendance, leave, payroll, payroll period ve document metadata kayıtlarıyla genişletildi; V50/V51 varsayılanları ve kayıtların korunması doğrulanıyor. `fc8408d` Backend CI'da migration testi 1/1 başarılı. Kalan: bilgisayar/sunucu erişimi olduğunda gerçek eski veritabanının yedeklenmiş ve maskelenmiş kopyasında migration provası; satır sayıları, ilişkiler ve bordro geçmişi karşılaştırması. Orijinal veriye ilk deneme yapılmaz.
 | **%5** | **Canlı uygulama kurulumu** | **Bilgisayarsız CI hazırlığı tamamlandı:** backend üretim Docker imajı başarıyla build edildi; örnek Nginx TLS reverse-proxy yapılandırması `nginx -t` ile doğrulandı (`de3350b`, Deployment Validation başarılı). Bu CI, gerçek sunucuda container çalıştırma veya uygulama health check kanıtı değildir. Kalan: gerçek sunucuda backend, frontend, PostgreSQL, domain, DNS, TLS/Nginx, CORS ve gerekli ortam değişkenlerini yapılandırmak; backend ve veritabanı portlarını internete doğrudan açmadan HTTPS üzerinden giriş ve `/actuator/health` kontrolünü yapmak. |
-| **%3** | **Gerçek servis bağlantıları** | Gerçek Cloudflare R2 bucket ve sınırlı erişimli token ile yükleme/indirme/silme ve erişim reddi doğrulanır. Gerçek SMTP sağlayıcısıyla davet, bildirim ve hata/yeniden deneme akışı kontrol edilir. Sağlayıcı parolaları Git'e veya sohbete konmaz. |
+| **%3** | **Gerçek servis bağlantıları** | **Bilgisayarsız otomatik uyumluluk testleri mevcut:** LocalStack ile S3 uyumlu yükleme/indirme/silme ve hata davranışı; Mailpit ile SMTP taşıma testi CI'da çalışacak şekilde tanımlıdır ve önceki başarılı Backend CI baseline'ında kapsanmıştır. Kalan: gerçek Cloudflare R2 bucket ve yalnızca o bucket'a kapsamlı token ile yükleme/indirme/silme/erişim reddi; gerçek SMTP sağlayıcısıyla davet, bildirim, teslim edilebilirlik ve hata/yeniden deneme akışı. Sağlayıcı parolaları Git'e veya sohbete konmaz. |
 | **%4** | **Yedekleme ve geri yükleme operasyonu** | Günlük şifreli yedek zamanlayıcısı etkinleştirilir; çevrimdışı şifreleme parolası ve ayrı konumda kopya güvenceye alınır. Off-site kopya ve saklama politikası yapılandırılır. Veritabanı ve dosyalar izole ortama geri yüklenir; bütünlük ve kayıt sayıları doğrulanır. Ölçülen RPO en fazla 24 saat, RTO en fazla 8 saat olmalıdır. |
 | **%2** | **Üretim izleme ve işletim hazırlığı** | Uygulama/DB sağlık kontrolleri, disk ve yedekleme başarısızlığı uyarıları, SMTP kalıcı hata takibi, loglarda hassas veri kontrolü, erişim/secret rotasyonu ve olay müdahale adımları doğrulanır. |
 | **%4** | **Kritik kullanıcı yolculukları ve pilot kabulü** | Mevcut API testlerinin yerine geçmeyecek şekilde yalnızca kritik ekran akışları gerçek backend ile denenir: organizasyon kurulumu ve davet; çalışan izin talebi/onayı; vardiya ve devam; düz mesai ve vardiyalı aylık plan/puantaj/kapanış; bordro görüntüleme; belge erişimi. En az bir standart mesai ofisi ve bir vardiyalı işletme senaryosu yürütülür. Yalnızca bulunan P0/P1 kusurlar düzeltilir. |
@@ -41,7 +41,7 @@ Bu yüzdeler satır sayısı veya harcanan zaman değil, kalan MVP teslimat kaps
 
 1. Migration CI fixture'ı V40→V51 olarak tamamlandı ve `fc8408d` üzerinde başarılı. Bu aşamada ek kod işi yok; bilgisayar/sunucu erişimi geldiğinde yalnızca yedeklenmiş-maskelenmiş gerçek veritabanı kopyasında manuel prova yapılacak.
 2. Docker imajı ve Nginx örneğinin otomatik doğrulaması `de3350b` üzerinde başarılı; bilgisayarsız yapılabilecek bu alt iş tamamlandı. Gerçek sunucuda container çalıştırma, health check, DNS/TLS ve HTTPS giriş doğrulaması erişim bekliyor.
-3. Gerçek sunucu/sağlayıcı hesaplarına erişim sağlandığında canlı kurulumun kalan adımlarını, ardından R2/SMTP bağlantılarını yap.
+3. Gerçek sunucuya dağıtımın kalan adımları ve ardından gerçek R2/SMTP sağlayıcı doğrulaması hesap/erişim gerektirir. S3/SMTP emülatör CI testleri mevcut olduğundan bu aşamada yeni provider kodu ekleme.
 4. Yedekleme zamanlayıcısını, off-site kopyayı ve izole geri yükleme provasını tamamla.
 5. İzleme ve operasyon talimatlarını doğrula.
 6. Standart mesai ve vardiyalı pilot kabul senaryolarını çalıştır.
