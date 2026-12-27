@@ -91,7 +91,6 @@ class AttendanceReportServiceImplTest {
   when(organizationSettingsRepository.findByOrganizationId(organizationId)).thenReturn(Optional.of(settings));
   when(settings.getWorkingHoursStart()).thenReturn(LocalTime.of(9,0));
   when(settings.getWorkingHoursEnd()).thenReturn(LocalTime.of(17,0));
-  when(settings.getWorkingDays()).thenReturn(List.of(DayOfWeek.MONDAY,DayOfWeek.TUESDAY,DayOfWeek.WEDNESDAY,DayOfWeek.THURSDAY,DayOfWeek.FRIDAY));
   when(shiftAssignmentRepository.findActiveAssignmentsInRange(organizationId,start.atStartOfDay(),end.plusDays(1).atStartOfDay())).thenReturn(List.of(assignment));
   when(attendanceRepository.findAllByEmployeeOrganizationIdAndWorkDateBetween(organizationId,start,end)).thenReturn(List.of());
   when(leaveRepository.findAllByEmployeeOrganizationIdAndStatusAndStartDateLessThanEqualAndEndDateGreaterThanEqual(organizationId,LeaveStatus.APPROVED,end,start)).thenReturn(List.of());
