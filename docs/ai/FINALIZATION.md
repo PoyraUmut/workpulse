@@ -105,7 +105,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 
 ### F-06 — Backup, restore and operations
 
-**Status:** partially implemented in code; live scheduling, off-site replication and restore rehearsal deferred. Backup now stops the backend during snapshot creation, archives PostgreSQL and R2 document objects, encrypts the archive with GnuPG AES-256, records SHA-256 manifests and removes plaintext contents. Restore decrypts to a temporary directory, verifies checksums/manifests and requires explicit confirmation; older unencrypted backup folders remain supported.
+**Status:** code and CI integration proof complete; live scheduling, off-site replication and production restore rehearsal deferred. Backup stops the backend during snapshot creation, archives PostgreSQL and R2 document objects, encrypts the archive with GnuPG AES-256, records SHA-256 manifests and removes plaintext contents. Restore decrypts to a temporary directory, verifies checksums/manifests and requires explicit confirmation; older unencrypted backup folders remain supported. The Backup Restore Validation workflow (`2f34f63`, run `52032926820`) successfully created an encrypted backup against PostgreSQL + LocalStack S3, mutated database and object data, restored both, verified deletion of a post-backup object, and rejected a corrupted encrypted archive. This CI integration proof is not a production-host restore drill.
 
 - Install AWS CLI v2 and GnuPG on the host used for backups; configure a high-entropy `BACKUP_ENCRYPTION_PASSPHRASE` in the ignored `.env` and store an offline copy separately.
 - Install and enable the example systemd service/timer in `docker/workpulse-backup.service.example` and `docker/workpulse-backup.timer.example`; adjust the deployment path first, then verify timer execution and journal logs.
@@ -116,7 +116,7 @@ Use isolated tenant fixtures. Assert both success and denial paths, not just HTT
 - Record measured recovery time and prove RPO <= 24h / RTO <= 8h.
 - Add operational monitoring, alert ownership, incident steps and credential-rotation runbook.
 
-**Acceptance:** a documented successful isolated restore drill and monitored backup schedule. Shell syntax or checksum unit tests alone do not satisfy this gate.
+**Acceptance:** a documented successful isolated restore drill on the target-like host and monitored backup schedule. CI LocalStack/PostgreSQL integration success is necessary code-level evidence but does not satisfy the production-host restore gate. The operations procedure is documented in `docs/operations/PRODUCTION_OPERATIONS.md`; real alert delivery and operator rehearsal remain open.
 
 ### F-07 — Legal, privacy and pilot gate
 
