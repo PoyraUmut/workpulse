@@ -1,0 +1,139 @@
+name: Backup Restore Validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  encrypted-backup-restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Verify Required Tools
+        run: |
+          set -euo pipefail
+          docker --version
+          docker compose version
+          aws --version
+          gpg --version
+          flock --version
+
+      - name: Start LocalStack S3
+        run: |
+          docker run -d --name workpulse-localstack \
+            -p 4566:4566 \
+            -e SERVICES=s3 \
+            -e DEFAULT_REGION=us-east-1 \
+            localstack/localstack:3.8
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4566/_localstack/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:4566/_localstack/health >/dev/null
+
+      - name: Configure Isolated Test Environment
+        run: |
+          cat > .env <<'EOF'
+          DB_USERNAME=workpulse
+          DB_PASSWORD=ci-test-database-password
+          MAIL_HOST=127.0.0.1
+          MAIL_PORT=1025
+          MAIL_USERNAME=ci-test
+          MAIL_FROM=ci-test@example.test
+          MAIL_PASSWORD=ci-test-password
+          JWT_SECRET=ci-test-jwt-secret-with-more-than-thirty-two-bytes
+          MFA_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          APP_CORS_ALLOWED_ORIGINS=http://localhost:5173
+          S3_ENDPOINT=http://127.0.0.1:4566
+          S3_REGION=us-east-1
+          S3_BUCKET=workpulse-ci-backups
+          S3_ACCESS_KEY_ID=test
+          S3_SECRET_ACCESS_KEY=test
+          BACKUP_ENCRYPTION_PASSPHRASE=ci-only-backup-passphrase-not-for-production
+          EOF
+          chmod 600 .env
+          export AWS_ACCESS_KEY_ID=test
+          export AWS_SECRET_ACCESS_KEY=test
+          export AWS_DEFAULT_REGION=us-east-1
+          aws --endpoint-url http://127.0.0.1:4566 s3 mb s3://workpulse-ci-backups
+          printf 'original document object\n' > /tmp/original-document.txt
+          aws --endpoint-url http://127.0.0.1:4566 s3 cp /tmp/original-document.txt s3://workpulse-ci-backups/employee/original.txt
+          docker compose --env-file .env -f docker/docker-compose.yml up -d postgres
+          for attempt in $(seq 1 60); do
+            if docker compose --env-file .env -f docker/docker-compose.yml exec -T postgres pg_isready -U workpulse -d workpulse; then
+              break
+            fi
+            sleep 2
+          done
+          docker compose --env-file .env -f docker/docker-compose.yml exec -T postgres \
+            psql -U workpulse -d workpulse -v ON_ERROR_STOP=1 \
+            -c 'CREATE TABLE backup_restore_probe (id integer PRIMARY KEY, value text NOT NULL);' \
+            -c "INSERT INTO backup_restore_probe VALUES (1, 'original database row');"
+
+      - name: Create Encrypted Backup
+        run: |
+          bash docker/backup.sh
+          BACKUP_DIR="$(find backups -mindepth 1 -maxdepth 1 -type d -name '????????T??????Z' | sort | tail -n 1)"
+          test -n "$BACKUP_DIR"
+          test -s "$BACKUP_DIR/workpulse-backup.tar.gz.gpg"
+          test -s "$BACKUP_DIR/workpulse-backup.tar.gz.gpg.sha256"
+          printf '%s\n' "$BACKUP_DIR" > /tmp/workpulse-backup-dir
+
+      - name: Mutate Database and Object Store
+        run: |
+          docker compose --env-file .env -f docker/docker-compose.yml exec -T postgres \
+            psql -U workpulse -d workpulse -v ON_ERROR_STOP=1 \
+            -c "UPDATE backup_restore_probe SET value = 'mutated database row' WHERE id = 1;"
+          export AWS_ACCESS_KEY_ID=test
+          export AWS_SECRET_ACCESS_KEY=test
+          export AWS_DEFAULT_REGION=us-east-1
+          aws --endpoint-url http://127.0.0.1:4566 s3 rm s3://workpulse-ci-backups/employee/original.txt
+          printf 'new object after backup\n' > /tmp/new-document.txt
+          aws --endpoint-url http://127.0.0.1:4566 s3 cp /tmp/new-document.txt s3://workpulse-ci-backups/employee/new.txt
+
+      - name: Restore and Verify Database and Documents
+        run: |
+          BACKUP_DIR="$(cat /tmp/workpulse-backup-dir)"
+          BACKUP_TIMESTAMP="$(basename "$BACKUP_DIR")"
+          printf 'RESTORE\n' | bash docker/restore.sh "$BACKUP_TIMESTAMP"
+          DB_VALUE="$(docker compose --env-file .env -f docker/docker-compose.yml exec -T postgres \
+            psql -U workpulse -d workpulse -Atc 'SELECT value FROM backup_restore_probe WHERE id = 1;')"
+          test "$DB_VALUE" = 'original database row'
+          export AWS_ACCESS_KEY_ID=test
+          export AWS_SECRET_ACCESS_KEY=test
+          export AWS_DEFAULT_REGION=us-east-1
+          aws --endpoint-url http://127.0.0.1:4566 s3 cp \
+            s3://workpulse-ci-backups/employee/original.txt /tmp/restored-document.txt
+          grep -Fx 'original document object' /tmp/restored-document.txt
+          if aws --endpoint-url http://127.0.0.1:4566 s3 ls s3://workpulse-ci-backups/employee/new.txt | grep -q new.txt; then
+            echo 'Unexpected post-backup object survived restore.' >&2
+            exit 1
+          fi
+
+      - name: Verify Corrupt Backup Is Rejected
+        run: |
+          BACKUP_DIR="$(cat /tmp/workpulse-backup-dir)"
+          BACKUP_TIMESTAMP="$(basename "$BACKUP_DIR")"
+          printf 'corruption' >> "$BACKUP_DIR/workpulse-backup.tar.gz.gpg"
+          if printf 'RESTORE\n' | bash docker/restore.sh "$BACKUP_TIMESTAMP"; then
+            echo 'Restore unexpectedly accepted a corrupted encrypted archive.' >&2
+            exit 1
+          fi
+
+      - name: Stop Test Containers
+        if: always()
+        run: |
+          docker compose --env-file .env -f docker/docker-compose.yml down -v || true
+          docker rm -f workpulse-localstack || true
