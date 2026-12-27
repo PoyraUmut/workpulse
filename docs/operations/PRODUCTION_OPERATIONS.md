@@ -38,7 +38,55 @@ curl --fail --silent --show-error http://127.0.0.1:8080/actuator/health
 
 Record the deployed backend commit, frontend commit/build identifier, API and frontend domains, TLS result, health result, browser smoke result, migration version, and operator/date. The actual host, DNS, TLS, static hosting, R2 and SMTP checks remain open until performed against the selected providers.
 
-## 2. Service health
+## 2. Real R2 and SMTP provider verification
+
+Run these checks only after deployment, using a dedicated test organization, test employee and mailbox controlled by the operator. Never use a real employee's private mailbox or document. Keep credentials in the host's restricted `.env`; do not paste them into commands, chat or CI logs.
+
+### Cloudflare R2
+
+Load the deployment environment in a restricted shell and configure the AWS CLI for the R2-compatible endpoint:
+
+```bash
+set -a
+. /opt/workpulse/.env
+set +a
+export AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
+export AWS_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
+export AWS_DEFAULT_REGION="${S3_REGION:-auto}"
+export AWS_EC2_METADATA_DISABLED=true
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+
+aws s3api head-bucket --bucket "$S3_BUCKET" --endpoint-url "$S3_ENDPOINT"
+TEST_FILE="$(mktemp)"
+DOWNLOADED_FILE="$(mktemp)"
+printf 'WorkPulse R2 verification %s\n' "$(date -u +%FT%TZ)" > "$TEST_FILE"
+OBJECT_KEY="health-checks/workpulse-provider-check-$(date -u +%Y%m%dT%H%M%SZ).txt"
+aws s3api put-object --bucket "$S3_BUCKET" --key "$OBJECT_KEY" --body "$TEST_FILE" --endpoint-url "$S3_ENDPOINT"
+aws s3api head-object --bucket "$S3_BUCKET" --key "$OBJECT_KEY" --endpoint-url "$S3_ENDPOINT"
+aws s3api get-object --bucket "$S3_BUCKET" --key "$OBJECT_KEY" "$DOWNLOADED_FILE" --endpoint-url "$S3_ENDPOINT"
+cmp "$TEST_FILE" "$DOWNLOADED_FILE"
+aws s3api delete-object --bucket "$S3_BUCKET" --key "$OBJECT_KEY" --endpoint-url "$S3_ENDPOINT"
+if aws s3api head-object --bucket "$S3_BUCKET" --key "$OBJECT_KEY" --endpoint-url "$S3_ENDPOINT"; then
+  echo "FAIL: object still exists after delete" >&2
+  exit 1
+fi
+rm -f "$TEST_FILE" "$DOWNLOADED_FILE"
+```
+
+The final `head-object` is expected to fail after deletion. Record the bucket, test time, operator, successful upload/download/checksum/delete and provider request IDs where available. Also verify the token is scoped to the intended bucket and cannot list or access unrelated buckets using a separately authorized negative test; do not experiment with production credentials in an uncontrolled way. Confirm the application itself can upload and download a test employee document through its authorized UI/API path, because an AWS CLI check alone does not prove application configuration.
+
+### SMTP
+
+1. Use the configured production SMTP host/port with STARTTLS and the dedicated sender address. Confirm the provider accepts authenticated TLS; do not disable certificate verification.
+2. From the deployed application, invite a test employee whose mailbox is controlled by the operator. Verify the invitation arrives, sender/from address is correct, links use the intended HTTPS frontend origin, and activation succeeds.
+3. Trigger one supported notification in the test organization. Verify delivery in the recipient mailbox and provider delivery/event logs; inspect spam placement and SPF/DKIM/DMARC alignment for the sending domain.
+4. In a controlled test, use a deliberately invalid recipient or provider-rejected address to observe retry/backoff and eventual failure handling. Confirm the failed message is visible to operators and an alert is delivered. Restore valid configuration after the test.
+5. Record delivery timestamps, provider message IDs, retry/failure state and the operator. Redact mailbox addresses and message contents from shared evidence.
+
+**Pass:** R2 upload, metadata read, download with byte-for-byte match, deletion and application-level document access all succeed; SMTP invitation and notification arrive through the real provider, and failure/retry handling is observable. Do not mark the 3% real-service item complete from LocalStack/Mailpit tests alone.
+
+## 3. Service health
 
 Run commands from the deployment root (/opt/workpulse in the example deployment):
 
@@ -59,7 +107,7 @@ Do not expose ports 8080 or 5432 publicly. The provided Compose file binds both 
 
 A successful health response proves only that the application health endpoint responded. It does not prove email delivery, R2 access, database restore readiness or business workflow acceptance.
 
-## 3. Backup schedule and freshness
+## 4. Backup schedule and freshness
 
 The sample systemd timer runs daily around 02:30 with up to 15 minutes of randomized delay. Install it on the Linux host after the repository is deployed at `/opt/workpulse` and the root `.env` is configured:
 
@@ -89,7 +137,7 @@ Alert if the most recent successful encrypted backup is older than 24 hours, the
 
 Keep the backup encryption passphrase outside the server and outside the backup destination. Restrict access to the deployment .env and backup directory.
 
-## 4. Host and container checks
+## 5. Host and container checks
 
 At least daily during the pilot, inspect:
 
@@ -104,7 +152,7 @@ Review application and database logs for repeated restarts, database connection 
 
 The Compose configuration applies bounded JSON log rotation. Host-level disk, CPU, memory and container restart alerts still need to be configured with the selected hosting/monitoring provider.
 
-## 5. Incident response
+## 6. Incident response
 
 1. Record the incident start time, affected tenant(s), user-visible symptom and the first observed error. Avoid collecting unnecessary employee data.
 2. Check container state, /actuator/health, recent application/database logs, host disk space and provider status.
@@ -114,11 +162,11 @@ The Compose configuration applies bounded JSON log rotation. Host-level disk, CP
 6. Record actions, timestamps, recovery point and recovery duration. Notify affected organization owners through the approved incident channel.
 7. After recovery, rotate any credential suspected of exposure and document the root cause and corrective action.
 
-## 6. Credential rotation
+## 7. Credential rotation
 
 Rotate database, SMTP, R2, JWT/MFA and backup-encryption credentials independently. Use the hosting secret store or restricted local .env; never commit secrets or place them in CI logs. Plan rotation so application and provider values are updated together, restart only the affected service, then verify health and the relevant real integration. Keep the backup passphrase recovery copy offline and separately controlled.
 
-## 7. Alerts required before pilot
+## 8. Alerts required before pilot
 
 Configure and test alert delivery to a named operator for:
 - API health endpoint unavailable or repeated backend restarts.
@@ -130,7 +178,7 @@ Configure and test alert delivery to a named operator for:
 
 The alert destination, escalation owner and acknowledgement expectations are deployment-specific and must be filled in before pilot. No monitoring provider or alert destination is assumed by this document.
 
-## 8. Pilot operator record
+## 9. Pilot operator record
 
 Before accepting pilot traffic, record:
 - Production API and frontend domains:
