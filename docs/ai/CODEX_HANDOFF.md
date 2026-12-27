@@ -2,7 +2,8 @@
 
 **Belge tarihi:** 2026-12-27  
 **Tek kaynak dal:** main  
-**Güncel doğrulanmış başlangıç commit'i:** c3e13d73f369cd5d957cb65ff2a161aeeae5c8f8  
+**Son depo HEAD'i:** e682110c4a7473ce597de90de515228774b4abb1 (bu devir belgesindeki son commit; dokümantasyon güncellemesi).  
+**Kod doğrulama baseline'ı:** c3e13d73f369cd5d957cb65ff2a161aeeae5c8f8  
 **Başlangıç CI kanıtı:** Backend CI 52163280122, Frontend CI 52163280055, Deployment Validation 52163280150, Backup Restore Validation 52163280113 — dördü de başarılı.
 
 ## 1. Codex için ilk okuma sırası
