@@ -16,8 +16,10 @@ Work modes STANDARD, SHIFT, FLEXIBLE, REMOTE. Hierarchy organization default -> 
 ## Attendance
 Session/event model, not one row per calendar day. Events CLOCK_IN, CLOCK_OUT, BREAK_START, BREAK_END; server time authoritative. One open session; valid order; multiple breaks. Persist UTC, display organization timezone. Missing checkout is INCOMPLETE; never invent time. Employee correction request with reason; reviewer approves/rejects. Preserve original events and append adjustment. Compare to effective schedule. One shared service calculates worked/break/late/early/overtime. Overtime is schedule/policy-based, not fixed 480 minutes; approval required before payroll. Absence considers employment, schedule, approved leave, holidays and attendance.
 
-## Compensation and period close
-Basic compensation summary, not statutory payroll. Effective-dated compensation; summary = base + approved additions - approved deductions. Deductions require policy/approval. No tax, SGK, statutory net, bank transfer or accounting integration. Salary sensitive: Owner full; Admin/HR explicit permission; Manager no default; Employee own published summary. Closed periods immutable; correction via approved adjustment.
+## Compensation, statutory payroll and period close
+Compensation is effective-dated. The MVP includes internal Turkish statutory payroll calculations for supported 4/a and social-security-support profiles using year-specific legal parameter snapshots. The calculation flow and explicit exclusions are defined in `PRODUCT.md`; the internal payslip is not an official declaration, SGK filing or accountant-approved document. Legal parameters and supported profiles require authorized annual payroll/legal review. Unsupported special regimes must not be represented as supported.
+
+Approved additions and deductions are auditable payroll adjustments. Salary data is sensitive: Owner full access; Admin/HR only with explicit permission; Manager has no default salary access; Employee sees only their own published payslip. Closed periods are immutable; corrections require the approved adjustment flow and audit history. No bank transfer or accounting integration is included in the MVP.
 
 Branch-level monthly close; Owner sees consolidated status. Statuses OPEN, UNDER_REVIEW, CLOSED, CORRECTION_PENDING, REOPENED. Checks: incomplete attendance, pending corrections/leave, shift conflicts, missing schedules, unapproved overtime, unprocessed compensation. Close creates snapshot; correction requires reason, approval, before/after and audit.
 
