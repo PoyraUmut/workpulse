@@ -3,7 +3,7 @@
 **Status:** operational procedure prepared; production monitoring and alert delivery are not yet configured or verified.
 **Scope:** controlled pilot and go-live operations only.
 
-## 0. First deployment checklist
+## 1. First deployment checklist
 
 The production Compose stack contains PostgreSQL and the backend API only. The React/Vite frontend is deployed separately as static assets; it is not a Compose service. The Nginx example in `docker/nginx-workpulse.conf.example` is the API reverse proxy, not a complete frontend hosting configuration.
 
@@ -59,7 +59,7 @@ Do not expose ports 8080 or 5432 publicly. The provided Compose file binds both 
 
 A successful health response proves only that the application health endpoint responded. It does not prove email delivery, R2 access, database restore readiness or business workflow acceptance.
 
-## 2. Backup schedule and freshness
+## 3. Backup schedule and freshness
 
 The sample systemd timer runs daily around 02:30 with up to 15 minutes of randomized delay. After installing and enabling it, verify:
 
@@ -75,7 +75,7 @@ Alert if the most recent successful encrypted backup is older than 24 hours, the
 
 Keep the backup encryption passphrase outside the server and outside the backup destination. Restrict access to the deployment .env and backup directory.
 
-## 3. Host and container checks
+## 4. Host and container checks
 
 At least daily during the pilot, inspect:
 
@@ -90,7 +90,7 @@ Review application and database logs for repeated restarts, database connection 
 
 The Compose configuration applies bounded JSON log rotation. Host-level disk, CPU, memory and container restart alerts still need to be configured with the selected hosting/monitoring provider.
 
-## 4. Incident response
+## 5. Incident response
 
 1. Record the incident start time, affected tenant(s), user-visible symptom and the first observed error. Avoid collecting unnecessary employee data.
 2. Check container state, /actuator/health, recent application/database logs, host disk space and provider status.
@@ -100,11 +100,11 @@ The Compose configuration applies bounded JSON log rotation. Host-level disk, CP
 6. Record actions, timestamps, recovery point and recovery duration. Notify affected organization owners through the approved incident channel.
 7. After recovery, rotate any credential suspected of exposure and document the root cause and corrective action.
 
-## 5. Credential rotation
+## 6. Credential rotation
 
 Rotate database, SMTP, R2, JWT/MFA and backup-encryption credentials independently. Use the hosting secret store or restricted local .env; never commit secrets or place them in CI logs. Plan rotation so application and provider values are updated together, restart only the affected service, then verify health and the relevant real integration. Keep the backup passphrase recovery copy offline and separately controlled.
 
-## 6. Alerts required before pilot
+## 7. Alerts required before pilot
 
 Configure and test alert delivery to a named operator for:
 - API health endpoint unavailable or repeated backend restarts.
@@ -116,7 +116,7 @@ Configure and test alert delivery to a named operator for:
 
 The alert destination, escalation owner and acknowledgement expectations are deployment-specific and must be filled in before pilot. No monitoring provider or alert destination is assumed by this document.
 
-## 7. Pilot operator record
+## 8. Pilot operator record
 
 Before accepting pilot traffic, record:
 - Production API and frontend domains:
