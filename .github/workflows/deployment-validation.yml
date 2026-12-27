@@ -1,0 +1,46 @@
+name: Deployment Validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-deployment-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Backend Docker Image
+        run: docker build --file backend/Dockerfile --tag workpulse-backend:ci backend
+
+      - name: Install Nginx and OpenSSL
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes nginx openssl
+
+      - name: Validate Nginx TLS Reverse Proxy Configuration
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/workpulse-nginx/certs
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
+            -keyout /tmp/workpulse-nginx/certs/server.key \
+            -out /tmp/workpulse-nginx/certs/server.crt \
+            -subj "/CN=api.example.test"
+          sed \
+            -e 's#api.your-domain.example#api.example.test#g' \
+            -e 's#/etc/letsencrypt/live/api.example.test/fullchain.pem#/tmp/workpulse-nginx/certs/server.crt#g' \
+            -e 's#/etc/letsencrypt/live/api.example.test/privkey.pem#/tmp/workpulse-nginx/certs/server.key#g' \
+            docker/nginx-workpulse.conf.example > /tmp/workpulse-nginx/server.conf
+          printf 'events {}\nhttp { include /tmp/workpulse-nginx/server.conf; }\n' > /tmp/workpulse-nginx/nginx.conf
+          sudo nginx -t -g 'pid /tmp/workpulse-nginx/nginx.pid;' \
+            -c /tmp/workpulse-nginx/nginx.conf \
+            -p /tmp/workpulse-nginx/
