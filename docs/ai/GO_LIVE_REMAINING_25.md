@@ -1,8 +1,8 @@
 # WorkPulse — Go-Live için Kalan İşler
 
 **Karar tarihi:** 2026-12-26  
-**Kod tabanı:** `main` — `e3417f96031c58720bcdcaad68d36cc6072ea8b9` (güncel doğrulama commit'i)  
-**CI kanıtı:** `e3417f96031c58720bcdcaad68d36cc6072ea8b9` commit'i için Backend CI (`52162715452`), Frontend CI (`52162715451`), Deployment Validation (`52162715456`) ve Backup Restore Validation (`52162715513`) tamamlandı ve başarılı oldu. Backend CI; unit testleri, LocalStack S3 uyumluluk testleri ve backend-connected browser E2E adımlarını da başarıyla tamamladı. Frontend CI browser E2E ve lint/build adımlarını başarıyla tamamladı.
+**Kod tabanı:** `main` — `c3e13d73f369cd5d957cb65ff2a161aeeae5c8f8` (2026-12-27 güncel doğrulanmış başlangıç commit'i)  
+**Güncel CI kanıtı:** Bu commit için Backend CI (`52163280122`), Frontend CI (`52163280055`), Deployment Validation (`52163280150`) ve Backup Restore Validation (`52163280113`) tamamlandı ve başarılı oldu. Önceki `e3417f9` test ayrıntıları tarihsel kanıt olarak aşağıdaki kayıtlarda korunur. Backend CI; unit testleri, LocalStack S3 uyumluluk testleri ve backend-connected browser E2E adımlarını da başarıyla tamamladı. Frontend CI browser E2E ve lint/build adımlarını başarıyla tamamladı.
 
 **Ürün durumu:** Ana MVP geliştirmesi tamamlanma aşamasında; kontrollü pilot ve canlıya geçiş henüz doğrulanmadı.
 
